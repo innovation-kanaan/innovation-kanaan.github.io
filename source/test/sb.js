@@ -28,6 +28,11 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const todoPath = Object.keys(gh.headFiles()).find(p => /업무일지 구성품\/To-Do\.md$/.test(p));
   const browser = await chromium.launch();
   const errs = [];
+  async function teamTab(P) {
+    if (!(await P.isHidden("#tut"))) { await P.click("#tutSkip"); }
+    if (!(await P.isHidden("#menu"))) await P.click("#mClose");
+    await appFrame(P).click('.tabs button[data-tab="admin"]'); await P.waitForSelector("#team:not([hidden])");
+  }
   async function device(viewport = { width: 1400, height: 900 }) {
     const ctx = await browser.newContext({ serviceWorkers: "block", viewport, locale: "ko-KR" });
     await sb.route(ctx);
@@ -69,6 +74,8 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await A.waitForSelector("#app:not([hidden])", { timeout: 15000 }); await sleep(3000);
   await A.screenshot({ path: OUT + "/sb-01-loaded.png" });
   check(!!appFrame(A), "앱이 열림");
+  // 대표는 관리 안내를 이미 봤다고 치기 (관리 안내는 i18n.js에서 확인)
+  await A.evaluate(() => { const w = window.__wl, p = [...w.files.keys()].find(k => /(^|\/)앱 설정\.md$/.test(k) && !w.files.get(k).deleted) || "0. 메인/설정/앱 설정.md"; const r = w.files.get(p); w.vfs.writeText(p, ((r && !r.deleted && r.text) || "").replace(/\n?$/, "\n") + "관리 안내: 끝\n"); });
 
   // 4) 쓰기 → 올리기
   await appFrame(A).evaluate(() => addTodo("Supabase 시험 할 일"));
@@ -122,24 +129,23 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(await B.evaluate(p => !window.__wl.files.has(p), victim), "다른 기기에서도 사라짐");
 
   // 9) 초대 → 새 직원 로그인 → 승인 대기 → 관리자가 승인 → 빈 상태로 시작
-  await A.click("#pill"); await A.click("#mTeam"); await A.waitForSelector("#team:not([hidden])");
+  await teamTab(A);
   await A.click("#tInvite"); await A.waitForSelector("#tLink:not([hidden])");
   const link = await A.inputValue("#tLinkUrl");
   check(/\?invite=[0-9a-f]+$/.test(link), "초대 링크 만들어짐");
   const staffId = sb.addUser("staff@x.com");
   const S = await device({ width: 390, height: 844 });
-  await S.goto(link); await S.waitForSelector("#inst:not([hidden])");
-  check(/홈 화면에 추가/.test(await S.textContent("#inst")) && (await S.$$("#instWhy li")).length === 3, "초대 링크로 오면 먼저 홈 화면 추가 안내 (안 하면 불편한 점 3가지)");
-  await S.click("#instDone"); await S.waitForSelector("#instAfter:not([hidden])");
-  check(/아이콘으로 열어/.test(await S.textContent("#instAfter")), "추가했다고 하면 홈 화면 아이콘으로 열라는 안내");
-  await S.click("#instGo"); await S.waitForSelector("#login:not([hidden])");
+  await S.goto(link); await S.waitForSelector("#login:not([hidden])");
+  check(await S.isHidden("#inst"), "로그인 전에는 홈 화면 안내 없음 (언어를 고른 뒤에 나옴)");
   check(!(await S.isHidden("#loginInvite")), "초대 안내 문구 보임");
   sb.nextLogin = staffId; await S.click("#loginGoogle");
   await S.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
   const gt = await S.textContent("#gateBody");
   check(/승인을 기다리고/.test(gt) && /boss/.test(gt), "직원: 승인 대기 화면에 관리자 이름: " + gt.replace(/\s+/g, " ").slice(0, 60));
   check(sb.users.get(staffId).manager_id === rootId, "직원이 초대한 관리자 밑으로 들어감");
-  await A.click("#tClose"); await A.click("#pill"); await A.click("#mTeam"); await sleep(1500);
+  await A.click("#tClose"); await teamTab(A); await sleep(1500);
+  check(await A.evaluate(() => document.getElementById("team").classList.contains("page")), "팀 관리는 「관리」 탭 자리에 열림");
+  await A.screenshot({ path: OUT + "/sb-10-admin.png" });
   await A.screenshot({ path: OUT + "/sb-03-team.png" });
   await A.click('#tList button[data-a="approve"]'); await sleep(1500);
   check(sb.users.get(staffId).status === "active", "관리자가 승인");
@@ -148,6 +154,13 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(true, "승인된 직원: 복사 화면 대신 언어 고르기");
   await S.screenshot({ path: OUT + "/sb-04-lang.png" });
   await S.click('#onbLangs button[data-lang="en"]');
+  await S.waitForSelector("#inst:not([hidden])", { timeout: 15000 });
+  const instTxt = await S.textContent("#inst");
+  check(/install/i.test(instTxt) && (await S.$$("#instGood li")).length === 3 && (await S.$$("#instWhy li")).length >= 1 && (await S.$$("#instTab li")).length === 2 && !(await S.isHidden("#instTabBox")),
+    "언어를 고르면 (고른 언어로) 설치 권유: 좋은 점·불편한 점, PC는 브라우저 탭으로 쓸 때 좋은 점");
+  check(/Good things about staying in the browser/.test(instTxt) && !/[가-힣]/.test(instTxt), "설치 안내가 영어로 번역됨");
+  await S.screenshot({ path: OUT + "/sb-09-inst.png" });
+  await S.click("#instSkip");
   await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });
   check(/Welcome/.test(await S.textContent("#tutBody")), "튜토리얼이 고른 언어(영어)로 시작");
   await S.screenshot({ path: OUT + "/sb-05-tut.png" });
@@ -168,14 +181,10 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(!siri, "직원 화면에 Siri 칸 없음");
   const cats = await appFrame(S).evaluate(() => CATS.map(c => c.id).join() + "|" + !!document.getElementById("p-bday") + "|" + !!document.getElementById("p-holi"));
   check(cats === "sched|false|false", "직원은 일정 카테고리 「일정」 하나로 시작 (휴일·개인 일정·생일 칸 없음): " + cats);
-  await appFrame(S).evaluate(() => openCatDlg());
-  await appFrame(S).click('#catList button[data-id="birth"]'); await appFrame(S).click("#catSave"); await sleep(800);
-  const cats2 = await appFrame(S).evaluate(() => CATS.map(c => c.id).join() + "|" + !!document.getElementById("p-bday"));
-  check(cats2 === "sched,birth|true", "빼 둔 「생일」을 다시 넣으면 생일 칸이 생김: " + cats2);
-  await appFrame(S).evaluate(() => openCatDlg());
-  S.once("dialog", d => d.accept());
-  await appFrame(S).click('#catList .catrow:nth-child(2) button[data-k="del"]'); await appFrame(S).click("#catSave"); await sleep(800);
-  check(await appFrame(S).evaluate(() => CATS.map(c => c.id).join()) === "sched", "기본 카테고리도 다시 뺄 수 있음");
+  await appFrame(S).evaluate(() => openCatDlg()); await sleep(300);
+  const catBtns = await appFrame(S).evaluate(() => document.getElementById("catList").innerText);
+  check(!/다시 넣기|Add back/.test(catBtns) && !/Birthday|Holiday/.test(catBtns), "카테고리 창에 빼 둔 기본 카테고리 「다시 넣기」 없음");
+  await appFrame(S).evaluate(() => document.getElementById("catDlg").close());
   const sc = sb.content(staffId);
   check(Object.keys(sc).length === 7 && /Schedule/.test(sc["0. 메인/- 0 업무일지.md"] || ""), "빈 업무일지 7개 파일(설정·생일 목록 포함)이 만들어져 올라감: " + Object.keys(sc).length);
   check(!Object.keys(sc).some(p => p === todoPath && sc[p]), "관리자 내용은 섞이지 않음");
@@ -184,16 +193,17 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await S.screenshot({ path: OUT + "/sb-04-staff.png" });
   await S.click("#pill");
   check(await S.isHidden("#mImport") && await S.isHidden("#mTeam"), "직원 메뉴에는 깃허브 복사·팀 관리 없음");
+  check(await appFrame(S).evaluate(() => document.querySelector('.tabs button[data-tab="admin"]').hidden), "직원 화면에는 「관리」 탭 없음");
   await S.click("#mClose");
   const teamTxt = await A.textContent("#tList");
   check(/staff/.test(teamTxt) && !/To-Do/.test(teamTxt), "팀 관리에는 이름·상태만 (내용 없음)");
 
   const rootTabs = await appFrame(A).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).length);
-  check(rootTabs === 4, "대표 화면 탭은 그대로 4개");
+  check(rootTabs === 5, "대표 화면 탭: 원래 4개 + 「관리」");
 
   // 9-0) 홈 화면 앱(초대 링크 모름)에서는 로그인 뒤 초대 링크를 붙여 넣어 들어감
   if (!(await A.isHidden("#team"))) await A.click("#tClose");
-  await A.click("#pill"); await A.click("#mTeam"); await A.waitForSelector("#team:not([hidden])");
+  await teamTab(A);
   await A.click("#tInvite"); await A.waitForSelector("#tLink:not([hidden])"); await sleep(300);
   const link2 = await A.inputValue("#tLinkUrl"); await A.click("#tClose");
   const s2 = sb.addUser("staff2@x.com");
@@ -227,7 +237,17 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(sb.hist.filter(h => h.owner === staffId && h.deleted).length - hBefore === nBefore, "지운 파일은 모두 「지운 내용 살리기」에 남음");
   check(Object.keys(sb.content(rootId)).length > 5, "다른 사람(대표) 파일은 그대로");
   await S.click('#onbLangs button[data-lang="ko"]');
-  await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });
+  await S.waitForSelector("#inst:not([hidden])", { timeout: 15000 });
+  await S.click("#instDone"); await S.waitForSelector("#instAfter:not([hidden])");
+  check(/아이콘으로 열어/.test(await S.textContent("#instAfter")), "「추가했어요」 → 아이콘으로 열라는 안내");
+  await sleep(3000);
+  check(/^처음 안내: 아직$/m.test(sb.content(staffId)["0. 메인/설정/앱 설정.md"] || ""), "사용법을 아직 안 봤다는 표시가 올라감 (홈 화면 앱에서 이어서 보여 줌)");
+  const S3 = await device({ width: 390, height: 844 });
+  await S3.goto("http://localhost:8125/"); await S3.waitForSelector("#login:not([hidden])");
+  sb.nextLogin = staffId; await S3.click("#loginGoogle");
+  await S3.waitForSelector("#tut:not([hidden])", { timeout: 20000 });
+  check(true, "다른 창(홈 화면 앱)에서 로그인하면 사용법부터");
+  await S.click("#instGo"); await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });
   await sleep(3000);
   check(/일정 목록/.test(sb.content(staffId)["0. 메인/- 0 업무일지.md"] || ""), "다시 고른 언어(한국어)로 빈 업무일지가 새로 만들어짐");
 

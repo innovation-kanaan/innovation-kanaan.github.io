@@ -66,12 +66,17 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await p.click("#gateRetry");
         await p.waitForSelector("#onb:not([hidden])"); await host();
         await p.click(`#onbLangs button[data-lang="${L}"]`);
+        await p.waitForSelector("#inst:not([hidden])"); await host();
+        await p.click("#instSkip");
         await p.waitForSelector("#tut:not([hidden])");
         let n = 0;
         while (n++ < 20) { await host(); if (!(await p.isHidden("#set"))) break; await p.click("#tutNext"); await sleep(100); }
-        check(n === 12, `${L}: 튜토리얼 11장 (관리자)`);
+        check(n === 11, `${L}: 튜토리얼 10장`);
         await p.waitForSelector("#set:not([hidden])"); await host();
         await p.click("#setStart");
+        await p.waitForSelector("#tut:not([hidden])"); n = 0;
+        while (n++ < 20) { await host(); if (await p.isHidden("#tut")) break; await p.click("#tutNext"); await sleep(100); }
+        check(n === 6, `${L}: 관리자는 이어서 관리 안내 5장`);
       }
       await p.waitForSelector("#app:not([hidden])"); await sleep(2500);
       let f = p.frames().find(f => f.url().includes("app.html"));
@@ -123,9 +128,9 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await app("자료 폴더 검색");
         await f.evaluate(() => { const s = document.getElementById("pdfSearch"); s.value = ""; s.dispatchEvent(new Event("input")); showTab("journal"); });
         // 바깥 메뉴 · 팀 관리 · 기기 이름 · 로그아웃 확인
-        await p.click("#pill"); await sleep(300); await host();
-        check(!(await p.isHidden("#mTeam")), `${L}: 초대 권한이 있으면 팀 관리 보임`);
-        await p.click("#mTeam"); await p.waitForSelector("#team:not([hidden])"); await sleep(1200); await host();
+        await p.click("#pill"); await sleep(300); await host(); await p.click("#mClose");
+        check(!(await f.evaluate(() => document.querySelector('.tabs button[data-tab="admin"]').hidden)), `${L}: 초대 권한이 있으면 「관리」 탭 보임`);
+        await f.click('.tabs button[data-tab="admin"]'); await p.waitForSelector("#team:not([hidden])"); await sleep(1200); await host(); await app("관리 탭");
         check((await p.$$("#tList .hunk")).length === 2, `${L}: 팀 관리에 내가 맡은 그룹 2개 (영업 1팀, 그 아래 A조)`);
         for (const a of ["mmove", "gadd", "gmove"]) { await p.evaluate(a => { const b = document.querySelector(`#tList button[data-a="${a}"]`); if (b) b.click(); }, a); await sleep(300); await host(); }
         check((await p.$$('#tList button[data-a="gmove"]')).length === 1, `${L}: 윗그룹을 맡은 곳(A조)만 「그룹 옮기기」`);
@@ -133,8 +138,8 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         check((await p.$$("#hList .hunk")).length === 2, `${L}: 지운 내용 살리기에 파일 2개`);
         await p.click("#hList button[data-h]"); await sleep(600); await host();
         check(/회의 내용|예전 줄/.test(await p.textContent("#hList pre")), `${L}: 그때 내용이 보임`);
-        await p.click("#hClose"); await p.click("#pill"); await p.click("#mTeam"); await sleep(800);
-        await p.click("#tClose"); await p.click("#pill"); await p.click("#mSettings"); await sleep(300); await host();
+        await p.click("#hClose");
+        await p.click("#pill"); await p.click("#mSettings"); await sleep(300); await host();
         await p.evaluate(() => document.querySelectorAll(".layer").forEach(l => { if (l.id !== "app") l.hidden = true; }));
         await p.click("#pill"); await p.click("#mLogout"); await sleep(500);
       }

@@ -57,7 +57,7 @@ const GIS = `window.google = { accounts: { oauth2: {
     await ctx.route("https://www.googleapis.com/**", async r => { const q = r.request(); const res = dr.handle(q.method(), q.url(), q.headers(), q.postDataBuffer() || Buffer.alloc(0)); await r.fulfill({ status: res.status, contentType: res.contentType, body: res.body, headers: { "access-control-allow-origin": "*" } }); });
     const p = await ctx.newPage(); p.on("pageerror", e => console.log("pageerror", e.message));
     await p.goto("http://localhost:8125/"); await p.waitForSelector("#login:not([hidden])");
-    sb.nextLogin = me; await p.click("#loginGoogle"); await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500);
+    sb.nextLogin = me; await p.click("#loginGoogle"); await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500); if (!(await p.isHidden("#tut"))) await p.click("#tutSkip");
     return p;
   };
   const A = await dev();

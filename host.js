@@ -576,30 +576,36 @@
   }
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
-  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; }
+  function hideLayers() { if (!$("#team").classList.contains("page")) $("#team").hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; }
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
     $("#loginMsg").textContent = msg || loginErr || "";
     $("#loginInvite").hidden = !LS.get("invite", "");
   }
-  /* 초대 링크로 처음 들어오면: 로그인 전에 「홈 화면에 추가」부터 (안 하면 무엇이 불편한지 먼저 설명) */
+  /* 언어를 고른 뒤: 홈 화면에 추가(PC는 앱 설치)를 권한다. 좋은 점·안 하면 불편한 점, PC는 브라우저 탭으로 쓸 때 좋은 점도 */
   const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isPhone = isIOS || isAndroid;
   let installEv = null;
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; const b = $("#instNow"); if (b) b.hidden = false; });
-  const needInstall = () => !isStandalone() && !!LS.get("invite", "") && !LS.get("instDone", false);
+  const li = a => a.map(x => `<li>${esc(x)}</li>`).join("");
   function showInstall() {
     hideLayers(); $("#boot").hidden = true;
-    const how = isIOS
+    $("#instTitle").textContent = isPhone ? "홈 화면에 추가하기를 권합니다" : "앱으로 설치하기를 권합니다";
+    $("#instHow").textContent = isIOS
       ? (/CriOS/.test(navigator.userAgent) ? "크롬 주소창 오른쪽의 공유 버튼(⬆) → 「홈 화면에 추가」 → 「추가」" : "아래쪽(아이패드는 위쪽) 공유 버튼(⬆) → 「홈 화면에 추가」 → 「추가」")
       : isAndroid ? "크롬 오른쪽 위 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」 → 「설치」"
       : "크롬 주소창 오른쪽의 설치 아이콘(⊕), 또는 메뉴(⋮) → 「저장 및 공유」 → 「앱 설치」";
-    $("#instHow").textContent = how;
-    $("#instWhy").innerHTML = ["브라우저 탭으로 열려서 주소창 때문에 화면이 좁고, 탭을 닫으면 다시 찾기 번거롭습니다.",
-      isIOS ? "아이폰·아이패드는 홈 화면 앱과 브라우저가 저장 공간을 따로 씁니다. 나중에 추가하면 로그인과 이 기기에 저장된 내용을 처음부터 다시 받아야 합니다." : "나중에 추가해도 되지만, 처음부터 추가해 두면 다른 창에 섞이지 않고 바로 열립니다.",
-      "인터넷이 약한 곳에서도 홈 화면 앱이 더 빨리, 안정적으로 열립니다."].map(x => `<li>${esc(x)}</li>`).join("");
+    $("#instGood").innerHTML = li(isPhone
+      ? ["홈 화면 아이콘을 누르면 앱처럼 바로 열립니다.", "주소창 없이 화면 전체를 씁니다.", "인터넷이 약한 곳에서도 더 빨리, 안정적으로 열립니다."]
+      : ["바탕화면·작업 표시줄(맥은 Dock)의 아이콘으로 바로 열립니다.", "다른 탭에 섞이지 않고 따로 된 창으로 열립니다.", "인터넷이 약한 곳에서도 더 빨리, 안정적으로 열립니다."]);
+    $("#instWhy").innerHTML = li(isPhone
+      ? ["브라우저 탭으로 열려서 주소창 때문에 화면이 좁고, 탭을 닫으면 다시 찾기 번거롭습니다."].concat(isIOS ? ["아이폰·아이패드는 홈 화면 앱과 브라우저가 저장 공간을 따로 씁니다. 나중에 추가하면 로그인과 이 기기에 저장된 내용을 처음부터 다시 받아야 합니다."] : [])
+      : ["여러 탭 사이에 섞여서, 탭을 닫으면 다시 찾기 번거롭습니다."]);
+    $("#instTabBox").hidden = isPhone;
+    $("#instTab").innerHTML = li(["메일·자료 같은 다른 탭과 나란히 두고, 탭으로 빠르게 오갈 수 있습니다.", "PC는 설치한 앱과 브라우저가 같은 로그인과 내용을 쓰므로, 나중에 설치해도 그대로 이어집니다."]);
+    $("#instAfterIOS").hidden = !isIOS;
     $("#instNow").hidden = !installEv;
     $("#instAfter").hidden = true; $("#instMain").hidden = false;
     $("#inst").hidden = false;
@@ -610,15 +616,8 @@
     try { const r = await installEv.userChoice; if (r && r.outcome === "accepted") installDone(); } catch { }
     installEv = null; $("#instNow").hidden = true;
   }
-  async function installDone() {
-    LS.set("instDone", true);
-    const code = LS.get("invite", "");
-    $("#instCode").value = code;
-    $("#instMain").hidden = true; $("#instAfter").hidden = false;
-    if (isIOS) { try { await navigator.clipboard.writeText(code); } catch { } }
-    $("#instCodeBox").hidden = !isIOS;
-  }
-  function installSkip() { LS.set("instDone", true); showLogin(); }
+  function installDone() { $("#instMain").hidden = true; $("#instAfter").hidden = false; }
+  function installSkip() { $("#inst").hidden = true; openTutorial(); }
   /* 홈 화면 앱(아이폰)은 초대 링크를 모르므로: 승인 대기 전 화면에서 초대 링크·코드를 붙여 넣게 */
   function inviteFromText(s) { s = String(s || "").trim(); const m = s.match(/[?&]invite=([0-9a-f]{8,})/i) || s.match(/^([0-9a-f]{16,})$/i); return m ? m[1] : ""; }
   async function pasteInvite() {
@@ -692,13 +691,15 @@
     const root = !!(profile && profile.is_root);
     $("#mPlug").hidden = !root;
     $("#mVault").hidden = !(canVault && root); $("#mUpload").hidden = !(canVault && root); $("#mImport").hidden = !root;
-    $("#mTeam").hidden = !isManager();
+    $("#mTeam").hidden = true;
+    $("#mSettings").textContent = root ? "기기 이름·볼트 이름" : "기기 이름";
     $("#menu").hidden = false;
   }
   function editSettings() {
     const d = prompt("이 기기 이름", cfg.device); if (d == null) return;
-    const v = prompt("옵시디언 볼트 이름 (옵시디언에서 열기용)", cfg.vault); if (v == null) return;
-    cfg.device = d.trim() || deviceDefault; cfg.vault = v.trim() || "IOS"; LS.set("cfg", cfg);
+    let v = cfg.vault;
+    if (profile && profile.is_root) { v = prompt("옵시디언 볼트 이름 (옵시디언에서 열기용)", cfg.vault); if (v == null) return; }
+    cfg.device = d.trim() || deviceDefault; cfg.vault = String(v || "").trim() || "IOS"; LS.set("cfg", cfg);
     toast("저장했습니다");
   }
 
@@ -713,8 +714,22 @@
   const pick = (label, opts, go, key, extra = "") => opts.length
     ? `<div style="margin-top:8px"><label class="muted">${esc(label)}</label><select style="width:100%;margin-top:4px">${opts.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join("")}</select>${extra}<div class="btns" style="margin-top:6px"><button class="pri" data-a="${go}" data-k="${key}">확인</button><button data-a="close" data-k="${key}">취소</button></div></div>`
     : `<p class="muted">고를 수 있는 곳이 없습니다.</p>`;
-  async function openTeam() {
-    hideLayers(); $("#team").hidden = false;
+  /* 관리 탭: 앱의 탭 줄 아래를 팀 관리 화면으로 덮는다 */
+  function teamTop() { try { const f = $("#app"), n = f.contentDocument.querySelector(".tabs"); return Math.max(0, f.getBoundingClientRect().top + n.getBoundingClientRect().bottom + 4); } catch { return 56; } }
+  function tabChanged(t) {
+    const el = $("#team");
+    if (t === "admin" && isManager()) openTeam(true);
+    else if (el.classList.contains("page")) { el.classList.remove("page"); el.hidden = true; }
+  }
+  function closeTeam() {
+    const el = $("#team");
+    if (el.classList.contains("page")) { try { $("#app").contentWindow.showTab("journal"); } catch { } }
+    el.classList.remove("page"); el.hidden = true;
+  }
+  async function openTeam(page) {
+    hideLayers(); const el = $("#team"); el.classList.toggle("page", !!page);
+    if (page) el.style.setProperty("--tt", teamTop() + "px");
+    el.hidden = false;
     $("#tInvite").hidden = !isManager(); $("#tLink").hidden = true;
     const box = $("#tList"); box.innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
@@ -820,7 +835,7 @@
     hideLayers(); $("#hist").hidden = false; $("#hQ").value = "";
     $("#hList").innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
-      histRows = await sb("GET", "/rest/v1/file_history?select=id,path,size,deleted,saved_at&order=saved_at.desc&limit=1000");
+      histRows = await sb("GET", "/rest/v1/file_history?select=id,path,size,deleted,saved_at&order=saved_at.desc&limit=1000"); histRows = (histRows || []).filter(r => !/(^|\/)앱 설정\.md$/.test(r.path)); // 앱 설정은 안 보여 줌
       drawHist();
     } catch (e) { $("#hList").innerHTML = `<p class="err">${esc(e.offline ? "인터넷에 연결된 뒤 다시 열어 주세요." : /file_history/.test(e.message) ? "Supabase에 4번 SQL을 먼저 실행해 주세요." : e.message)}</p>`; }
   }
@@ -982,6 +997,8 @@
     if (appLoaded) return; appLoaded = true;
     window.__worklogHost = {
       web: true,
+      isManager: () => isManager(),
+      tabChanged,
       get lang() { return (profile && profile.lang) || "ko"; },
       root: new DirH("", cfg.vault || "IOS"),
       vaultName: cfg.vault || "IOS",
@@ -1094,13 +1111,22 @@
       setTitle: "設定", setNote: "表示するタブを選んでください。業務日誌タブは常に表示されます。", tabs: { memo: "メモ", pdf: "資料（よく使うファイル・リンク）", meal: "食数管理" }, layout: "画面配置を変える", start: "始める" },
   };
   const T = () => TUT[(profile && profile.lang) || "ko"] || TUT.ko;
-  let tutI = 0;
-  function openTutorial() { tutI = 0; hideLayers(); renderTut(); $("#tut").hidden = false; }
+  const ADMIN_TUT = {"ko": [["관리 탭", "관리자로 지정되면 위쪽에 「관리」 탭이 생깁니다. 내가 맡은 그룹과 그 아래 그룹, 그 안의 사람들이 보입니다. 이 설명은 「관리」 탭의 「관리 설명 보기」로 언제든 다시 볼 수 있습니다."], ["사람 초대·승인", "그룹마다 「초대 링크」를 눌러 링크를 만들고 카톡·메일로 보냅니다. 링크는 14일 동안 한 사람만 쓸 수 있습니다. 링크로 들어와 로그인한 사람은 「승인 대기」로 보이고, 「승인」을 누르면 바로 쓰기 시작합니다."], ["그룹 만들기", "「아래 그룹 만들기」로 작은 팀을 만들고, 「사람 넣기」로 팀원이나 관리자를 넣습니다. 한 사람이 여러 그룹에 들어가거나 여러 그룹을 맡을 수 있습니다(겸직). 「이름 바꾸기」·「그룹 지우기」(빈 그룹만)도 있습니다."], ["조직 바꾸기", "「옮기기」로 사람을 다른 그룹으로, 「그룹 옮기기」로 그룹을 다른 그룹 아래로 옮깁니다. 「관리자로」·「팀원으로」로 역할을 바꾸고, 「이 그룹에서 빼기」로 그 그룹에서만 뺍니다."], ["볼 수 있는 것", "팀원의 업무일지 내용은 관리자도 볼 수 없고, 마지막 저장 시각만 보입니다. 그만둔 사람은 「중지」로 막고, 다시 필요하면 「다시 열기」를 누릅니다."]], "en": [["Admin tab", "Once you're made a manager, an \"Admin\" tab appears at the top. It shows the groups you manage, the groups under them and the people in them. You can see this guide again any time with \"View admin guide\" in the Admin tab."], ["Invite and approve", "Press \"Invite link\" on a group to make a link and send it by chat or email. A link works for 14 days and for one person. People who join with it and sign in show as \"Waiting for approval\"; press \"Approve\" and they can start right away."], ["Create groups", "Use \"Create subgroup\" for smaller teams and \"Add person\" to add members or managers. One person can be in, or manage, several groups. There are also \"Rename\" and \"Delete group\" (empty groups only)."], ["Change the structure", "\"Move\" moves a person to another group, and \"Move group\" moves a group under another one. \"Make manager\" and \"Make member\" change roles, and \"Remove from this group\" takes someone out of that group only."], ["What you can see", "Managers can't see team members' journals, only when they last saved. Use \"Disable\" for people who have left, and \"Reopen\" if they need access again."]], "zh": [["管理标签", "被指定为负责人后，上方会出现「管理」标签。这里显示您负责的小组、其下级小组以及其中的人员。随时可以在「管理」标签里点「查看管理说明」再看一遍。"], ["邀请与批准", "在小组上点「邀请链接」生成链接，用聊天或邮件发出去。链接 14 天内有效，只能一个人使用。通过链接进来并登录的人会显示为「等待批准」，点「批准」后即可开始使用。"], ["新建小组", "用「新建下级小组」组建小团队，用「加入人员」加入成员或负责人。一个人可以加入或负责多个小组（兼职）。还可以「改名」和「删除小组」（仅限空小组）。"], ["调整组织", "「移动」把人移到其他小组，「移动小组」把小组移到其他小组下面。「设为负责人」「设为成员」可以改变角色，「从此小组移除」只把人从这个小组移出。"], ["能看到什么", "负责人也看不到成员的工作日志内容，只能看到最后保存时间。离职的人用「停用」，需要时再点「重新开放」。"]], "ja": [["管理タブ", "管理者に指定されると、上に「管理」タブが出ます。自分が担当するグループとその下のグループ、その中の人が見えます。この説明は「管理」タブの「管理の説明を見る」でいつでも見直せます。"], ["招待・承認", "グループごとに「招待リンク」を押してリンクを作り、チャットやメールで送ります。リンクは14日間、1人だけ使えます。リンクから入ってログインした人は「承認待ち」と表示され、「承認」を押すとすぐ使い始められます。"], ["グループを作る", "「下のグループを作る」で小さなチームを作り、「人を入れる」でメンバーや管理者を入れます。1人が複数のグループに入ったり担当したりできます（兼務）。「名前を変える」「グループを削除」（空のグループのみ）もあります。"], ["組織を変える", "「移動」で人を別のグループへ、「グループを移動」でグループを別のグループの下へ移します。「管理者に」「メンバーに」で役割を変え、「このグループから外す」でそのグループからだけ外します。"], ["見られるもの", "メンバーの業務日誌の内容は管理者にも見えず、最後に保存した時刻だけが見えます。辞めた人は「停止」で止め、必要になったら「再開」を押します。"]], "vi": [["Thẻ Quản lý", "Khi được chỉ định làm quản lý, thẻ \"Quản lý\" sẽ xuất hiện ở trên. Thẻ này hiện các nhóm bạn phụ trách, các nhóm bên dưới và người trong đó. Có thể xem lại hướng dẫn này bất cứ lúc nào bằng \"Xem hướng dẫn quản lý\" trong thẻ Quản lý."], ["Mời và duyệt", "Bấm \"Liên kết mời\" ở một nhóm để tạo liên kết rồi gửi qua chat hoặc email. Liên kết dùng được 14 ngày, cho một người. Người vào bằng liên kết và đăng nhập sẽ hiện là \"Chờ duyệt\"; bấm \"Duyệt\" là họ dùng được ngay."], ["Tạo nhóm", "Dùng \"Tạo nhóm con\" để lập nhóm nhỏ và \"Thêm người\" để thêm thành viên hoặc quản lý. Một người có thể ở hoặc phụ trách nhiều nhóm (kiêm nhiệm). Còn có \"Đổi tên\" và \"Xóa nhóm\" (chỉ nhóm trống)."], ["Đổi cơ cấu", "\"Chuyển\" đưa một người sang nhóm khác, \"Chuyển nhóm\" đưa một nhóm xuống dưới nhóm khác. \"Làm quản lý\" và \"Làm thành viên\" đổi vai trò, \"Bỏ khỏi nhóm này\" chỉ bỏ khỏi nhóm đó."], ["Những gì bạn thấy", "Quản lý cũng không xem được nhật ký của thành viên, chỉ thấy lần lưu cuối. Người đã nghỉ thì bấm \"Dừng\", khi cần lại thì bấm \"Mở lại\"."]], "id": [["Tab Kelola", "Setelah ditunjuk sebagai manajer, tab \"Kelola\" muncul di atas. Tab ini menampilkan grup yang Anda kelola, grup di bawahnya, dan orang di dalamnya. Panduan ini bisa dilihat lagi kapan saja lewat \"Lihat panduan kelola\" di tab Kelola."], ["Undang dan setujui", "Tekan \"Tautan undangan\" di sebuah grup untuk membuat tautan, lalu kirim lewat chat atau email. Tautan berlaku 14 hari untuk satu orang. Orang yang masuk lewat tautan dan login tampil sebagai \"Menunggu persetujuan\"; tekan \"Setujui\" dan mereka bisa langsung mulai."], ["Buat grup", "Pakai \"Buat subgrup\" untuk tim kecil dan \"Tambah orang\" untuk menambah anggota atau manajer. Satu orang bisa masuk atau mengelola beberapa grup (rangkap jabatan). Ada juga \"Ganti nama\" dan \"Hapus grup\" (hanya grup kosong)."], ["Ubah struktur", "\"Pindahkan\" memindahkan orang ke grup lain, \"Pindahkan grup\" memindahkan grup ke bawah grup lain. \"Jadikan manajer\" dan \"Jadikan anggota\" mengubah peran, \"Keluarkan dari grup ini\" hanya mengeluarkan dari grup itu."], ["Yang bisa dilihat", "Manajer juga tidak bisa melihat jurnal anggota, hanya waktu terakhir disimpan. Untuk orang yang sudah keluar tekan \"Hentikan\", dan \"Buka lagi\" jika perlu lagi."]]};
+  const ADMIN_DONE = {"ko": "다 봤어요", "en": "Got it", "zh": "看完了", "ja": "見ました", "vi": "Đã xem xong", "id": "Selesai"};
+  let tutI = 0, tutMode = "base";
+  function openTutorial(mode) { tutMode = mode === "admin" ? "admin" : "base"; tutI = 0; hideLayers(); renderTut(); $("#tut").hidden = false; }
+  const tutSteps = () => tutMode === "admin" ? (ADMIN_TUT[(profile && profile.lang) || "ko"] || ADMIN_TUT.ko) : T().steps.filter(x => !x[2]);
+  function tutEnd() {
+    if (tutMode === "admin") { $("#tut").hidden = true; if (getSetting("관리 안내") !== "끝") setSetting("관리 안내", "끝"); return; }
+    openSettings();
+  }
+  /* 관리자로 지정되면: 일반 사용법을 본 뒤(또는 다음에 열 때) 관리 안내를 한 번 */
+  function maybeAdminTut() { if (isManager() && getSetting("관리 안내") !== "끝" && hasMain()) { openTutorial("admin"); return true; } return false; }
   function renderTut() {
-    const t = T(), steps = t.steps.filter(x => !x[2] || isManager()), s = steps[tutI], last = tutI === steps.length - 1;
+    const t = T(), steps = tutSteps(), s = steps[tutI], last = tutI === steps.length - 1;
     $("#tutBody").innerHTML = `<p class="muted">${tutI + 1} / ${steps.length}</p><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p>`;
     $("#tutPrev").textContent = t.prev; $("#tutPrev").hidden = tutI === 0;
-    $("#tutNext").textContent = last ? t.go : t.next;
+    $("#tutNext").textContent = last ? (tutMode === "admin" ? (ADMIN_DONE[(profile && profile.lang) || "ko"] || ADMIN_DONE.ko) : t.go) : t.next;
     $("#tutSkip").textContent = t.skip; $("#tutSkip").hidden = last;
   }
   const SET_PATH = "0. 메인/설정/앱 설정.md";
@@ -1122,6 +1148,7 @@
     $("#setLayout").textContent = t.layout; $("#setStart").textContent = t.start;
     $("#set").hidden = false;
   }
+  function introDone() { if (getSetting("처음 안내") === "아직") setSetting("처음 안내", "끝"); }
   function saveTabs() {
     const v = [...document.querySelectorAll("#setTabs input:checked")].map(i => i.dataset.tab);
     if (profile && !profile.is_root && getSetting("탭") != null) { const old = getSetting("탭").split(",").map(s => s.trim()); if (old.includes("meal")) v.push("meal"); }
@@ -1147,7 +1174,7 @@
     vfs.mkdir("0. 메인/달력");
     if (!files.has("0. 메인/달력/생일 목록.md")) vfs.writeText("0. 메인/달력/생일 목록.md", "");
     vfs.mkdir("0. 메인/설정");
-    if (!files.has(SET_PATH)) vfs.writeText(SET_PATH, '탭: memo,pdf\n레이아웃: {"hide":["siri"]}\n일정 카테고리: [{"id":"sched"},{"id":"holi","off":true},{"id":"pers","off":true},{"id":"birth","off":true}]\n');
+    if (!files.has(SET_PATH)) vfs.writeText(SET_PATH, '탭: memo,pdf\n레이아웃: {"hide":["siri"]}\n일정 카테고리: [{"id":"sched"},{"id":"holi","off":true},{"id":"pers","off":true},{"id":"birth","off":true}]\n처음 안내: 아직\n');
   }
   async function chooseLang(lang) {
     $("#onbMsg").textContent = "";
@@ -1159,7 +1186,7 @@
     $("#onb").hidden = true;
     sync();
     loadApp();
-    openTutorial();
+    if (isStandalone()) openTutorial(); else showInstall();
   }
   const hasMain = () => [...files.entries()].some(([p, r]) => !r.deleted && /(^|\/)- 0 업무일지\.md$/.test(p));
   async function start() {
@@ -1176,6 +1203,7 @@
       progressCb = null;
     } else sync();
     $("#boot").hidden = true;
+    if (hasMain() && getSetting("처음 안내") === "아직") { loadApp(); openTutorial(); return; }
     if (!hasMain()) {
       if (!profile.is_root) { $("#onb").hidden = false; return; }   // 직원: 빈 업무일지로 시작
       $("#empty").hidden = false;                                    // 최상위 관리자: 깃허브·볼트에서 복사
@@ -1183,6 +1211,7 @@
       return;
     }
     loadApp();
+    maybeAdminTut();
   }
 
   function bind() {
@@ -1191,8 +1220,7 @@
     $("#instNow").onclick = installNow;
     $("#instDone").onclick = installDone;
     $("#instSkip").onclick = installSkip;
-    $("#instCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#instCode").value); toast("복사했습니다"); } catch { $("#instCode").select(); } };
-    $("#instGo").onclick = () => showLogin();
+    $("#instGo").onclick = installSkip;
     $("#gateLogout").onclick = logout;
     $("#pill").addEventListener("click", openMenu);
     $("#mClose").onclick = () => $("#menu").hidden = true;
@@ -1213,16 +1241,18 @@
     $("#mVault").onclick = () => { $("#menu").hidden = true; vaultBackup().catch(e => toast("백업 실패: " + e.message, 6000)); };
     $("#mUpload").onclick = () => { $("#menu").hidden = true; vaultUpload().catch(e => toast("복사 실패: " + e.message, 8000)); };
     $("#onbLangs").addEventListener("click", ev => { const b = ev.target.closest("button[data-lang]"); if (b) chooseLang(b.dataset.lang); });
-    $("#tutNext").onclick = () => { if (tutI < T().steps.filter(x => !x[2] || isManager()).length - 1) { tutI++; renderTut(); } else openSettings(); };
+    $("#tutNext").onclick = () => { if (tutI < tutSteps().length - 1) { tutI++; renderTut(); } else tutEnd(); };
     $("#tutPrev").onclick = () => { if (tutI > 0) { tutI--; renderTut(); } };
-    $("#tutSkip").onclick = openSettings;
-    $("#setStart").onclick = () => { saveTabs(); $("#set").hidden = true; };
-    $("#setLayout").onclick = () => { saveTabs(); $("#set").hidden = true; setTimeout(() => { try { $("#app").contentDocument.getElementById("btnLayout").click(); } catch { } }, 900); };
+    $("#tutSkip").onclick = tutEnd;
+    $("#setStart").onclick = () => { saveTabs(); introDone(); $("#set").hidden = true; maybeAdminTut(); };
+    $("#setLayout").onclick = () => { saveTabs(); introDone(); $("#set").hidden = true; setTimeout(() => { try { $("#app").contentDocument.getElementById("btnLayout").click(); } catch { } }, 900); };
     $("#mTut").onclick = openTutorial;
     $("#mSet").onclick = openSettings;
     $("#tInvite").onclick = () => makeInvite();
     $("#tList").addEventListener("click", teamAction);
-    $("#tClose").onclick = () => $("#team").hidden = true;
+    $("#tClose").onclick = closeTeam;
+    $("#tGuide").onclick = () => openTutorial("admin");
+    window.addEventListener("resize", () => { const el = $("#team"); if (el.classList.contains("page")) el.style.setProperty("--tt", teamTop() + "px"); });
     $("#tCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#tLinkUrl").value); toast("복사했습니다"); } catch { $("#tLinkUrl").select(); } };
     $("#impForm").addEventListener("submit", async ev => {
       ev.preventDefault();
@@ -1261,6 +1291,6 @@
   const curLang = () => profile && (state.ready || profile.is_root || (profile.lang || "ko") !== "ko") ? profile.lang || "ko" : navLang();
   const I18N = window.WLI18N ? WLI18N.start(document, window, curLang) : { refresh() { } };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-  if (!sess) { if (needInstall()) showInstall(); else showLogin(); } else gate();
+  if (!sess) showLogin(); else gate();
   window.__wl = { files, vfs, sync, state, profile: () => profile };
 })();

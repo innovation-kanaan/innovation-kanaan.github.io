@@ -576,12 +576,55 @@
   }
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
-  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set", "#hist", "#plug"]) $(id).hidden = true; }
+  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; }
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
     $("#loginMsg").textContent = msg || loginErr || "";
     $("#loginInvite").hidden = !LS.get("invite", "");
+  }
+  /* 초대 링크로 처음 들어오면: 로그인 전에 「홈 화면에 추가」부터 (안 하면 무엇이 불편한지 먼저 설명) */
+  const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const isPhone = isIOS || isAndroid;
+  let installEv = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; const b = $("#instNow"); if (b) b.hidden = false; });
+  const needInstall = () => !isStandalone() && !!LS.get("invite", "") && !LS.get("instDone", false);
+  function showInstall() {
+    hideLayers(); $("#boot").hidden = true;
+    const how = isIOS
+      ? (/CriOS/.test(navigator.userAgent) ? "크롬 주소창 오른쪽의 공유 버튼(⬆) → 「홈 화면에 추가」 → 「추가」" : "아래쪽(아이패드는 위쪽) 공유 버튼(⬆) → 「홈 화면에 추가」 → 「추가」")
+      : isAndroid ? "크롬 오른쪽 위 메뉴(⋮) → 「홈 화면에 추가」 또는 「앱 설치」 → 「설치」"
+      : "크롬 주소창 오른쪽의 설치 아이콘(⊕), 또는 메뉴(⋮) → 「저장 및 공유」 → 「앱 설치」";
+    $("#instHow").textContent = how;
+    $("#instWhy").innerHTML = ["브라우저 탭으로 열려서 주소창 때문에 화면이 좁고, 탭을 닫으면 다시 찾기 번거롭습니다.",
+      isIOS ? "아이폰·아이패드는 홈 화면 앱과 브라우저가 저장 공간을 따로 씁니다. 나중에 추가하면 로그인과 이 기기에 저장된 내용을 처음부터 다시 받아야 합니다." : "나중에 추가해도 되지만, 처음부터 추가해 두면 다른 창에 섞이지 않고 바로 열립니다.",
+      "인터넷이 약한 곳에서도 홈 화면 앱이 더 빨리, 안정적으로 열립니다."].map(x => `<li>${esc(x)}</li>`).join("");
+    $("#instNow").hidden = !installEv;
+    $("#instAfter").hidden = true; $("#instMain").hidden = false;
+    $("#inst").hidden = false;
+  }
+  async function installNow() {
+    if (!installEv) return;
+    installEv.prompt();
+    try { const r = await installEv.userChoice; if (r && r.outcome === "accepted") installDone(); } catch { }
+    installEv = null; $("#instNow").hidden = true;
+  }
+  async function installDone() {
+    LS.set("instDone", true);
+    const code = LS.get("invite", "");
+    $("#instCode").value = code;
+    $("#instMain").hidden = true; $("#instAfter").hidden = false;
+    if (isIOS) { try { await navigator.clipboard.writeText(code); } catch { } }
+    $("#instCodeBox").hidden = !isIOS;
+  }
+  function installSkip() { LS.set("instDone", true); showLogin(); }
+  /* 홈 화면 앱(아이폰)은 초대 링크를 모르므로: 승인 대기 전 화면에서 초대 링크·코드를 붙여 넣게 */
+  function inviteFromText(s) { s = String(s || "").trim(); const m = s.match(/[?&]invite=([0-9a-f]{8,})/i) || s.match(/^([0-9a-f]{16,})$/i); return m ? m[1] : ""; }
+  async function pasteInvite() {
+    const c = inviteFromText($("#gateInv").value);
+    if (!c) { toast("초대 링크나 코드를 그대로 붙여 넣어 주세요", 5000); return; }
+    LS.set("invite", c); await gate();
   }
   async function showGate() {
     hideLayers(); $("#boot").hidden = true;
@@ -592,8 +635,9 @@
       let mgr = "";
       try { const rows = await sb("GET", `/rest/v1/profiles?id=eq.${p.manager_id}&select=name,email`); mgr = rows[0] ? (rows[0].name || rows[0].email) : ""; } catch { }
       html = `<h2>승인을 기다리고 있습니다</h2><p class="note">${mgr ? `<b>${esc(mgr)}</b>님이` : "관리자가"} 승인하면 바로 쓸 수 있습니다. 승인된 뒤 「다시 확인」을 눌러 주세요.</p>`;
-    } else html = `<h2>초대 링크가 필요합니다</h2><p class="note">관리자에게 받은 초대 링크로 다시 들어와 주세요.<br>처음 설정하는 관리자라면, 안내받은 SQL을 실행한 뒤 「다시 확인」을 누르세요.</p>`;
+    } else html = `<h2>초대 링크가 필요합니다</h2><p class="note">관리자에게 받은 초대 링크나 코드를 아래에 붙여 넣어 주세요.</p><input type="text" id="gateInv" placeholder="초대 링크 또는 코드" autocomplete="off"><div class="btns" style="margin-top:8px"><button class="pri" type="button" id="gateInvGo">확인</button></div>`;
     $("#gateBody").innerHTML = html + `<p class="muted">${esc(sess && sess.email || p.email || "")}</p>`;
+    const gi = $("#gateInvGo"); if (gi) gi.onclick = pasteInvite;
     $("#gate").hidden = false;
   }
   async function gate() {
@@ -1127,6 +1171,11 @@
   function bind() {
     $("#loginGoogle").onclick = googleLogin;
     $("#gateRetry").onclick = () => gate();
+    $("#instNow").onclick = installNow;
+    $("#instDone").onclick = installDone;
+    $("#instSkip").onclick = installSkip;
+    $("#instCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#instCode").value); toast("복사했습니다"); } catch { $("#instCode").select(); } };
+    $("#instGo").onclick = () => showLogin();
     $("#gateLogout").onclick = logout;
     $("#pill").addEventListener("click", openMenu);
     $("#mClose").onclick = () => $("#menu").hidden = true;
@@ -1194,6 +1243,6 @@
   const curLang = () => profile && (state.ready || profile.is_root || (profile.lang || "ko") !== "ko") ? profile.lang || "ko" : navLang();
   const I18N = window.WLI18N ? WLI18N.start(document, window, curLang) : { refresh() { } };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-  if (!sess) showLogin(); else gate();
+  if (!sess) { if (needInstall()) showInstall(); else showLogin(); } else gate();
   window.__wl = { files, vfs, sync, state, profile: () => profile };
 })();

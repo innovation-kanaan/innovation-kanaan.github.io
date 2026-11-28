@@ -128,7 +128,11 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(/\?invite=[0-9a-f]+$/.test(link), "초대 링크 만들어짐");
   const staffId = sb.addUser("staff@x.com");
   const S = await device({ width: 390, height: 844 });
-  await S.goto(link); await S.waitForSelector("#login:not([hidden])");
+  await S.goto(link); await S.waitForSelector("#inst:not([hidden])");
+  check(/홈 화면에 추가/.test(await S.textContent("#inst")) && (await S.$$("#instWhy li")).length === 3, "초대 링크로 오면 먼저 홈 화면 추가 안내 (안 하면 불편한 점 3가지)");
+  await S.click("#instDone"); await S.waitForSelector("#instAfter:not([hidden])");
+  check(/아이콘으로 열어/.test(await S.textContent("#instAfter")), "추가했다고 하면 홈 화면 아이콘으로 열라는 안내");
+  await S.click("#instGo"); await S.waitForSelector("#login:not([hidden])");
   check(!(await S.isHidden("#loginInvite")), "초대 안내 문구 보임");
   sb.nextLogin = staffId; await S.click("#loginGoogle");
   await S.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
@@ -176,6 +180,19 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
 
   const rootTabs = await appFrame(A).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).length);
   check(rootTabs === 4, "대표 화면 탭은 그대로 4개");
+
+  // 9-0) 홈 화면 앱(초대 링크 모름)에서는 로그인 뒤 초대 링크를 붙여 넣어 들어감
+  if (!(await A.isHidden("#team"))) await A.click("#tClose");
+  await A.click("#pill"); await A.click("#mTeam"); await A.waitForSelector("#team:not([hidden])");
+  await A.click("#tInvite"); await A.waitForSelector("#tLink:not([hidden])"); await sleep(300);
+  const link2 = await A.inputValue("#tLinkUrl"); await A.click("#tClose");
+  const s2 = sb.addUser("staff2@x.com");
+  const S2 = await device({ width: 390, height: 844 });
+  await S2.goto("http://localhost:8125/"); await S2.waitForSelector("#login:not([hidden])");
+  check(await S2.isHidden("#inst"), "초대 링크 없이 열면 홈 화면 안내 없음");
+  sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
+  await S2.fill("#gateInv", "초대: " + link2); await S2.click("#gateInvGo"); await sleep(1500);
+  check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "붙여 넣은 초대 링크로 들어가 승인 대기");
 
   // 9-1) 옵시디언 연결 코드: 새 로그인을 코드로 보여 주고, 이 브라우저 로그인은 그대로
   const before = await A.evaluate(() => JSON.parse(localStorage.getItem("wl-sess")).refresh_token);

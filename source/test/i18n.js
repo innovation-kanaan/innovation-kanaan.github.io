@@ -1,0 +1,112 @@
+/* 번역 시험: 5개 언어마다 직원 흐름(로그인 → 승인 대기 → 언어 → 튜토리얼 → 설정 → 앱)을 돌며
+   화면(숨은 창 포함)과 confirm/alert/prompt 에 한글이 남는지 본다. 사용자가 쓴 글은 한글 그대로여야 한다.
+   실행: (ik-app 폴더를 8125번으로 띄운 뒤) node i18n.js */
+const { chromium } = require("playwright");
+const MockSB = require("./mocksb.js");
+const I = require("../src/i18n.js");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0;
+const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok) fails++; };
+
+/* 1) 사전: 모든 문구가 5개 언어 다 있고, 번역 안에 한글이 없어야 (실제 파일·폴더 이름은 예외) */
+const NAMES = /0\. 메인|0-0\. 업무일지\/- 0 업무일지\.md|\.업무일지-백업|내일 = |한국어/g;
+const H = /[가-힣]/;
+let dictBad = [];
+for (const [k, v] of Object.entries(I._D)) {
+  if (!Array.isArray(v) || v.length !== 5) { dictBad.push(k); continue; }
+  v.forEach((x, i) => { if (!x || H.test(x.replace(NAMES, ""))) dictBad.push(I.LANGS[i] + ": " + k); });
+}
+for (const [re, arr] of I._P) if (Array.isArray(arr)) arr.forEach((x, i) => { if (H.test(x.replace(NAMES, ""))) dictBad.push(I.LANGS[i] + ": " + re); });
+for (const [k, v] of Object.entries(I._PFX)) v.forEach((x, i) => { if (!x || H.test(x)) dictBad.push(I.LANGS[i] + ": " + k); });
+check(!dictBad.length, "사전: 모든 문구 5개 언어, 번역에 한글 없음 " + dictBad.slice(0, 5).join(" / "));
+
+/* 화면에서 한글 모으기 (사용자 글 .body·식수 탭·언어 고르기 안내는 뺌) */
+const grab = () => {
+  const out = [], H = /[가-힣]/;
+  const skip = el => el.closest("script,style,#mealView,#mealDlg,.body,#onbLangs,#onb .note,.tev,.dn,.memoitem,.pname a,.dcn,textarea");
+  const w = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.trim(); if (t && H.test(t) && n.parentElement && !skip(n.parentElement)) out.push(t); }
+  for (const el of document.querySelectorAll("[title],[placeholder],[aria-label]")) {
+    if (skip(el)) continue;
+    for (const a of ["title", "placeholder", "aria-label"]) { const v = el.getAttribute(a); if (v && H.test(v)) out.push("@" + a + " " + v); }
+  }
+  if (H.test(document.title)) out.push("<title> " + document.title);
+  return out;
+};
+const USER = /보고서 쓰기|김 과장님께 확인|본사 회의/g; // 시험에서 사용자가 쓴 글
+const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": ") + 2).replace(NAMES, "").replace(USER, "")));
+
+(async () => {
+  const b = await chromium.launch();
+  for (const L of I.LANGS) {
+    const sb = new MockSB();
+    const lead = sb.addUser("lead@x.com", { status: "active" });
+    const id = sb.addUser("s-" + L + "@x.com", { status: "pending", manager_id: lead, can_invite: true });
+    sb.addUser("m-" + L + "@x.com", { status: "pending", manager_id: id }); // 이 직원 아래 한 명 → 팀 관리 보임
+    const left = new Set(), dlg = [];
+    for (const vp of [{ width: 1400, height: 900 }, { width: 390, height: 844 }]) {
+      const ctx = await b.newContext({ serviceWorkers: "block", viewport: vp, locale: L === "zh" ? "zh-CN" : L });
+      await sb.route(ctx);
+      const p = await ctx.newPage();
+      p.on("dialog", d => { dlg.push(d.message()); d.dismiss().catch(() => { }); });
+      const host = async () => (await p.evaluate(grab)).forEach(x => left.add("바깥: " + x));
+      await p.goto("http://localhost:8125/"); await p.waitForSelector("#login:not([hidden])");
+      await host();
+      sb.nextLogin = id; await p.click("#loginGoogle");
+      if (vp.width > 1000) {
+        await p.waitForSelector("#gate:not([hidden])"); await host();
+        sb.users.get(id).status = "active";
+        await p.click("#gateRetry");
+        await p.waitForSelector("#onb:not([hidden])"); await host();
+        await p.click(`#onbLangs button[data-lang="${L}"]`);
+        await p.waitForSelector("#tut:not([hidden])");
+        for (let i = 0; i < 6; i++) { await host(); if (i < 5) await p.click("#tutNext"); }
+        await p.click("#tutNext"); await p.waitForSelector("#set:not([hidden])"); await host();
+        await p.click("#setStart");
+      }
+      await p.waitForSelector("#app:not([hidden])"); await sleep(2500);
+      let f = p.frames().find(f => f.url().includes("app.html"));
+      if (vp.width > 1000) {
+        // 사용자 글은 한글 그대로 남아야 한다
+        await p.evaluate(() => { const v = window.__wl.vfs; v.writeText("0. 메인/업무일지 구성품/To-Do.md", "- 보고서 쓰기\n\t- 김 과장님께 확인\n"); v.writeText("0. 메인/업무일지 구성품/일정 목록.md", "- 2026-12-01 본사 회의\n"); });
+        await f.evaluate(() => document.getElementById("btnReload") && document.getElementById("btnReload").click()); await sleep(2000);
+        f = p.frames().find(f => f.url().includes("app.html"));
+        const txt = await f.evaluate(() => document.body.innerText);
+        check(txt.includes("보고서 쓰기") && txt.includes("본사 회의"), `${L}: 사용자가 쓴 글은 그대로`);
+        // 할 일 하나를 완료로 → 완료 목록(오늘)·알림 문구도 본다
+        await f.evaluate(() => { const c = document.querySelector(".item .check"); if (c) c.click(); }); await sleep(1500);
+        const done = await f.evaluate(() => document.body.innerText);
+        check(done.includes("보고서 쓰기"), `${L}: 완료로 옮긴 글도 그대로`);
+      }
+      const app = async tag => (await f.evaluate(grab)).forEach(x => left.add(tag + ": " + x));
+      for (const tab of ["journal", "memo", "pdf"]) { await f.evaluate(t => showTab(t), tab); await sleep(1200); await app("앱 " + tab); }
+      await f.evaluate(() => showTab("journal")); await sleep(500);
+      if (vp.width > 1000) {
+        // 창 열기: 레이아웃 · 일정 카테고리 · 새 페이지 · 일정 편집 · 메모 폴더
+        await f.evaluate(() => document.getElementById("btnLayout").click()); await sleep(500); await app("레이아웃 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openCatDlg(); }); await sleep(500); await app("카테고리 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openNewPage({}); }); await sleep(800); await app("새 페이지 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); const b = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === ({ en: "+ Add", zh: "+ 添加", ja: "+ 追加", vi: "+ Thêm", id: "+ Tambah" })[document.documentElement.dataset.l || "en"] || /^\+ /.test(b.textContent.trim())); if (b) b.click(); }); await sleep(600); await app("일정 추가 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); const e = [...document.querySelectorAll(".acts button")][1]; if (e) e.click(); }); await sleep(600); await app("편집 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("memo"); const b = document.getElementById("memoDirBtn"); if (b) b.click(); }); await sleep(800); await app("메모 폴더 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("pdf"); const b = document.getElementById("dAddBtn"); if (b) b.click(); }); await sleep(800); await app("자료 추가 창");
+        await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("journal"); const c = document.querySelector(".item .acts button.danger"); if (c) c.click(); }); await sleep(500);
+        // 바깥 메뉴 · 팀 관리 · 기기 이름 · 로그아웃 확인
+        await p.click("#pill"); await sleep(300); await host();
+        check(!(await p.isHidden("#mTeam")), `${L}: 초대 권한이 있으면 팀 관리 보임`);
+        await p.click("#mTeam"); await p.waitForSelector("#team:not([hidden])"); await sleep(1200); await host();
+        await p.click("#tClose"); await p.click("#pill"); await p.click("#mSettings"); await sleep(300); await host();
+        await p.evaluate(() => document.querySelectorAll(".layer").forEach(l => { if (l.id !== "app") l.hidden = true; }));
+        await p.click("#pill"); await p.click("#mLogout"); await sleep(500);
+      }
+      await ctx.close();
+    }
+    const rest = clean([...left]);
+    check(!rest.length, `${L}: 화면에 남은 한글 없음` + (rest.length ? "\n   " + rest.slice(0, 40).join("\n   ") : ""));
+    const dl = dlg.filter(m => H.test(m.replace(NAMES, "").replace(USER, "")));
+    check(dlg.length > 0 && !dl.length, `${L}: 확인 창 ${dlg.length}개 번역됨` + (dl.length ? "\n   " + dl.join("\n   ") : ""));
+  }
+  await b.close();
+  console.log(fails ? `실패 ${fails}개` : "모두 통과");
+  process.exit(fails ? 1 : 0);
+})();

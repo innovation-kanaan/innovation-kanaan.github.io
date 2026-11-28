@@ -1,0 +1,189 @@
+// Supabase판 시험: 구글 로그인 → 초대 없음 화면 → 최상위 관리자 → 깃허브에서 복사 → 쓰기·올리기 → 오프라인 대기
+//  → 다른 기기 반영 → 같은 줄 충돌 → 초대·승인 → 팀원은 빈 상태, 관리자는 팀원 내용 못 봄
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path");
+const MockGH = require("./mockgh"), MockSB = require("./mocksb");
+const BASE = process.env.BASE || "http://localhost:8125/";
+const OUT = process.env.OUT || "/tmp";
+function seedFrom(dir) {
+  const o = {};
+  (function walk(d, pre) {
+    for (const n of fs.readdirSync(d)) {
+      if (n.startsWith(".")) continue;
+      const f = path.join(d, n), st = fs.statSync(f);
+      if (st.isDirectory()) walk(f, pre + n + "/");
+      else if (/\.md$/i.test(n)) o[(pre + n).normalize("NFC")] = fs.readFileSync(f, "utf8");
+    }
+  })(dir, "");
+  return o;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0;
+const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok) fails++; };
+
+(async () => {
+  const gh = new MockGH(); gh.seed(seedFrom(process.argv[2]));
+  const sb = new MockSB();
+  const rootId = sb.addUser("boss@x.com");
+  const todoPath = Object.keys(gh.headFiles()).find(p => /업무일지 구성품\/To-Do\.md$/.test(p));
+  const browser = await chromium.launch();
+  const errs = [];
+  async function device(viewport = { width: 1400, height: 900 }) {
+    const ctx = await browser.newContext({ serviceWorkers: "block", viewport, locale: "ko-KR" });
+    await sb.route(ctx);
+    await ctx.route("https://api.github.com/**", async route => { const req = route.request(); const r = gh.handle(req.method(), req.url(), req.postData() ? JSON.parse(req.postData()) : null); await route.fulfill({ status: r.status, contentType: "application/json", body: r.body, headers: { "access-control-allow-origin": "*" } }); });
+    const page = await ctx.newPage();
+    page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    return page;
+  }
+  const appFrame = pg => pg.frames().find(f => f.url().includes("app.html"));
+
+  // 1) 구글 로그인 → 초대 없이 가입 → 「초대 링크가 필요합니다」
+  const A = await device();
+  await A.goto(BASE); await A.waitForSelector("#login:not([hidden])");
+  sb.nextLogin = rootId;
+  await A.click("#loginGoogle");
+  await A.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
+  check(/초대 링크가 필요합니다/.test(await A.textContent("#gateBody")), "초대 없이 들어오면 안내 화면");
+  check(!/access_token/.test(A.url()), "주소에서 로그인 토큰을 지움");
+
+  // 2) 2-make-me-root.sql 실행했다고 치고 「다시 확인」→ 빈 업무일지 화면
+  Object.assign(sb.users.get(rootId), { status: "active", is_root: true, can_invite: true });
+  await A.click("#gateRetry");
+  await A.waitForSelector("#empty:not([hidden])", { timeout: 15000 });
+  check(true, "최상위 관리자: 빈 업무일지 → 복사 안내");
+
+  // 3) 깃허브에서 복사
+  const ghBefore = JSON.stringify(gh.headFiles());
+  await A.click("#emptyImport");
+  await A.fill("#iOwner", "someone"); await A.fill("#iToken", "github_pat_TEST");
+  A.once("dialog", d => d.accept());
+  await A.click("#impGo");
+  await A.waitForFunction(() => /끝났습니다/.test(document.querySelector("#impMsg").textContent), null, { timeout: 60000 });
+  console.log("  ", await A.textContent("#impMsg"));
+  const nGH = Object.keys(gh.headFiles()).length, nSB = Object.keys(sb.content(rootId)).length;
+  check(nSB === nGH, `깃허브 글 파일이 모두 복사됨 ${nSB}/${nGH}`);
+  check(JSON.stringify(gh.headFiles()) === ghBefore, "깃허브 쪽은 바뀌지 않음");
+  check(sb.content(rootId)[todoPath] === gh.headFiles()[todoPath], "내용이 같음 (To-Do)");
+  await A.click("#impClose");
+  await A.waitForSelector("#app:not([hidden])", { timeout: 15000 }); await sleep(3000);
+  await A.screenshot({ path: OUT + "/sb-01-loaded.png" });
+  check(!!appFrame(A), "앱이 열림");
+
+  // 4) 쓰기 → 올리기
+  await appFrame(A).evaluate(() => addTodo("Supabase 시험 할 일"));
+  await sleep(4500);
+  check((sb.content(rootId)[todoPath] || "").includes("Supabase 시험 할 일"), "To-Do 추가가 Supabase에 올라감");
+  check(/동기화됨/.test(await A.textContent("#pill")), "표시: " + await A.textContent("#pill"));
+
+  // 5) 오프라인 → 대기 → 새로고침해도 남음 → 연결되면 올라감
+  sb.down = true;
+  await A.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await appFrame(A).evaluate(() => addTodo("오프라인 할 일"));
+  await sleep(4000);
+  check(/대기 1건/.test(await A.textContent("#pill")), "오프라인 대기 표시: " + await A.textContent("#pill"));
+  await A.reload(); await A.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500);
+  check(await appFrame(A).evaluate(() => document.body.innerText.includes("오프라인 할 일")), "오프라인 중 새로고침해도 기기에 남아 있음 (로그인 유지)");
+  sb.down = false;
+  await A.evaluate(() => window.dispatchEvent(new Event("online")));
+  await sleep(4000);
+  check((sb.content(rootId)[todoPath] || "").includes("오프라인 할 일"), "연결되면 대기 내용이 올라감");
+
+  // 6) 다른 기기(아이폰)에서 같은 계정 → 같은 내용, 거기서 고친 것이 맥에 반영
+  const B = await device({ width: 390, height: 844 });
+  await B.goto(BASE); await B.waitForSelector("#login:not([hidden])");
+  sb.nextLogin = rootId; await B.click("#loginGoogle");
+  await B.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(3000);
+  check(await appFrame(B).evaluate(() => document.body.innerText.includes("오프라인 할 일")), "다른 기기에서 같은 내용이 보임");
+  await appFrame(B).evaluate(() => addTodo("아이폰에서 추가"));
+  await sleep(4500);
+  await A.evaluate(() => window.__wl.sync()); await sleep(2500);
+  check(await appFrame(A).evaluate(() => document.body.innerText.includes("아이폰에서 추가")), "아이폰 변경이 맥 화면에 반영됨");
+
+  // 7) 같은 줄 충돌
+  sb.down = true;
+  await A.evaluate(TP => { const w = window.__wl; const r = w.files.get(TP); w.vfs.writeText(r.path, r.text.replace("아이폰에서 추가", "맥에서 고침")); }, todoPath);
+  sb.serverEdit(rootId, todoPath, s => s.replace("아이폰에서 추가", "아이폰에서 고침"));
+  sb.down = false;
+  await A.evaluate(() => window.__wl.sync()); await sleep(3000);
+  check(/충돌 1건/.test(await A.textContent("#pill")), "충돌 표시: " + await A.textContent("#pill"));
+  await A.click("#pill"); await A.waitForSelector("#conf:not([hidden])");
+  await A.screenshot({ path: OUT + "/sb-02-conflict.png" });
+  await A.click("#confAll"); await A.click("#confApply"); await sleep(4000);
+  const fin = sb.content(rootId)[todoPath];
+  check(fin.includes("맥에서 고침") && !fin.includes("아이폰에서 고침"), "전체 선택 → 맥 내용으로 정리되어 올라감");
+
+  // 8) 지우기 → 휴지통 (다른 기기에서도 사라짐)
+  const victim = Object.keys(sb.content(rootId)).find(p => p !== todoPath && /\.md$/.test(p) && !/업무일지/.test(p));
+  await A.evaluate(p => window.__wl.vfs.remove(p), victim); await sleep(4000);
+  const vf = [...sb.files.values()].find(f => f.owner === rootId && f.path === victim);
+  check(vf && vf.deleted_at, "지운 파일은 서버 휴지통으로: " + victim);
+  await B.evaluate(() => window.__wl.sync()); await sleep(2000);
+  check(await B.evaluate(p => !window.__wl.files.has(p), victim), "다른 기기에서도 사라짐");
+
+  // 9) 초대 → 새 직원 로그인 → 승인 대기 → 관리자가 승인 → 빈 상태로 시작
+  await A.click("#pill"); await A.click("#mTeam"); await A.waitForSelector("#team:not([hidden])");
+  await A.click("#tInvite"); await A.waitForSelector("#tLink:not([hidden])");
+  const link = await A.inputValue("#tLinkUrl");
+  check(/\?invite=[0-9a-f]+$/.test(link), "초대 링크 만들어짐");
+  const staffId = sb.addUser("staff@x.com");
+  const S = await device({ width: 390, height: 844 });
+  await S.goto(link); await S.waitForSelector("#login:not([hidden])");
+  check(!(await S.isHidden("#loginInvite")), "초대 안내 문구 보임");
+  sb.nextLogin = staffId; await S.click("#loginGoogle");
+  await S.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
+  const gt = await S.textContent("#gateBody");
+  check(/승인을 기다리고/.test(gt) && /boss/.test(gt), "직원: 승인 대기 화면에 관리자 이름: " + gt.replace(/\s+/g, " ").slice(0, 60));
+  check(sb.users.get(staffId).manager_id === rootId, "직원이 초대한 관리자 밑으로 들어감");
+  await A.click("#tClose"); await A.click("#pill"); await A.click("#mTeam"); await sleep(1500);
+  await A.screenshot({ path: OUT + "/sb-03-team.png" });
+  await A.click('#tList button[data-a="approve"]'); await sleep(1500);
+  check(sb.users.get(staffId).status === "active", "관리자가 승인");
+  await S.click("#gateRetry");
+  await S.waitForSelector("#onb:not([hidden])", { timeout: 15000 });
+  check(true, "승인된 직원: 복사 화면 대신 언어 고르기");
+  await S.screenshot({ path: OUT + "/sb-04-lang.png" });
+  await S.click('#onbLangs button[data-lang="en"]');
+  await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });
+  check(/Welcome/.test(await S.textContent("#tutBody")), "튜토리얼이 고른 언어(영어)로 시작");
+  await S.screenshot({ path: OUT + "/sb-05-tut.png" });
+  for (let i = 0; i < 5; i++) await S.click("#tutNext");
+  check(/Last step/.test(await S.textContent("#tutBody")), "튜토리얼 6단계");
+  await S.click("#tutNext");
+  await S.waitForSelector("#set:not([hidden])");
+  const opts = await S.$$eval("#setTabs input", a => a.map(i => i.dataset.tab + ":" + i.checked));
+  check(opts.join() === "memo:true,pdf:true", "설정: 직원은 메모·자료만 고를 수 있음 (식수인원관리 없음): " + opts);
+  await S.screenshot({ path: OUT + "/sb-06-set.png" });
+  await S.uncheck('#setTabs input[data-tab="memo"]');
+  await S.click("#setStart"); await sleep(4500);
+  check(sb.users.get(staffId).lang === "en", "고른 언어가 프로필에 저장됨");
+  check(/^탭: pdf$/m.test(sb.content(staffId)["0. 메인/설정/앱 설정.md"] || ""), "고른 탭이 내 설정 파일에 저장되어 올라감");
+  const tabs = await appFrame(S).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).map(b => b.dataset.tab).join());
+  check(tabs === "journal,pdf", "앱 탭: 업무일지·자료만 보임: " + tabs);
+  const siri = await appFrame(S).evaluate(() => document.body.innerText.includes("Siri"));
+  check(!siri, "직원 화면에 Siri 칸 없음");
+  const sc = sb.content(staffId);
+  check(Object.keys(sc).length === 7 && /Schedule/.test(sc["0. 메인/- 0 업무일지.md"] || ""), "빈 업무일지 7개 파일(설정·생일 목록 포함)이 만들어져 올라감: " + Object.keys(sc).length);
+  check(!Object.keys(sc).some(p => p === todoPath && sc[p]), "관리자 내용은 섞이지 않음");
+  const staffTxt = await appFrame(S).evaluate(() => document.body.innerText);
+  check(/Schedule/.test(staffTxt) && /Collaboration/.test(staffTxt) && !/Supabase 시험 할 일/.test(staffTxt), "빈 화면에 고른 언어의 칸 이름");
+  await S.screenshot({ path: OUT + "/sb-04-staff.png" });
+  await S.click("#pill");
+  check(await S.isHidden("#mImport") && await S.isHidden("#mTeam"), "직원 메뉴에는 깃허브 복사·팀 관리 없음");
+  await S.click("#mClose");
+  const teamTxt = await A.textContent("#tList");
+  check(/staff/.test(teamTxt) && !/To-Do/.test(teamTxt), "팀 관리에는 이름·상태만 (내용 없음)");
+
+  const rootTabs = await appFrame(A).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).length);
+  check(rootTabs === 4, "대표 화면 탭은 그대로 4개");
+
+  // 10) 로그인 시간이 지나면 자동으로 갱신
+  await A.evaluate(() => { const s = JSON.parse(localStorage.getItem("wl-sess")); s.expires_at = 0; localStorage.setItem("wl-sess", JSON.stringify(s)); });
+  await A.reload(); await A.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2000);
+  await appFrame(A).evaluate(() => addTodo("갱신 뒤 할 일")); await sleep(4500);
+  check((sb.content(rootId)[todoPath] || "").includes("갱신 뒤 할 일") && sb.calls.includes("POST /auth/v1/token"), "만료된 로그인은 자동 갱신 후 저장");
+
+  console.log("오류", errs.filter(e => !/favicon/.test(e)).slice(0, 10));
+  console.log(fails ? `실패 ${fails}개` : "모두 통과");
+  await browser.close(); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

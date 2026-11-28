@@ -1,0 +1,902 @@
+/* 업무일지 웹앱 — Supabase 저장판
+   - 기기 안(IndexedDB)에 사본을 두고, 고친 내용은 먼저 기기에 저장한 뒤 Supabase로 올린다.
+   - 업무일지 앱(app.html)은 옵시디언 플러그인 때와 같은 방식(window.__worklogHost)으로 파일을 읽고 쓴다.
+   - 로그인은 구글 계정만. 승인은 바로 위 관리자가 한다. 글만 올리고, 사진·파일은 이 기기에만 둔다. */
+(function () {
+  "use strict";
+  const SB_URL = "https://tidzulhmfcsupzxoxicd.supabase.co";
+  const SB_KEY = "sb_publishable_1zNQWX35yKqDx7MU3r3D9Q_ugZFWkI7";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const NFC = p => String(p).normalize("NFC");
+  const TEXT_EXT = /\.(md|txt|csv|json|css|js|html?|svg|log|canvas|base)$/i;
+  /* 점으로 시작하는 경로와 글이 아닌 파일(사진·PDF 등)은 이 기기에만 둔다 */
+  const isLocalOnly = p => p.split("/").some(s => s.startsWith(".")) || !TEXT_EXT.test(p);
+  const MAX_TEXT = 3 * 1024 * 1024;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const deviceDefault = /iPhone/.test(navigator.userAgent) ? "아이폰" : isIOS ? "아이패드" : /Mac/.test(navigator.platform) ? "맥" : "PC";
+
+  /* ---------------- 설정 ---------------- */
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem("wl-" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("wl-" + k, JSON.stringify(v)); } catch { } },
+    del(k) { try { localStorage.removeItem("wl-" + k); } catch { } },
+  };
+  let cfg = Object.assign({ vault: "IOS", device: deviceDefault }, LS.get("cfg", {}));
+  let sess = LS.get("sess", null);       // {access_token, refresh_token, expires_at, uid, email}
+  let profile = LS.get("profile", null); // 마지막으로 받은 내 프로필 (오프라인 시작용)
+
+  /* 초대 링크로 들어오면 기억해 두었다가 로그인 뒤 쓴다 */
+  (function () {
+    const q = new URLSearchParams(location.search), inv = q.get("invite");
+    if (inv) { LS.set("invite", inv); q.delete("invite"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+  })();
+
+  /* ---------------- IndexedDB ---------------- */
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("worklog-sb", 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("files"); d.createObjectStore("meta"); d.createObjectStore("bin"); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  async function idb(store, mode, fn) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, mode), s = t.objectStore(store); let out;
+      const r = fn(s); if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  }
+  const metaGet = k => idb("meta", "readonly", s => s.get(k));
+  const metaSet = (k, v) => idb("meta", "readwrite", s => s.put(v, k));
+  const binGet = k => idb("bin", "readonly", s => s.get(k));
+  const binSet = (k, v) => idb("bin", "readwrite", s => s.put(v, k));
+
+  /* 파일 기록: {path, text, bin, sha, base, dirty, deleted, size, mtime, loaded, conflict, local} */
+  const files = new Map();
+  const dirs = new Set();
+  let saveQ = new Set(), saveT = null;
+  function persist(rec) { saveQ.add(rec.path); clearTimeout(saveT); saveT = setTimeout(flushPersist, 300); }
+  async function flushPersist() {
+    const paths = [...saveQ]; saveQ.clear();
+    if (!paths.length) return;
+    await idb("files", "readwrite", s => { for (const p of paths) { const r = files.get(p); if (r) s.put(r, p); else s.delete(p); } });
+  }
+  async function loadLocal() {
+    const all = await idb("files", "readonly", s => s.getAll());
+    files.clear();
+    for (const r of all || []) files.set(r.path, r);
+    for (const d of (await metaGet("dirs")) || []) dirs.add(d);
+  }
+
+  /* ---------------- Supabase: 로그인 ---------------- */
+  class Offline extends Error { constructor(m) { super(m || "인터넷에 연결할 수 없습니다"); this.offline = true; } }
+  class AuthGone extends Error { constructor() { super("로그인이 끝났습니다. 다시 로그인해 주세요."); this.auth = true; } }
+  function jwtClaims(t) {
+    try { const b = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(b + "===".slice((b.length + 3) % 4))))); } catch { return {}; }
+  }
+  function setSession(at, rt, expiresIn) {
+    const c = jwtClaims(at);
+    sess = { access_token: at, refresh_token: rt, expires_at: Math.floor(Date.now() / 1000) + (+expiresIn || 3600), uid: c.sub, email: c.email || (sess && sess.email) || "" };
+    LS.set("sess", sess);
+  }
+  let loginErr = "";
+  (function readRedirect() {
+    if (!location.hash || location.hash.length < 2) return;
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("access_token")) setSession(h.get("access_token"), h.get("refresh_token"), h.get("expires_in"));
+    else if (h.get("error_description") || h.get("error")) loginErr = h.get("error_description") || h.get("error");
+    else return;
+    history.replaceState(null, "", location.pathname + location.search);
+  })();
+  function googleLogin() {
+    const back = location.origin + location.pathname;
+    location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+  }
+  let refreshing = null;
+  async function refreshSession() {
+    if (refreshing) return refreshing;
+    refreshing = (async () => {
+      let r;
+      try {
+        r = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: sess.refresh_token }) });
+      } catch { throw new Offline(); }
+      if (!r.ok) {
+        if (r.status >= 500) throw new Error("로그인 서버 오류 " + r.status);
+        sess = null; LS.del("sess"); throw new AuthGone();
+      }
+      const j = await r.json(); setSession(j.access_token, j.refresh_token, j.expires_in);
+    })();
+    try { await refreshing; } finally { refreshing = null; }
+  }
+  async function accessToken() {
+    if (!sess) throw new AuthGone();
+    if (sess.expires_at * 1000 - 60000 < Date.now()) await refreshSession();
+    return sess.access_token;
+  }
+  async function sb(method, path, body, extra = {}, retried) {
+    const tok = await accessToken();
+    let r;
+    try {
+      r = await fetch(SB_URL + path, {
+        method, cache: "no-store",
+        headers: { apikey: SB_KEY, Authorization: "Bearer " + tok, ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...extra },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    } catch { throw new Offline(); }
+    if (r.status === 401 && !retried) { await refreshSession(); return sb(method, path, body, extra, true); }
+    const txt = await r.text();
+    let data = null; try { data = txt ? JSON.parse(txt) : null; } catch { data = txt; }
+    if (!r.ok) {
+      const msg = (data && (data.message || data.error_description || data.error)) || txt || "";
+      const e = new Error(`서버 오류 ${r.status}: ${msg}`); e.status = r.status; e.msg = msg;
+      if (r.status === 401) { sess = null; LS.del("sess"); throw new AuthGone(); }
+      throw e;
+    }
+    return data;
+  }
+  const rpc = (name, args) => sb("POST", "/rest/v1/rpc/" + name, args || {});
+  async function loadProfile() {
+    const rows = await sb("GET", `/rest/v1/profiles?id=eq.${sess.uid}&select=*`);
+    profile = rows && rows[0] || null;
+    LS.set("profile", profile);
+    try { I18N.refresh(); } catch { }
+    return profile;
+  }
+
+  /* ---------------- 상태 표시 ---------------- */
+  const state = { online: navigator.onLine, syncing: false, error: "", lastSync: LS.get("lastSync", 0), conflicts: [], ready: false };
+  function pending() { let n = 0; for (const r of files.values()) if (r.dirty && !r.local) n++; return n; }
+  function renderPill() {
+    const el = $("#pill"); if (!el) return;
+    const n = pending(), c = state.conflicts.length;
+    let cls = "ok", txt = "동기화됨";
+    if (c) { cls = "warn"; txt = `충돌 ${c}건 · 눌러서 고르기`; }
+    else if (state.syncing) { cls = "busy"; txt = "동기화 중…"; }
+    else if (!state.online || state.error === "offline") { cls = "off"; txt = n ? `오프라인 · 대기 ${n}건` : "오프라인"; }
+    else if (state.error) { cls = "err"; txt = n ? `동기화 오류 · 대기 ${n}건` : "동기화 오류"; }
+    else if (n) { cls = "busy"; txt = `대기 ${n}건`; }
+    el.className = "pill " + cls; el.textContent = txt;
+    el.title = state.error && state.error !== "offline" ? state.error : (state.lastSync ? "마지막 동기화 " + new Date(state.lastSync).toLocaleString() : "");
+  }
+  function toast(msg, ms = 3500) { const t = $("#htoast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms); }
+
+  /* ---------------- 파일 읽기/쓰기 (앱이 부름) ---------------- */
+  const vfs = {
+    stat(p) {
+      p = NFC(p);
+      const r = files.get(p);
+      if (r && !r.deleted) return { type: "file", size: r.size || 0, mtime: r.mtime || 0 };
+      if (!p || dirs.has(p)) return { type: "folder" };
+      const pre = p + "/";
+      for (const [k, v] of files) if (!v.deleted && k.startsWith(pre)) return { type: "folder" };
+      return null;
+    },
+    list(dir) {
+      dir = NFC(dir); const pre = dir ? dir + "/" : ""; const fo = new Set(), fi = new Set();
+      for (const [k, v] of files) {
+        if (v.deleted || !k.startsWith(pre)) continue;
+        const rest = k.slice(pre.length), i = rest.indexOf("/");
+        if (i < 0) fi.add(rest); else fo.add(rest.slice(0, i));
+      }
+      for (const d of dirs) if (d.startsWith(pre)) { const rest = d.slice(pre.length); if (rest) fo.add(rest.split("/")[0]); }
+      return { folders: [...fo], files: [...fi] };
+    },
+    async readText(p) {
+      p = NFC(p); const r = files.get(p);
+      if (!r || r.deleted) throw domErr("NotFoundError", "파일 없음: " + p);
+      if (r.text != null) return r.text;
+      if (r.bin) return utf8.decode(await vfs.readBin(p));
+      return "";
+    },
+    async readBin(p) {
+      p = NFC(p); const r = files.get(p);
+      if (!r || r.deleted) throw domErr("NotFoundError", "파일 없음: " + p);
+      if (r.text != null && !r.bin) return new TextEncoder().encode(r.text);
+      const key = r.sha || ("local:" + p);
+      const b = (await binGet("local:" + p)) || (await binGet(key));
+      return b || new Uint8Array(0);
+    },
+    writeText(p, text) {
+      p = NFC(p);
+      let r = files.get(p);
+      if (!r) { r = { path: p, text: null, bin: false, sha: null, base: null, dirty: false, deleted: false, size: 0, mtime: 0, loaded: true }; files.set(p, r); }
+      if (!r.deleted && r.text === text && !r.bin) return;
+      r.text = text; r.bin = false; r.deleted = false; r.size = text.length; r.mtime = Date.now(); r.loaded = true;
+      r.local = isLocalOnly(p);
+      r.dirty = r.local ? false : (r.sha ? text !== r.base : true);
+      persist(r); renderPill(); scheduleSync();
+    },
+    async writeBin(p, bytes) {
+      p = NFC(p);
+      let r = files.get(p) || { path: p, sha: null, base: null };
+      Object.assign(r, { text: null, bin: true, deleted: false, size: bytes.length, mtime: Date.now(), loaded: true, local: isLocalOnly(p), dirty: !isLocalOnly(p) });
+      files.set(p, r); await binSet("local:" + p, bytes); r.newBin = true;
+      persist(r); renderPill(); scheduleSync();
+    },
+    remove(p, recursive) {
+      p = NFC(p);
+      const hit = [];
+      const r = files.get(p); if (r && !r.deleted) hit.push(r);
+      if (recursive) for (const [k, v] of files) if (k.startsWith(p + "/") && !v.deleted) hit.push(v);
+      for (const d of [...dirs]) if (d === p || d.startsWith(p + "/")) dirs.delete(d);
+      metaSet("dirs", [...dirs]);
+      for (const x of hit) {
+        if (!x.sha || x.local) files.delete(x.path), saveQ.add(x.path);
+        else { x.deleted = true; x.dirty = true; x.text = null; }
+        persist(x);
+      }
+      renderPill(); scheduleSync();
+    },
+    mkdir(p) { p = NFC(p); if (p) { dirs.add(p); metaSet("dirs", [...dirs]); } },
+  };
+  function domErr(name, msg) { const e = new Error(msg || name); e.name = name; return e; }
+  const baseName = p => p.split("/").pop();
+
+  class FileH {
+    constructor(path) { this.kind = "file"; this._p = path; this.name = baseName(path); }
+    async getFile() {
+      const p = this._p, st = vfs.stat(p) || {};
+      return {
+        name: this.name, size: st.size || 0, lastModified: st.mtime || 0, type: "",
+        text: () => vfs.readText(p),
+        arrayBuffer: async () => { const u = await vfs.readBin(p); return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength); },
+      };
+    }
+    async createWritable() {
+      const p = this._p; let parts = [], bin = false;
+      return {
+        write: async d => {
+          // 앱은 iframe 안이라 Blob·ArrayBuffer가 다른 창 것: instanceof 대신 모양으로 구분
+          const tag = Object.prototype.toString.call(d);
+          const isBlob = !!d && typeof d === "object" && typeof d.arrayBuffer === "function" && typeof d.size === "number";
+          if (d && typeof d === "object" && "data" in d && !isBlob) { d = d.data; }
+          const tag2 = Object.prototype.toString.call(d), isBlob2 = !!d && typeof d === "object" && typeof d.arrayBuffer === "function" && typeof d.size === "number";
+          if (typeof d === "string") parts.push(d);
+          else if (isBlob2) { bin = true; parts.push(new Uint8Array(await d.arrayBuffer())); }
+          else if (tag2 === "[object ArrayBuffer]") { bin = true; parts.push(new Uint8Array(d)); }
+          else if (ArrayBuffer.isView(d) || (d && d.buffer && typeof d.byteLength === "number")) { bin = true; parts.push(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); }
+          else if (d != null) throw new Error("알 수 없는 쓰기 형식: " + tag);
+        },
+        close: async () => {
+          if (!bin) return vfs.writeText(p, parts.join(""));
+          const enc = new TextEncoder(), chunks = parts.map(x => typeof x === "string" ? enc.encode(x) : x);
+          const out = new Uint8Array(chunks.reduce((a, c) => a + c.length, 0)); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+          if (!TEXT_EXT.test(p)) return vfs.writeBin(p, out);
+          return vfs.writeText(p, utf8.decode(out));
+        },
+        abort: async () => { parts = []; },
+      };
+    }
+    async queryPermission() { return "granted"; }
+    async requestPermission() { return "granted"; }
+    async isSameEntry(o) { return !!o && o._p === this._p; }
+  }
+  class DirH {
+    constructor(path, name) { this.kind = "directory"; this._p = path; this.name = name || baseName(path); }
+    _c(n) { return NFC(this._p ? this._p + "/" + n : n); }
+    async getDirectoryHandle(n, o = {}) {
+      const p = this._c(n), st = vfs.stat(p);
+      if (st && st.type === "folder") return new DirH(p);
+      if (st) throw domErr("TypeMismatchError");
+      if (o.create) { vfs.mkdir(p); return new DirH(p); }
+      throw domErr("NotFoundError", "폴더 없음: " + p);
+    }
+    async getFileHandle(n, o = {}) {
+      const p = this._c(n), st = vfs.stat(p);
+      if (st && st.type === "file") return new FileH(p);
+      if (st) throw domErr("TypeMismatchError");
+      if (o.create) { vfs.writeText(p, ""); return new FileH(p); }
+      throw domErr("NotFoundError", "파일 없음: " + p);
+    }
+    async *entries() {
+      const l = vfs.list(this._p);
+      for (const f of l.folders) yield [f, new DirH(this._c(f))];
+      for (const f of l.files) yield [f, new FileH(this._c(f))];
+    }
+    async *keys() { for await (const [n] of this.entries()) yield n; }
+    async *values() { for await (const [, h] of this.entries()) yield h; }
+    [Symbol.asyncIterator]() { return this.entries(); }
+    async removeEntry(n, o = {}) {
+      const p = this._c(n), st = vfs.stat(p);
+      if (!st) throw domErr("NotFoundError");
+      vfs.remove(p, st.type === "folder" ? !!o.recursive || true : false);
+    }
+    async resolve(h) { if (!h || !h._p.startsWith(this._p)) return null; return h._p.slice(this._p ? this._p.length + 1 : 0).split("/"); }
+    async queryPermission() { return "granted"; }
+    async requestPermission() { return "granted"; }
+    async isSameEntry(o) { return !!o && o._p === this._p; }
+  }
+
+  /* ---------------- 동기화 ---------------- */
+  const utf8 = new TextDecoder("utf-8");
+  let syncT = null, syncAgain = false;
+  function scheduleSync(ms = 2500) { clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
+  async function pMap(list, n, fn) { let i = 0; const run = async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } }; await Promise.all(Array.from({ length: Math.min(n, list.length) }, run)); }
+  const baseNameOf = p => p.split("/").pop();
+
+  /* 서버 내용(remote, sha)과 이 기기의 변경을 합친다. 같은 줄이 둘 다 바뀌었으면 고르기 창으로 */
+  function mergeRemote(r, remote, sha) {
+    if (r.deleted) {
+      if (remote === (r.base || "")) { r.sha = sha; persist(r); return; }
+      addConflict({ kind: "deledit", path: r.path, remote, sha });
+      return;
+    }
+    const base = (r.base == null ? "" : r.base).split("\n"), local = (r.text || "").split("\n"), rem = remote.split("\n");
+    const m = WLDiff.merge3(base, local, rem);
+    if (m.conflicts.length) { addConflict({ kind: "text", path: r.path, remote, sha, lines: m.lines, conflicts: m.conflicts }); return; }
+    const merged = m.lines.join("\n");
+    r.text = merged; r.base = remote; r.sha = sha; r.dirty = merged !== remote; r.size = merged.length; r.mtime = Date.now(); persist(r);
+  }
+
+  let progressCb = null;
+  async function pull() {
+    const cursor = (await metaGet("cursor")) || "";
+    /* 거의 같은 때 저장된 줄을 놓치지 않도록 2분 겹쳐서 받는다 (같은 판은 건너뜀) */
+    const since = cursor ? new Date(new Date(cursor).getTime() - 120000).toISOString() : "";
+    let changed = 0, max = cursor, offset = 0, got = 0;
+    for (; ;) {
+      const q = `/rest/v1/files?select=path,content,sha,updated_at,deleted_at${since ? `&updated_at=gt.${encodeURIComponent(since)}` : "&deleted_at=is.null"}&order=updated_at.asc,path.asc&limit=500&offset=${offset}`;
+      const rows = await sb("GET", q);
+      for (const row of rows) {
+        if (!max || row.updated_at > max) max = row.updated_at;
+        changed += applyRow(row);
+      }
+      got += rows.length; if (progressCb) progressCb(got);
+      if (rows.length < 500) break;
+      offset += 500;
+    }
+    await flushPersist();
+    if (max) await metaSet("cursor", max);
+    return { changed };
+  }
+  function applyRow(row) {
+    const p = NFC(row.path);
+    if (isLocalOnly(p)) return 0;
+    const r = files.get(p);
+    if (row.deleted_at) {
+      if (!r || r.local || !r.sha) return 0;
+      if (r.deleted || !r.dirty) { files.delete(p); saveQ.add(p); persist({ path: p }); return 1; }
+      r.sha = null; r.base = null; persist(r); toast(`다른 기기에서 지운 파일을 이 기기 내용으로 다시 만듭니다: ${baseNameOf(p)}`);
+      return 0;
+    }
+    const text = row.content || "";
+    if (!r) {
+      const n = { path: p, text, bin: false, sha: row.sha, base: text, dirty: false, deleted: false, size: text.length, mtime: Date.parse(row.updated_at) || Date.now(), loaded: true };
+      files.set(p, n); persist(n); return 1;
+    }
+    if (r.sha === row.sha || r.conflict) return 0;
+    if (!r.dirty) { Object.assign(r, { text, base: text, sha: row.sha, bin: false, deleted: false, size: text.length, mtime: Date.now(), loaded: true }); persist(r); return 1; }
+    mergeRemote(r, text, row.sha);
+    return 1;
+  }
+  function addConflict(c) {
+    const r = files.get(c.path); if (r) { r.conflict = true; persist(r); }
+    state.conflicts = state.conflicts.filter(x => x.path !== c.path).concat(c);
+    metaSet("conflicts", state.conflicts);
+  }
+
+  async function push() {
+    let again = false;
+    const list = [...files.values()].filter(r => r.dirty && !r.local && !r.conflict);
+    await pMap(list, 4, async r => {
+      if (r.deleted) {
+        if (!r.sha) { files.delete(r.path); saveQ.add(r.path); persist({ path: r.path }); return; }
+        const res = await rpc("delete_file", { p_path: r.path, p_base: r.sha });
+        if (res && res.conflict) { mergeRemote(r, res.content || "", res.sha); return; }
+        if (files.get(r.path) === r && r.deleted) { files.delete(r.path); saveQ.add(r.path); persist({ path: r.path }); }
+        return;
+      }
+      const sent = r.text || "";
+      if (sent.length > MAX_TEXT) { r.local = true; persist(r); toast(`3MB가 넘는 파일은 이 기기에만 둡니다: ${baseNameOf(r.path)}`, 6000); return; }
+      const res = await rpc("put_file", { p_path: r.path, p_content: sent, p_base: r.sha });
+      if (res && res.conflict) { mergeRemote(r, res.content || "", res.sha); if (r.dirty && !r.conflict) again = true; return; }
+      r.sha = res.sha; r.base = sent; r.dirty = (r.text || "") !== sent || r.deleted; persist(r);
+    });
+    await flushPersist();
+    return again;
+  }
+
+  async function sync(opts = {}) {
+    if (!sess || !profile || profile.status !== "active") return;
+    if (state.syncing) { syncAgain = true; return; }
+    state.syncing = true; state.error = ""; renderPill();
+    try {
+      const res = await pull();
+      for (let i = 0; i < 3 && await push(); i++);
+      state.online = true; state.lastSync = Date.now(); LS.set("lastSync", state.lastSync);
+      if (res.changed && state.ready) refreshApp();
+      if (state.conflicts.length && state.ready) refreshApp();
+      if (opts.loud) toast("동기화했습니다");
+    } catch (e) {
+      console.warn("sync", e);
+      if (e.offline) { state.error = "offline"; state.online = false; }
+      else if (e.auth) { state.error = e.message; showLogin(e.message); }
+      else { state.error = e.message; if (opts.loud) toast(e.message, 6000); }
+    } finally {
+      state.syncing = false; renderPill();
+      if (syncAgain) { syncAgain = false; scheduleSync(500); }
+    }
+  }
+  function refreshApp() { try { const w = $("#app").contentWindow; if (w && w.__worklogRefresh) w.__worklogRefresh(); } catch { } }
+
+  /* ---------------- 충돌 고르기 창 ---------------- */
+  function openConflicts() {
+    if (!state.conflicts.length) return;
+    const box = $("#conf .body");
+    box.innerHTML = state.conflicts.map((c, ci) => {
+      const name = esc(c.path);
+      if (c.kind === "deledit") return `<section data-ci="${ci}"><h3>${name}</h3><p class="note">이 기기에서는 지웠는데, 다른 곳에서 내용이 바뀌었습니다. 서버 쪽 파일은 그대로 둡니다.</p><label class="row del"><input type="checkbox" data-k="delfile"> 그래도 이 파일 지우기</label></section>`;
+      if (c.kind === "bin") return `<section data-ci="${ci}"><h3>${name}</h3><p class="note">사진·파일이 양쪽에서 바뀌었습니다. 서버 쪽을 그대로 둡니다.</p><label class="row add"><input type="checkbox" data-k="keepbin"> 이 기기의 파일로 바꾸기</label></section>`;
+      return `<section data-ci="${ci}"><h3>${name}</h3>` + c.conflicts.map((k, ki) => `
+        <div class="hunk"><div class="remote">${k.remote.map(l => `<div>${esc(l) || "&nbsp;"}</div>`).join("") || '<div class="muted">(서버 쪽은 비어 있음)</div>'}</div>
+        ${k.add.map((l, j) => `<label class="row add"><input type="checkbox" data-k="add" data-ki="${ki}" data-j="${j}"> <b>살리기</b> ${esc(l) || "(빈 줄)"}</label>`).join("")}
+        ${k.del.map((l, j) => `<label class="row del"><input type="checkbox" data-k="del" data-ki="${ki}" data-j="${j}"> <b>지우기</b> ${esc(l) || "(빈 줄)"}</label>`).join("")}
+        </div>`).join("") + `</section>`;
+    }).join("");
+    $("#conf").hidden = false;
+  }
+  function applyConflicts() {
+    const secs = [...document.querySelectorAll("#conf section")];
+    for (const sec of secs) {
+      const c = state.conflicts[+sec.dataset.ci], r = files.get(c.path);
+      const on = sel => [...sec.querySelectorAll(sel)];
+      if (c.kind === "deledit") {
+        const del = on('[data-k="delfile"]')[0].checked;
+        if (r) { if (del) { r.deleted = true; r.dirty = true; } else { r.deleted = false; r.text = r.base = c.remote; r.dirty = false; } r.sha = c.sha; r.conflict = false; persist(r); }
+      } else if (c.kind === "bin") {
+        const keep = on('[data-k="keepbin"]')[0].checked;
+        if (r) { r.sha = c.sha; r.dirty = keep; r.conflict = false; persist(r); }
+      } else {
+        const pick = c.conflicts.map(k => ({ add: k.add.map(() => false), del: k.del.map(() => false) }));
+        for (const i of on("input:checked")) pick[+i.dataset.ki][i.dataset.k][+i.dataset.j] = true;
+        const text = WLDiff.resolveConflicts(c.lines, c.conflicts, pick).join("\n");
+        if (r) { r.text = text; r.base = c.remote; r.sha = c.sha; r.dirty = text !== c.remote; r.deleted = false; r.conflict = false; r.mtime = Date.now(); persist(r); }
+      }
+    }
+    state.conflicts = []; metaSet("conflicts", []);
+    $("#conf").hidden = true; renderPill(); refreshApp(); scheduleSync(300);
+    toast("고른 내용으로 정리했습니다");
+  }
+
+  /* ---------------- 가져오기: 맥 크롬 볼트 / 깃허브 (글 파일만 복사, 원본은 그대로) ---------------- */
+  const canVault = !!window.showDirectoryPicker && !isIOS;
+  async function pickVault() {
+    let h = await metaGet("vaultHandle");
+    if (h) {
+      try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted" || (await h.requestPermission({ mode: "readwrite" })) === "granted") return h; } catch { }
+    }
+    h = await window.showDirectoryPicker({ id: "worklog-vault", mode: "readwrite" });
+    await metaSet("vaultHandle", h);
+    return h;
+  }
+  async function walkVault(dir, pre, out) {
+    for await (const [n, h] of dir.entries()) {
+      if (n.startsWith(".")) continue;
+      const p = pre + n;
+      if (h.kind === "directory") await walkVault(h, p + "/", out); else out.push([NFC(p), h]);
+    }
+    return out;
+  }
+  /* 같은 내용이면 건너뛰고, 다르거나 없으면 이 기기에 쓰고 올린다 */
+  function importText(p, t) {
+    const r = files.get(p);
+    if (r && !r.deleted && r.text === t) return false;
+    vfs.writeText(p, t); return true;
+  }
+  async function vaultUpload() {
+    const root = await pickVault();
+    toast("볼트 파일 목록을 읽는 중…", 60000);
+    const all = (await walkVault(root, "", [])).filter(([p]) => !isLocalOnly(p));
+    if (!confirm(`볼트 "${root.name}"의 글 파일 ${all.length}개를 Supabase로 복사합니다.\n같은 이름의 파일은 볼트 내용으로 바뀝니다. 사진·PDF는 복사하지 않습니다.\n\n계속할까요?`)) { $("#htoast").hidden = true; return; }
+    let n = 0, i = 0;
+    for (const [p, h] of all) { const f = await h.getFile(); if (f.size <= MAX_TEXT && importText(p, await f.text())) n++; if (++i % 25 === 0) toast(`읽는 중 ${i}/${all.length}`, 60000); }
+    await flushPersist(); await sync();
+    toast(`볼트에서 ${n}개를 복사했습니다`, 6000);
+    reloadApp();
+  }
+  async function vaultBackup() {
+    if (pending()) await sync();
+    const root = await pickVault();
+    toast("볼트와 비교하는 중…", 60000);
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    let wrote = 0, same = 0; const fail = [];
+    const getDir = async (base, parts, create) => { let d = base; for (const x of parts) d = await d.getDirectoryHandle(x, { create }); return d; };
+    const list = [...files.values()].filter(r => !r.deleted && !r.local && !r.conflict);
+    let i = 0;
+    for (const r of list) {
+      i++; if (i % 25 === 0) toast(`볼트와 비교하는 중 ${i}/${list.length}`, 60000);
+      try {
+        const parts = r.path.split("/"), name = parts.pop();
+        const newBytes = new TextEncoder().encode(r.text || "");
+        let dir = null, old = null;
+        try { dir = await getDir(root, parts, false); old = await (await dir.getFileHandle(name)).getFile(); } catch { }
+        if (old && old.size === newBytes.length) {
+          const ob = new Uint8Array(await old.arrayBuffer());
+          if (ob.every((v, k) => v === newBytes[k])) { same++; continue; }
+        }
+        if (old) {
+          const bdir = await getDir(root, [".업무일지-백업", today, ...parts], true);
+          const w0 = await (await bdir.getFileHandle(name, { create: true })).createWritable(); await w0.write(await old.arrayBuffer()); await w0.close();
+        }
+        if (!dir) dir = await getDir(root, parts, true);
+        const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(newBytes); await w.close();
+        wrote++;
+      } catch (e) { console.warn(r.path, e); fail.push(r.path); }
+    }
+    toast(`볼트로 백업: ${wrote}개 바꿈 · ${same}개 같음${fail.length ? ` · 실패 ${fail.length}개` : ""}${wrote ? " · 원래 파일은 .업무일지-백업에 보관" : ""}`, 8000);
+  }
+  async function githubImport(owner, repo, tok) {
+    const gh = async p => {
+      let r; try { r = await fetch("https://api.github.com" + p, { cache: "no-store", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" } }); } catch { throw new Offline(); }
+      if (!r.ok) { const e = new Error(r.status === 401 ? "토큰이 맞지 않거나 만료되었습니다." : r.status === 404 ? "저장소를 찾지 못했습니다. 아이디·저장소 이름과 토큰 권한을 확인해 주세요." : "깃허브 오류 " + r.status); throw e; }
+      return r.json();
+    };
+    const R = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    const info = await gh(R);
+    const ref = await gh(`${R}/git/ref/heads/${encodeURIComponent(info.default_branch || "main")}`);
+    const c = await gh(`${R}/git/commits/${ref.object.sha}`);
+    const t = await gh(`${R}/git/trees/${c.tree.sha}?recursive=1`);
+    const list = t.tree.filter(e => e.type === "blob" && !isLocalOnly(NFC(e.path)) && (e.size || 0) <= MAX_TEXT);
+    const msg = $("#impMsg"); let done = 0, n = 0;
+    await pMap(list, 6, async e => {
+      const b = await gh(`${R}/git/blobs/${e.sha}`);
+      const s = atob((b.content || "").replace(/\n/g, "")), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      if (importText(NFC(e.path), utf8.decode(u))) n++;
+      done++; msg.textContent = `깃허브에서 읽는 중 ${done}/${list.length}`;
+    });
+    await flushPersist();
+    msg.textContent = `${n}개를 Supabase로 올리는 중…`;
+    await sync();
+    return { total: list.length, changed: n };
+  }
+
+  /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
+  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set"]) $(id).hidden = true; }
+  function showLogin(msg) {
+    hideLayers(); $("#boot").hidden = true;
+    $("#login").hidden = false;
+    $("#loginMsg").textContent = msg || loginErr || "";
+    $("#loginInvite").hidden = !LS.get("invite", "");
+  }
+  async function showGate() {
+    hideLayers(); $("#boot").hidden = true;
+    const p = profile || {};
+    let html = "";
+    if (p.status === "disabled") html = `<h2>사용이 중지된 계정입니다</h2><p class="note">관리자에게 문의해 주세요.</p>`;
+    else if (p.manager_id) {
+      let mgr = "";
+      try { const rows = await sb("GET", `/rest/v1/profiles?id=eq.${p.manager_id}&select=name,email`); mgr = rows[0] ? (rows[0].name || rows[0].email) : ""; } catch { }
+      html = `<h2>승인을 기다리고 있습니다</h2><p class="note">${mgr ? `<b>${esc(mgr)}</b>님이` : "관리자가"} 승인하면 바로 쓸 수 있습니다. 승인된 뒤 「다시 확인」을 눌러 주세요.</p>`;
+    } else html = `<h2>초대 링크가 필요합니다</h2><p class="note">관리자에게 받은 초대 링크로 다시 들어와 주세요.<br>처음 설정하는 관리자라면, 안내받은 SQL을 실행한 뒤 「다시 확인」을 누르세요.</p>`;
+    $("#gateBody").innerHTML = html + `<p class="muted">${esc(sess && sess.email || p.email || "")}</p>`;
+    $("#gate").hidden = false;
+  }
+  async function gate() {
+    $("#boot").hidden = false; $("#bootMsg").textContent = "로그인 확인 중…";
+    try {
+      await loadProfile();
+      const inv = LS.get("invite", "");
+      if (profile && profile.status === "pending" && !profile.manager_id && inv && !profile.is_root) {
+        try { await rpc("claim_invite", { invite_code: inv }); } catch (e) { toast(/invalid/.test(e.msg || "") ? "초대 링크가 만료되었거나 이미 쓰였습니다" : "초대 링크 확인 실패: " + e.message, 6000); }
+        LS.del("invite"); await loadProfile();
+      }
+    } catch (e) {
+      if (e.auth) return showLogin(e.message);
+      if (!e.offline || !profile) { $("#bootMsg").textContent = e.offline ? "처음 로그인은 인터넷이 필요합니다." : e.message; return; }
+    }
+    if (!profile) { $("#bootMsg").textContent = "계정 정보를 만들지 못했습니다. 잠시 뒤 다시 열어 주세요."; return; }
+    if (profile.status !== "active") return showGate();
+    await start();
+  }
+  async function logout() {
+    const n = pending();
+    if (!confirm((n ? `아직 올리지 못한 변경이 ${n}건 있습니다. 로그아웃하면 이 기기에서 사라집니다.\n\n` : "") + "이 기기에서 로그아웃하고 저장된 사본을 지울까요?")) return;
+    try { await fetch(`${SB_URL}/auth/v1/logout`, { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + (sess && sess.access_token) } }); } catch { }
+    LS.del("sess"); LS.del("profile"); LS.del("lastSync"); sess = null; profile = null;
+    indexedDB.deleteDatabase("worklog-sb");
+    location.reload();
+  }
+  const isManager = () => profile && (profile.is_root || profile.can_invite);
+  function openMenu() {
+    if (state.conflicts.length) return openConflicts();
+    $("#mInfo").innerHTML = `<div><b>${esc(profile && (profile.name || profile.email) || "")}</b> · ${esc(cfg.device)}</div>
+      <div>${state.lastSync ? "마지막 동기화 " + esc(new Date(state.lastSync).toLocaleString()) : "아직 동기화 전"} · 대기 ${pending()}건</div>
+      ${state.error && state.error !== "offline" ? `<div class="err">${esc(state.error)}</div>` : ""}`;
+    const root = !!(profile && profile.is_root);
+    $("#mVault").hidden = !(canVault && root); $("#mUpload").hidden = !(canVault && root); $("#mImport").hidden = !root;
+    $("#mTeam").hidden = !isManager();
+    $("#menu").hidden = false;
+  }
+  function editSettings() {
+    const d = prompt("이 기기 이름", cfg.device); if (d == null) return;
+    const v = prompt("옵시디언 볼트 이름 (옵시디언에서 열기용)", cfg.vault); if (v == null) return;
+    cfg.device = d.trim() || deviceDefault; cfg.vault = v.trim() || "IOS"; LS.set("cfg", cfg);
+    toast("저장했습니다");
+  }
+
+  async function openTeam() {
+    hideLayers(); $("#team").hidden = false;
+    $("#tInvite").hidden = !isManager(); $("#tLink").hidden = true;
+    const box = $("#tList"); box.innerHTML = '<p class="muted">불러오는 중…</p>';
+    try {
+      const rows = await rpc("team_status");
+      const me = sess.uid;
+      const byId = new Map(rows.map(r => [r.id, r]));
+      const st = { pending: "승인 대기", active: "사용 중", disabled: "중지됨" };
+      box.innerHTML = rows.length ? rows.map(r => {
+        const mgr = r.manager_id === me ? "내 팀원" : byId.get(r.manager_id) ? `${esc(byId.get(r.manager_id).name || "")} 팀` : r.manager_id ? "" : "초대 없이 가입";
+        const last = r.last_saved ? new Date(r.last_saved).toLocaleString() : "기록 없음";
+        const btn = [];
+        if (r.status === "pending" && r.manager_id === me) btn.push(`<button class="pri" data-a="approve" data-id="${r.id}">승인</button>`);
+        if (r.status === "active") btn.push(`<button data-a="disable" data-id="${r.id}">중지</button>`, `<button data-a="invite" data-v="${!r.can_invite}" data-id="${r.id}">${r.can_invite ? "초대 권한 빼기" : "초대 권한 주기"}</button>`);
+        if (r.status === "disabled") btn.push(`<button data-a="enable" data-id="${r.id}">다시 열기</button>`);
+        return `<div class="hunk"><div><b>${esc(r.name || "")}</b> <span class="muted">${esc(mgr)} · ${st[r.status] || r.status}${r.can_invite ? " · 초대 가능" : ""}</span></div><div class="muted">마지막 저장 ${esc(last)}</div><div class="btns" style="margin-top:6px">${btn.join("")}</div></div>`;
+      }).join("") : '<p class="muted">아직 팀원이 없습니다. 초대 링크를 만들어 보내 주세요.</p>';
+    } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  }
+  async function teamAction(ev) {
+    const b = ev.target.closest("button[data-a]"); if (!b) return;
+    const id = b.dataset.id, a = b.dataset.a;
+    try {
+      if (a === "approve") await rpc("approve_member", { member: id });
+      if (a === "disable") { if (!confirm("이 사람의 사용을 중지할까요? 기록은 그대로 남습니다.")) return; await rpc("set_member_status", { member: id, new_status: "disabled" }); }
+      if (a === "enable") await rpc("set_member_status", { member: id, new_status: "active" });
+      if (a === "invite") await rpc("set_can_invite", { member: id, allow: b.dataset.v === "true" });
+      openTeam();
+    } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
+  }
+  async function makeInvite() {
+    try {
+      const code = await rpc("create_invite");
+      const url = location.origin + location.pathname + "?invite=" + code;
+      $("#tLinkUrl").value = url; $("#tLink").hidden = false;
+      try { await navigator.clipboard.writeText(url); toast("초대 링크를 복사했습니다 (14일 동안, 한 사람만)"); } catch { }
+    } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
+  }
+
+  /* ---------------- 시작 ---------------- */
+  let appLoaded = false;
+  function reloadApp() { appLoaded = false; loadApp(); }
+  function loadApp() {
+    if (appLoaded) return; appLoaded = true;
+    window.__worklogHost = {
+      web: true,
+      get lang() { return (profile && profile.lang) || "ko"; },
+      root: new DirH("", cfg.vault || "IOS"),
+      vaultName: cfg.vault || "IOS",
+      isMobile: isIOS,
+      openLink: t => { if (t) location.href = `obsidian://open?vault=${encodeURIComponent(cfg.vault)}&file=${encodeURIComponent(String(t).replace(/\.md$/i, ""))}`; },
+      openFile: async p => {
+        p = NFC(p);
+        if (/\.md$/i.test(p)) { location.href = `obsidian://open?vault=${encodeURIComponent(cfg.vault)}&file=${encodeURIComponent(p.replace(/\.md$/i, ""))}`; return; }
+        const w = window.open("", "_blank");
+        try {
+          const u = await vfs.readBin(p);
+          const type = /\.pdf$/i.test(p) ? "application/pdf" : /\.png$/i.test(p) ? "image/png" : /\.jpe?g$/i.test(p) ? "image/jpeg" : /\.html?$/i.test(p) ? "text/html;charset=utf-8" : "application/octet-stream";
+          const url = URL.createObjectURL(new Blob([u], { type }));
+          if (w) w.location.href = url; else location.href = url;
+        } catch (e) { if (w) w.close(); toast("열지 못했습니다: " + e.message); }
+      },
+      reorganize: null,
+      readAbs: null,
+    };
+    const f = $("#app");
+    const iosApp = (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+    if (iosApp) f.addEventListener("load", () => { try { f.contentDocument.documentElement.classList.add("ios-app"); } catch { } });
+    f.src = "app.html?v=" + (window.WL_VERSION || "");
+    f.hidden = false;
+    state.ready = true;
+    try { I18N.refresh(); } catch { }
+  }
+  /* ---------------- 튜토리얼 → 설정 (고른 언어로) ---------------- */
+  const TUT = {
+    ko: { next: "다음", prev: "이전", skip: "건너뛰기", go: "설정으로", steps: [
+      ["업무일지에 오신 것을 환영합니다", "매일 할 일·일정·한 일을 적는 나만의 업무일지입니다. 적은 내용은 나만 볼 수 있고, 관리자도 볼 수 없습니다. 휴대폰과 PC 어디서 열어도 같은 내용이 보입니다."],
+      ["할 일 (To-Do)", "해야 할 일을 적어 두세요. 다 한 일은 체크하면 오늘 날짜로 「완료 목록」에 옮겨집니다. 들여쓰기한 줄은 메모로 함께 따라갑니다."],
+      ["일정", "「+ 추가」로 날짜가 있는 일정을 넣으세요. 달력에 점으로 표시되고, 다가오는 일정이 맨 위에 보입니다. 매주·매월·매년 반복도 됩니다."],
+      ["협업", "다른 사람에게 답해야 할 일을 사람 이름별로 적어 두는 곳입니다. 다른 사람에게 보내지지는 않고, 누구에게 무엇을 답할지 기억하기 위한 칸입니다."],
+      ["인터넷이 없어도 괜찮습니다", "적은 내용은 먼저 이 기기에 저장됩니다. 오른쪽 아래에 「대기 n건」이 보이면 아직 올리지 못한 것이고, 인터넷이 연결되면 자동으로 올라갑니다."],
+      ["마지막으로 설정", "쓸 탭과 화면 배치를 고르면 시작입니다. 나중에도 오른쪽 아래 표시를 눌러 언제든 바꿀 수 있습니다."]],
+      setTitle: "설정", setNote: "보일 탭을 고르세요. 업무일지 탭은 늘 보입니다.", tabs: { memo: "메모", pdf: "자료 (자주 쓰는 파일·링크 모음)", meal: "식수인원관리" }, layout: "화면 배치 바꾸기", start: "시작하기" },
+    en: { next: "Next", prev: "Back", skip: "Skip", go: "To settings", steps: [
+      ["Welcome to your work journal", "Write your daily tasks, schedule and finished work here. Only you can read it — not even managers. You see the same journal on your phone and computer."],
+      ["To-Do", "Write down what you need to do. Tick an item when it's done and it moves to \"Done\" with today's date. Indented lines go with it as notes."],
+      ["Schedule", "Use \"+ Add\" to enter dated events. They show as dots on the calendar, and upcoming ones appear at the top. Weekly, monthly and yearly repeats work too."],
+      ["Collaboration", "A place to note what you owe other people, grouped by name. Nothing is sent to anyone — it just helps you remember who to reply to."],
+      ["No internet? No problem", "Everything is saved on this device first. If you see \"n waiting\" at the bottom right, it hasn't been uploaded yet; it uploads by itself when you're back online."],
+      ["Last step: settings", "Choose your tabs and layout and you're ready. You can change them any time from the status button at the bottom right."]],
+      setTitle: "Settings", setNote: "Choose which tabs to show. The journal tab is always shown.", tabs: { memo: "Memo", pdf: "Files (links and files you use often)", meal: "Meal count" }, layout: "Change layout", start: "Start" },
+    vi: { next: "Tiếp", prev: "Quay lại", skip: "Bỏ qua", go: "Đến cài đặt", steps: [
+      ["Chào mừng đến với nhật ký công việc", "Ghi việc cần làm, lịch và việc đã xong mỗi ngày. Chỉ bạn đọc được, kể cả quản lý cũng không xem được. Điện thoại và máy tính đều hiện cùng nội dung."],
+      ["Việc cần làm (To-Do)", "Ghi những việc cần làm. Đánh dấu khi xong, mục đó sẽ chuyển sang \"Đã xong\" với ngày hôm nay. Dòng thụt vào sẽ đi kèm như ghi chú."],
+      ["Lịch", "Bấm \"+ Thêm\" để nhập lịch có ngày. Lịch hiện thành chấm trên lịch tháng, việc sắp tới hiện ở trên cùng. Có thể lặp hằng tuần, tháng, năm."],
+      ["Phối hợp", "Nơi ghi những việc cần trả lời người khác, theo tên từng người. Không gửi cho ai cả, chỉ giúp bạn nhớ cần trả lời ai."],
+      ["Không có mạng cũng được", "Mọi thứ được lưu trên thiết bị trước. Nếu góc dưới bên phải hiện \"n mục chờ\" là chưa tải lên; khi có mạng sẽ tự tải lên."],
+      ["Bước cuối: cài đặt", "Chọn các tab và bố cục là bắt đầu được. Có thể đổi bất cứ lúc nào bằng nút trạng thái ở góc dưới bên phải."]],
+      setTitle: "Cài đặt", setNote: "Chọn tab muốn hiện. Tab nhật ký luôn hiện.", tabs: { memo: "Ghi chú", pdf: "Tài liệu (tệp, liên kết hay dùng)", meal: "Suất ăn" }, layout: "Đổi bố cục", start: "Bắt đầu" },
+    id: { next: "Lanjut", prev: "Kembali", skip: "Lewati", go: "Ke pengaturan", steps: [
+      ["Selamat datang di jurnal kerja", "Tulis tugas harian, jadwal, dan pekerjaan yang selesai di sini. Hanya Anda yang bisa membacanya, atasan pun tidak. Isi yang sama tampil di HP dan komputer."],
+      ["Tugas (To-Do)", "Tulis hal yang harus dikerjakan. Centang jika selesai, lalu pindah ke \"Selesai\" dengan tanggal hari ini. Baris yang menjorok ikut sebagai catatan."],
+      ["Jadwal", "Pakai \"+ Tambah\" untuk memasukkan jadwal bertanggal. Tampil sebagai titik di kalender, dan yang terdekat ada di atas. Bisa berulang mingguan, bulanan, tahunan."],
+      ["Kolaborasi", "Tempat mencatat hal yang perlu Anda balas ke orang lain, per nama. Tidak dikirim ke siapa pun, hanya membantu Anda ingat harus membalas siapa."],
+      ["Tanpa internet pun bisa", "Semua disimpan di perangkat ini dulu. Jika di kanan bawah ada \"n menunggu\", artinya belum terunggah; akan terunggah sendiri saat online."],
+      ["Terakhir: pengaturan", "Pilih tab dan tata letak, lalu mulai. Bisa diubah kapan saja lewat tombol status di kanan bawah."]],
+      setTitle: "Pengaturan", setNote: "Pilih tab yang ditampilkan. Tab jurnal selalu tampil.", tabs: { memo: "Memo", pdf: "Berkas (file dan tautan yang sering dipakai)", meal: "Jumlah makan" }, layout: "Ubah tata letak", start: "Mulai" },
+    zh: { next: "下一步", prev: "上一步", skip: "跳过", go: "去设置", steps: [
+      ["欢迎使用工作日志", "在这里记录每天的待办、日程和已完成的工作。只有您本人能看到，管理者也看不到。手机和电脑上显示相同内容。"],
+      ["待办 (To-Do)", "写下要做的事。完成后勾选，就会以今天的日期移到「已完成」。缩进的行会作为备注一起移动。"],
+      ["日程", "用「+ 添加」 输入有日期的日程。日历上会显示圆点，即将到来的日程显示在最上面。也可以每周、每月、每年重复。"],
+      ["协作", "按人名记下需要回复别人的事情。不会发送给任何人，只是帮您记住要回复谁。"],
+      ["没有网络也没关系", "内容会先保存在本设备上。右下角显示「等待 n 条」 表示还未上传，联网后会自动上传。"],
+      ["最后：设置", "选择要显示的标签页和布局就可以开始了。之后随时可以点右下角的状态按钮修改。"]],
+      setTitle: "设置", setNote: "选择要显示的标签页。工作日志标签页始终显示。", tabs: { memo: "备忘", pdf: "资料（常用文件和链接）", meal: "用餐人数" }, layout: "更改布局", start: "开始" },
+    ja: { next: "次へ", prev: "戻る", skip: "スキップ", go: "設定へ", steps: [
+      ["業務日誌へようこそ", "毎日のやること・予定・終わった仕事を書く、自分だけの業務日誌です。書いた内容は本人だけが見られ、管理者も見られません。スマホでもPCでも同じ内容が表示されます。"],
+      ["やること (To-Do)", "やることを書いておきましょう。終わったらチェックすると、今日の日付で「完了」に移ります。字下げした行はメモとして一緒に移ります。"],
+      ["予定", "「+ 追加」 で日付のある予定を入れます。カレンダーに点で表示され、近い予定がいちばん上に出ます。毎週・毎月・毎年の繰り返しもできます。"],
+      ["協業", "他の人に返事すべきことを、人の名前ごとに書いておく場所です。誰にも送られません。誰に何を返すかを覚えておくための欄です。"],
+      ["ネットがなくても大丈夫", "書いた内容はまずこの端末に保存されます。右下に「n件待ち」 と出ていればまだ送信前で、つながると自動で送られます。"],
+      ["最後に設定", "表示するタブと画面配置を選べば始められます。あとから右下の表示を押していつでも変えられます。"]],
+      setTitle: "設定", setNote: "表示するタブを選んでください。業務日誌タブは常に表示されます。", tabs: { memo: "メモ", pdf: "資料（よく使うファイル・リンク）", meal: "食数管理" }, layout: "画面配置を変える", start: "始める" },
+  };
+  const T = () => TUT[(profile && profile.lang) || "ko"] || TUT.ko;
+  let tutI = 0;
+  function openTutorial() { tutI = 0; hideLayers(); renderTut(); $("#tut").hidden = false; }
+  function renderTut() {
+    const t = T(), s = t.steps[tutI], last = tutI === t.steps.length - 1;
+    $("#tutBody").innerHTML = `<p class="muted">${tutI + 1} / ${t.steps.length}</p><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p>`;
+    $("#tutPrev").textContent = t.prev; $("#tutPrev").hidden = tutI === 0;
+    $("#tutNext").textContent = last ? t.go : t.next;
+    $("#tutSkip").textContent = t.skip; $("#tutSkip").hidden = last;
+  }
+  const SET_PATH = "0. 메인/설정/앱 설정.md";
+  function settingsPath() { if (files.has(SET_PATH)) return SET_PATH; const f = [...files.keys()].find(p => /(^|\/)앱 설정\.md$/.test(p) && !files.get(p).deleted); return f || SET_PATH; }
+  function getSetting(key) { const r = files.get(settingsPath()); if (!r || r.deleted) return null; const m = (r.text || "").match(new RegExp("^" + key + "\\s*:\\s*(.*)$", "m")); return m ? m[1].trim() : null; }
+  function setSetting(key, val) {
+    const p = settingsPath(), r = files.get(p), L = r && !r.deleted ? (r.text || "").split("\n") : [];
+    const i = L.findIndex(l => new RegExp("^" + key + "\\s*:").test(l));
+    if (i >= 0) L[i] = `${key}: ${val}`; else { while (L.length && !L[L.length - 1].trim()) L.pop(); L.push(`${key}: ${val}`); }
+    if (p.includes("/")) vfs.mkdir(p.slice(0, p.lastIndexOf("/")));
+    vfs.writeText(p, L.join("\n") + "\n");
+  }
+  function openSettings() {
+    const t = T(); hideLayers();
+    const cur = getSetting("탭"); const on = cur == null ? new Set(["memo", "pdf", "meal"]) : new Set(cur.split(",").map(s => s.trim()));
+    const keys = profile && profile.is_root ? ["memo", "pdf", "meal"] : ["memo", "pdf"];
+    $("#setTitle").textContent = t.setTitle; $("#setNote").textContent = t.setNote;
+    $("#setTabs").innerHTML = keys.map(k => `<label class="row"><input type="checkbox" data-tab="${k}" ${on.has(k) ? "checked" : ""}> ${esc(t.tabs[k])}</label>`).join("");
+    $("#setLayout").textContent = t.layout; $("#setStart").textContent = t.start;
+    $("#set").hidden = false;
+  }
+  function saveTabs() {
+    const v = [...document.querySelectorAll("#setTabs input:checked")].map(i => i.dataset.tab);
+    if (profile && !profile.is_root && getSetting("탭") != null) { const old = getSetting("탭").split(",").map(s => s.trim()); if (old.includes("meal")) v.push("meal"); }
+    if (getSetting("탭") !== v.join(",")) { setSetting("탭", v.join(",")); setTimeout(refreshApp, 400); }
+  }
+
+  /* ---------------- 직원 첫 시작: 언어 고르기 → 빈 업무일지 ---------------- */
+  const STARTER_TITLES = {
+    ko: ["일정 목록", "To-Do", "협업", "완료 목록"],
+    en: ["Schedule", "To-Do", "Collaboration", "Done"],
+    vi: ["Lịch", "Việc cần làm", "Phối hợp", "Đã xong"],
+    id: ["Jadwal", "Tugas", "Kolaborasi", "Selesai"],
+    zh: ["日程", "待办", "协作", "已完成"],
+    ja: ["予定", "やること", "協業", "完了"],
+  };
+  const STARTER_FILES = ["일정 목록", "To-Do", "협업", "완료 목록"];
+  function createStarter(lang) {
+    const t = STARTER_TITLES[lang] || STARTER_TITLES.ko;
+    const main = STARTER_FILES.map((f, i) => `![[${f}|${t[i]}]]`).join("\n\n---\n\n") + "\n";
+    vfs.mkdir("0. 메인"); vfs.mkdir("0. 메인/업무일지 구성품");
+    for (const f of STARTER_FILES) if (!files.has(`0. 메인/업무일지 구성품/${f}.md`)) vfs.writeText(`0. 메인/업무일지 구성품/${f}.md`, "");
+    vfs.writeText("0. 메인/- 0 업무일지.md", main);
+    vfs.mkdir("0. 메인/달력");
+    if (!files.has("0. 메인/달력/생일 목록.md")) vfs.writeText("0. 메인/달력/생일 목록.md", "");
+    vfs.mkdir("0. 메인/설정");
+    if (!files.has(SET_PATH)) vfs.writeText(SET_PATH, '탭: memo,pdf\n레이아웃: {"hide":["siri"]}\n');
+  }
+  async function chooseLang(lang) {
+    $("#onbMsg").textContent = "";
+    try { await sb("PATCH", `/rest/v1/profiles?id=eq.${sess.uid}`, { lang }); profile.lang = lang; LS.set("profile", profile); }
+    catch (e) { if (!e.offline) { $("#onbMsg").textContent = e.message; return; } }
+    createStarter(lang);
+    I18N.refresh();
+    await flushPersist();
+    $("#onb").hidden = true;
+    sync();
+    loadApp();
+    openTutorial();
+  }
+  const hasMain = () => [...files.entries()].some(([p, r]) => !r.deleted && /(^|\/)- 0 업무일지\.md$/.test(p));
+  async function start() {
+    hideLayers();
+    $("#boot").hidden = false; $("#bootMsg").textContent = "기기에 저장된 내용을 여는 중…";
+    await loadLocal();
+    state.conflicts = (await metaGet("conflicts")) || [];
+    $("#pill").hidden = false; renderPill();
+    const first = !(await metaGet("cursor"));
+    if (first) {
+      $("#bootMsg").textContent = "처음 내려받는 중…";
+      progressCb = n => { $("#bootMsg").textContent = `처음 내려받는 중… ${n}개`; };
+      await sync();
+      progressCb = null;
+    } else sync();
+    $("#boot").hidden = true;
+    if (!hasMain()) {
+      if (!profile.is_root) { $("#onb").hidden = false; return; }   // 직원: 빈 업무일지로 시작
+      $("#empty").hidden = false;                                    // 최상위 관리자: 깃허브·볼트에서 복사
+      $("#emptyUpload").hidden = !canVault;
+      return;
+    }
+    loadApp();
+  }
+
+  function bind() {
+    $("#loginGoogle").onclick = googleLogin;
+    $("#gateRetry").onclick = () => gate();
+    $("#gateLogout").onclick = logout;
+    $("#pill").addEventListener("click", openMenu);
+    $("#mClose").onclick = () => $("#menu").hidden = true;
+    $("#mSync").onclick = () => { $("#menu").hidden = true; sync({ loud: true }); };
+    $("#mSettings").onclick = () => { $("#menu").hidden = true; editSettings(); };
+    $("#mLogout").onclick = logout;
+    $("#mTeam").onclick = openTeam;
+    $("#mImport").onclick = () => { hideLayers(); $("#impMsg").textContent = ""; $("#imp").hidden = false; };
+    $("#mVault").onclick = () => { $("#menu").hidden = true; vaultBackup().catch(e => toast("백업 실패: " + e.message, 6000)); };
+    $("#mUpload").onclick = () => { $("#menu").hidden = true; vaultUpload().catch(e => toast("복사 실패: " + e.message, 8000)); };
+    $("#onbLangs").addEventListener("click", ev => { const b = ev.target.closest("button[data-lang]"); if (b) chooseLang(b.dataset.lang); });
+    $("#tutNext").onclick = () => { if (tutI < T().steps.length - 1) { tutI++; renderTut(); } else openSettings(); };
+    $("#tutPrev").onclick = () => { if (tutI > 0) { tutI--; renderTut(); } };
+    $("#tutSkip").onclick = openSettings;
+    $("#setStart").onclick = () => { saveTabs(); $("#set").hidden = true; };
+    $("#setLayout").onclick = () => { saveTabs(); $("#set").hidden = true; setTimeout(() => { try { $("#app").contentDocument.getElementById("btnLayout").click(); } catch { } }, 900); };
+    $("#mTut").onclick = openTutorial;
+    $("#mSet").onclick = openSettings;
+    $("#tInvite").onclick = makeInvite;
+    $("#tList").addEventListener("click", teamAction);
+    $("#tClose").onclick = () => $("#team").hidden = true;
+    $("#tCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#tLinkUrl").value); toast("복사했습니다"); } catch { $("#tLinkUrl").select(); } };
+    $("#impForm").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const o = $("#iOwner").value.trim(), r = $("#iRepo").value.trim() || "worklog-data", t = $("#iToken").value.trim();
+      if (!o || !t) { $("#impMsg").textContent = "깃허브 아이디와 토큰을 넣어 주세요."; return; }
+      if (o.includes("@")) { $("#impMsg").textContent = "메일 주소가 아니라 깃허브 아이디(github.com/ 뒤의 이름)를 넣어 주세요."; return; }
+      if (!confirm("깃허브의 글 파일을 Supabase로 복사합니다. 같은 이름의 파일은 깃허브 내용으로 바뀝니다. 깃허브 쪽은 아무것도 바뀌지 않습니다.\n\n계속할까요?")) return;
+      $("#impGo").disabled = true;
+      try {
+        const res = await githubImport(o, r, t);
+        $("#iToken").value = "";
+        $("#impMsg").textContent = `끝났습니다. 글 파일 ${res.total}개 중 ${res.changed}개를 복사했습니다.`;
+        if (hasMain()) { if (appLoaded) refreshApp(); }
+      } catch (e) { $("#impMsg").textContent = e.offline ? "인터넷 연결을 확인해 주세요." : e.message; }
+      finally { $("#impGo").disabled = false; }
+    });
+    $("#impClose").onclick = () => { $("#imp").hidden = true; if (!hasMain()) $("#empty").hidden = false; else if (!appLoaded) loadApp(); };
+    $("#emptyUpload").onclick = () => vaultUpload().then(() => { if (hasMain()) $("#empty").hidden = true; }).catch(e => toast("복사 실패: " + e.message, 8000));
+    $("#emptyImport").onclick = () => { $("#empty").hidden = true; $("#impMsg").textContent = ""; $("#imp").hidden = false; };
+    $("#emptyRetry").onclick = async () => { await sync({ loud: true }); if (hasMain()) { $("#empty").hidden = true; loadApp(); } };
+    $("#confAll").onclick = () => document.querySelectorAll("#conf input[type=checkbox]").forEach(i => i.checked = true);
+    $("#confNone").onclick = () => document.querySelectorAll("#conf input[type=checkbox]").forEach(i => i.checked = false);
+    $("#confApply").onclick = applyConflicts;
+    $("#confLater").onclick = () => $("#conf").hidden = true;
+    window.addEventListener("online", () => { state.online = true; sync(); });
+    window.addEventListener("offline", () => { state.online = false; renderPill(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+    window.addEventListener("focus", () => sync());
+    setInterval(() => { if (!document.hidden) sync(); }, 60000);
+    window.addEventListener("beforeunload", () => { flushPersist(); });
+  }
+
+  bind();
+  /* 화면 번역: 고른 언어(프로필) · 아직 고르기 전(로그인·승인 대기)에는 브라우저 언어 */
+  const navLang = () => { const l = (navigator.language || "ko").slice(0, 2).toLowerCase(); return ["ko", "en", "zh", "ja", "vi", "id"].includes(l) ? l : "en"; };
+  const curLang = () => profile && (state.ready || profile.is_root || (profile.lang || "ko") !== "ko") ? profile.lang || "ko" : navLang();
+  const I18N = window.WLI18N ? WLI18N.start(document, window, curLang) : { refresh() { } };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+  if (!sess) showLogin(); else gate();
+  window.__wl = { files, vfs, sync, state, profile: () => profile };
+})();

@@ -2128,7 +2128,7 @@ async function refreshIfIdle(){
 /* 옵시디언 안에서는 창 포커스마다 다시 읽지 않는다 (입력 중 글자가 지워지는 문제). 대신 플러그인이 파일 변경을 알려준다. */
 if (!HOST) window.addEventListener("focus", refreshIfIdle);
 /* 플러그인: 다른 기기에서 동기화된 변경이 들어오면 다시 읽기 */
-window.__worklogRefresh = () => { if (!mutating) refreshIfIdle(); };
+window.__worklogRefresh = o => { if (o && o.index) vIndex = null; if (!mutating) refreshIfIdle(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !HOST) refreshIfIdle(); });
 setInterval(() => { const d = ymd(new Date()); if (d !== lastDay){ lastDay = d; refreshIfIdle(); } }, 60000);
 
@@ -3726,7 +3726,7 @@ async function hydrateImages(root){
     sp.dataset.done = "1";
     const t = sp.dataset.emb.split("|")[0].trim();
     const a = vIndex.assets.get(nfc(t.split("/").pop()));
-    if (!a) continue;
+    if (!a){ try{ const H = window.__worklogHost || (parent && parent.__worklogHost); if (H && H.missingImage) H.missingImage(t); }catch{} continue; }
     try{
       const url = await imgUrl(a);
       const img = document.createElement("img"); img.className = "embimg"; img.src = url; img.alt = t; img.loading = "lazy";

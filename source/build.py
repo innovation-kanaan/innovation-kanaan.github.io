@@ -9,6 +9,12 @@ ICONS = pathlib.Path("/mnt/project-files/업무일지앱/웹앱 아이콘")
 DIST = ROOT / "dist"
 
 PATCHES = [
+    # 드라이브에서 사진 목록을 받은 뒤에는 파일 색인을 새로 만들게
+    ('window.__worklogRefresh = () => { if (!mutating) refreshIfIdle(); };',
+     'window.__worklogRefresh = o => { if (o && o.index) vIndex = null; if (!mutating) refreshIfIdle(); };'),
+    # 이 기기에 없는 사진은 웹앱(바깥 창)에 알려서 구글 드라이브에서 찾게
+    ('    const a = vIndex.assets.get(nfc(t.split("/").pop()));\n    if (!a) continue;',
+     '    const a = vIndex.assets.get(nfc(t.split("/").pop()));\n    if (!a){ try{ const H = window.__worklogHost || (parent && parent.__worklogHost); if (H && H.missingImage) H.missingImage(t); }catch{} continue; }'),
     # [글자](https://주소) 를 누를 수 있는 링크로 (옵시디언과 같은 모양)
     ('  h = h.replace(/(^|[\\s(])(https?:\\/\\/[^\\s<)]+)/g, (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);',
      '  h = h.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, (_, a, u) => `<a href="${u.replace(/"/g, "%22")}" target="_blank" rel="noopener">${a}</a>`);\n'

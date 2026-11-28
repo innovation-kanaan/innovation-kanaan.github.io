@@ -545,6 +545,11 @@
     "복사했습니다. 옵시디언 설정 > 업무일지 > 연결 코드에 붙여 넣어 주세요": ["Copied. Paste it into Obsidian Settings > Worklog > Connection code", "已复制。请粘贴到 Obsidian 设置 > 工作日志 > 连接码", "コピーしました。Obsidian の設定 > 業務日誌 > 接続コードに貼り付けてください", "Đã sao chép. Hãy dán vào Cài đặt Obsidian > Nhật ký công việc > Mã kết nối", "Disalin. Tempel di Pengaturan Obsidian > Jurnal kerja > Kode koneksi"],
     "옵시디언 플러그인 전용 연결 코드를 만듭니다.\n구글 로그인 화면이 한 번 더 나오면 지금 쓰는 계정을 고르세요. 이 브라우저의 로그인은 그대로 둡니다.": ["This creates a connection code just for the Obsidian plugin.\nWhen the Google sign-in screen appears again, choose the account you use now. Your sign-in in this browser stays as it is.", "将创建 Obsidian 插件专用的连接码。\n再次出现 Google 登录画面时，请选择现在使用的账号。此浏览器的登录保持不变。", "Obsidian プラグイン専用の接続コードを作ります。\nGoogle のログイン画面がもう一度出たら、今使っているアカウントを選んでください。このブラウザのログインはそのままです。", "Tạo mã kết nối riêng cho plugin Obsidian.\nKhi màn hình đăng nhập Google hiện lại, hãy chọn tài khoản bạn đang dùng. Đăng nhập trên trình duyệt này vẫn giữ nguyên.", "Membuat kode koneksi khusus untuk plugin Obsidian.\nSaat layar login Google muncul lagi, pilih akun yang Anda pakai sekarang. Login di browser ini tetap seperti semula."],
     "다른 구글 계정으로 로그인했습니다. 지금 쓰는 계정으로 다시 해 주세요.": ["You signed in with a different Google account. Please try again with the account you use now.", "您用其他 Google 账号登录了。请用现在使用的账号重试。", "別の Google アカウントでログインしました。今使っているアカウントでもう一度お試しください。", "Bạn đã đăng nhập bằng tài khoản Google khác. Hãy thử lại bằng tài khoản đang dùng.", "Anda login dengan akun Google lain. Coba lagi dengan akun yang Anda pakai sekarang."],
+    "📷 드라이브 사진 보기": ["📷 View Drive photos", "📷 查看云端硬盘照片", "📷 ドライブの写真を見る", "📷 Xem ảnh trên Drive", "📷 Lihat foto Drive"],
+    "구글 드라이브에 연결했습니다": ["Connected to Google Drive", "已连接 Google 云端硬盘", "Google ドライブに接続しました", "Đã kết nối Google Drive", "Terhubung ke Google Drive"],
+    "구글 드라이브 연결이 취소되었습니다": ["Google Drive connection was cancelled", "已取消连接 Google 云端硬盘", "Google ドライブへの接続がキャンセルされました", "Đã hủy kết nối Google Drive", "Koneksi Google Drive dibatalkan"],
+    "드라이브 권한에 체크해 주세요": ["Please tick the Drive permission", "请勾选云端硬盘权限", "ドライブの権限にチェックを入れてください", "Hãy đánh dấu quyền Drive", "Centang izin Drive"],
+    "팝업이 막혔습니다. 팝업을 허용한 뒤 다시 눌러 주세요": ["The pop-up was blocked. Allow pop-ups and press again", "弹出窗口被阻止。请允许弹出窗口后再点一次", "ポップアップがブロックされました。ポップアップを許可してからもう一度押してください", "Cửa sổ bật lên bị chặn. Hãy cho phép rồi bấm lại", "Pop-up diblokir. Izinkan pop-up lalu tekan lagi"],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일
@@ -553,6 +558,8 @@
   /* ---------- 틀 (사용자 글이 들어가는 문구) ----------
      [정규식, [en, zh, ja, vi, id]] · $1… 은 잡은 부분 (사전에 있으면 그것도 번역) */
   const P = [
+    [/^📷 드라이브에 사진 올리기 \((\d+)장\)$/, ["📷 Upload photos to Drive ($1)", "📷 将照片上传到云端硬盘（$1 张）", "📷 ドライブに写真をアップ（$1枚）", "📷 Tải ảnh lên Drive ($1)", "📷 Unggah foto ke Drive ($1)"]],
+    [/^구글 드라이브 (\d+)$/, ["Google Drive $1", "Google 云端硬盘 $1", "Google ドライブ $1", "Google Drive $1", "Google Drive $1"]],
     [/^지금 파일에 없는 줄 (\d+)개 \(초록색\)$/, ["$1 lines not in the current file (green)", "当前文件中没有的行 $1 行（绿色）", "今のファイルにない行 $1行（緑色）", "$1 dòng không có trong tệp hiện tại (màu xanh)", "$1 baris tidak ada di berkas sekarang (hijau)"]],
     [/^「(.+)」에 팀원으로 들어오는 링크입니다\.$/s, ["A link to join \"$1\" as a member.", "这是以成员身份加入「$1」的链接。", "「$1」にメンバーとして入るリンクです。", "Liên kết để vào \"$1\" làm thành viên.", "Tautan untuk bergabung ke \"$1\" sebagai anggota."]],
     [/^(.+) 아래로$/s, ["Under $1", "移到 $1 下面", "$1 の下へ", "Về dưới $1", "Ke bawah $1"]],

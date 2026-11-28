@@ -211,7 +211,12 @@
       if (r.text != null && !r.bin) return new TextEncoder().encode(r.text);
       const key = r.sha || ("local:" + p);
       const b = (await binGet("local:" + p)) || (await binGet(key));
-      return b || new Uint8Array(0);
+      if (b) return b;
+      if (r.drive && driveReady()) {
+        if (driveValid()) { try { return await driveDownload(p); } catch (e) { if (!e.needDrive) throw e; } }
+        drive.need.add(p); renderDrive(); throw domErr("NotReadableError", "드라이브 연결 필요: " + p);
+      }
+      return new Uint8Array(0);
     },
     writeText(p, text) {
       p = NFC(p);
@@ -227,8 +232,9 @@
       p = NFC(p);
       let r = files.get(p) || { path: p, sha: null, base: null };
       Object.assign(r, { text: null, bin: true, deleted: false, size: bytes.length, mtime: Date.now(), loaded: true, local: isLocalOnly(p), dirty: !isLocalOnly(p) });
-      files.set(p, r); await binSet("local:" + p, bytes); r.newBin = true;
+      files.set(p, r); await binSet("local:" + p, bytes); r.newBin = true; delete r.drive;
       persist(r); renderPill(); scheduleSync();
+      if (driveReady() && IMG.test(p) && !p.split("/").some(s => s.startsWith("."))) { drive.q.add(p); driveSave(); renderDrive(); setTimeout(drivePump, 50); }
     },
     remove(p, recursive) {
       p = NFC(p);
@@ -238,6 +244,7 @@
       for (const d of [...dirs]) if (d === p || d.startsWith(p + "/")) dirs.delete(d);
       metaSet("dirs", [...dirs]);
       for (const x of hit) {
+        if (x.drive) { drive.del.add(x.drive); drive.q.delete(x.path); driveSave(); setTimeout(drivePump, 50); }
         if (!x.sha || x.local) files.delete(x.path), saveQ.add(x.path);
         else { x.deleted = true; x.dirty = true; x.text = null; }
         persist(x);
@@ -420,6 +427,7 @@
     try {
       const res = await pull();
       for (let i = 0; i < 3 && await push(); i++);
+      if (driveValid()) drivePump();
       state.online = true; state.lastSync = Date.now(); LS.set("lastSync", state.lastSync);
       if (res.changed && state.ready) refreshApp();
       if (state.conflicts.length && state.ready) refreshApp();
@@ -434,7 +442,7 @@
       if (syncAgain) { syncAgain = false; scheduleSync(500); }
     }
   }
-  function refreshApp() { try { const w = $("#app").contentWindow; if (w && w.__worklogRefresh) w.__worklogRefresh(); } catch { } }
+  function refreshApp(o) { try { const w = $("#app").contentWindow; if (w && w.__worklogRefresh) w.__worklogRefresh(o); } catch { } }
 
   /* ---------------- 충돌 고르기 창 ---------------- */
   function openConflicts() {
@@ -798,6 +806,114 @@
     } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
   }
 
+  /* ---------------- 사진 → 각자 구글 드라이브 「업무일지 사진」 폴더 ----------------
+     권한은 drive.file: 이 앱이 만든 파일만 보고 쓴다 (드라이브의 다른 파일은 못 봄).
+     새로 찍은 사진은 이 기기에 두고 드라이브에도 올린다. 다른 기기에서는 드라이브 목록으로 자리만 만들고, 볼 때 내려받는다.
+     구글 접근 열쇠는 1시간짜리라, 끝나면 「📷 드라이브」 버튼을 한 번 눌러 다시 받는다 (팝업은 누를 때만 열 수 있음). */
+  const GOOGLE_CLIENT_ID = "" || window.WL_GOOGLE_CLIENT_ID || "";
+  const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+  const DRIVE_FOLDERS = { ko: "업무일지 사진", en: "Worklog photos", zh: "工作日志照片", ja: "業務日誌の写真", vi: "Ảnh nhật ký công việc", id: "Foto jurnal kerja" };
+  const IMG = /\.(jpe?g|png|gif|webp|heic|heif)$/i;
+  const drive = { tok: LS.get("dtok", null), q: new Set(LS.get("driveQ", [])), del: new Set(LS.get("driveDel", [])), need: new Set(), want: false, busy: false, listedAt: 0 };
+  const driveReady = () => !!GOOGLE_CLIENT_ID;
+  const driveValid = () => !!(drive.tok && drive.tok.exp > Date.now() + 60000);
+  const driveSave = () => { LS.set("driveQ", [...drive.q]); LS.set("driveDel", [...drive.del]); };
+  let gisP = null;
+  function loadGis() {
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    return gisP || (gisP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = res; s.onerror = () => { gisP = null; rej(new Offline()); }; document.head.appendChild(s); }));
+  }
+  /* 버튼을 눌렀을 때만 부른다 */
+  async function driveConnect() {
+    await loadGis();
+    await new Promise((res, rej) => {
+      const c = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPE, hint: (sess && sess.email) || undefined,
+        callback: r => {
+          if (r.error || !r.access_token) return rej(new Error(r.error_description || r.error || "구글 드라이브 연결이 취소되었습니다"));
+          if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE)) return rej(new Error("드라이브 권한에 체크해 주세요"));
+          drive.tok = { t: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1000 }; LS.set("dtok", drive.tok); LS.set("driveOk", true); res();
+        },
+        error_callback: e => rej(new Error(e && e.type === "popup_closed" ? "구글 드라이브 연결이 취소되었습니다" : "팝업이 막혔습니다. 팝업을 허용한 뒤 다시 눌러 주세요")),
+      });
+      c.requestAccessToken({ prompt: LS.get("driveOk", false) ? "" : "consent" });
+    });
+  }
+  async function gfetch(url, opt = {}) {
+    if (!driveValid()) { const e = new Error("드라이브 연결 필요"); e.needDrive = true; throw e; }
+    let r;
+    try { r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + drive.tok.t } }); } catch { throw new Offline(); }
+    if (r.status === 401) { drive.tok = null; LS.del("dtok"); const e = new Error("드라이브 연결 필요"); e.needDrive = true; throw e; }
+    if (!r.ok) throw new Error("구글 드라이브 " + r.status);
+    return r;
+  }
+  async function driveFolder() {
+    let id = LS.get("driveFolder", "");
+    if (id) return id;
+    const DRIVE_FOLDER = DRIVE_FOLDERS[(profile && profile.lang) || "ko"] || DRIVE_FOLDERS.ko;
+    const q = encodeURIComponent(`name='${DRIVE_FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    const l = await (await gfetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&spaces=drive`)).json();
+    id = l.files && l.files[0] && l.files[0].id;
+    if (!id) id = (await (await gfetch("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: "application/vnd.google-apps.folder" }) })).json()).id;
+    LS.set("driveFolder", id); return id;
+  }
+  async function driveUpload(p) {
+    const r = files.get(p); if (!r || r.deleted || r.drive) return;
+    const bytes = await binGet("local:" + p); if (!bytes) return;
+    const meta = { name: baseName(p), parents: [await driveFolder()], description: p, appProperties: { wl: "1" } };
+    const type = /\.png$/i.test(p) ? "image/png" : /\.gif$/i.test(p) ? "image/gif" : /\.webp$/i.test(p) ? "image/webp" : /\.hei[cf]$/i.test(p) ? "image/heic" : "image/jpeg";
+    const body = new Blob([`--wlb\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--wlb\r\nContent-Type: ${type}\r\n\r\n`, bytes, "\r\n--wlb--"]);
+    const res = await (await gfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=wlb" }, body })).json();
+    r.drive = res.id; persist(r);
+  }
+  /* 드라이브에 있는 사진 목록으로 이 기기에 자리 만들기 (내용은 볼 때 받음) */
+  async function driveList() {
+    let page = "", n = 0;
+    const q = encodeURIComponent("appProperties has { key='wl' and value='1' } and trashed=false");
+    do {
+      const l = await (await gfetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,description,size,modifiedTime)&pageSize=1000${page ? "&pageToken=" + page : ""}`)).json();
+      for (const f of l.files || []) {
+        const p = NFC(f.description || ""); if (!p || !IMG.test(p) || drive.del.has(f.id)) continue;
+        const r = files.get(p);
+        if (!r || r.deleted) { files.set(p, { path: p, text: null, bin: true, local: true, drive: f.id, sha: null, base: null, dirty: false, deleted: false, size: +f.size || 0, mtime: Date.parse(f.modifiedTime) || 0, loaded: false }); persist(files.get(p)); n++; }
+        else if (!r.drive) { r.drive = f.id; persist(r); }
+      }
+      page = l.nextPageToken || "";
+    } while (page);
+    drive.listedAt = Date.now();
+    return n;
+  }
+  async function driveDownload(p) {
+    const r = files.get(p);
+    const u = new Uint8Array(await (await gfetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(r.drive)}?alt=media`)).arrayBuffer());
+    await binSet("local:" + p, u); r.loaded = true; persist(r);
+    return u;
+  }
+  /* 올릴 것 올리고, 지운 것 휴지통으로, 목록 받고, 보려던 사진 받기 */
+  async function drivePump() {
+    if (!driveReady() || !driveValid() || drive.busy) return renderDrive();
+    drive.busy = true; let changed = 0;
+    try {
+      for (const p of [...drive.q]) { await driveUpload(p); drive.q.delete(p); driveSave(); }
+      for (const id of [...drive.del]) { try { await gfetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) }); } catch (e) { if (e.needDrive || e.offline) throw e; } drive.del.delete(id); driveSave(); }
+      if (Date.now() - drive.listedAt > (drive.want ? 60000 : 10 * 60000)) changed += await driveList();
+      drive.want = false;
+      for (const p of [...drive.need]) { if (files.get(p) && files.get(p).drive) { await driveDownload(p); changed++; } drive.need.delete(p); }
+    } catch (e) { if (!e.needDrive && !e.offline) console.warn("drive", e); }
+    finally { drive.busy = false; renderDrive(); }
+    if (changed && state.ready) refreshApp({ index: true });
+  }
+  function renderDrive() {
+    const b = $("#driveBtn"); if (!b) return;
+    const n = drive.q.size, show = driveReady() && !driveValid() && (n || drive.need.size || drive.want) && state.ready;
+    b.hidden = !show;
+    if (show) b.textContent = n ? `📷 드라이브에 사진 올리기 (${n}장)` : "📷 드라이브 사진 보기";
+  }
+  async function driveClick() {
+    try { await driveConnect(); toast("구글 드라이브에 연결했습니다"); drive.listedAt = 0; await drivePump(); }
+    catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
+  }
+
   /* ---------------- 시작 ---------------- */
   let appLoaded = false;
   function reloadApp() { appLoaded = false; loadApp(); }
@@ -823,6 +939,8 @@
       },
       reorganize: null,
       readAbs: null,
+      /* 일지에 있는 사진이 이 기기에 없음 → 드라이브에서 찾아 보기 */
+      missingImage: () => { if (!driveReady() || drive.want) return; drive.want = true; if (driveValid()) drivePump(); else renderDrive(); },
     };
     const f = $("#app");
     const iosApp = (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
@@ -831,6 +949,7 @@
     f.hidden = false;
     state.ready = true;
     try { I18N.refresh(); } catch { }
+    if (driveReady()) { loadGis().catch(() => { }); if (driveValid()) drivePump(); else renderDrive(); }
   }
   /* ---------------- 튜토리얼 → 설정 (고른 언어로) ---------------- */
   const TUT = {
@@ -1017,6 +1136,7 @@
     $("#mTeam").onclick = openTeam;
     $("#mHist").onclick = openHist;
     $("#mPlug").onclick = pluginLogin;
+    $("#driveBtn").onclick = driveClick;
     $("#plugCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#plugCode").value); toast("복사했습니다. 옵시디언 설정 > 업무일지 > 연결 코드에 붙여 넣어 주세요", 6000); } catch { $("#plugCode").select(); } };
     $("#plugClose").onclick = () => { $("#plugCode").value = ""; $("#plug").hidden = true; };
     $("#hQ").addEventListener("input", drawHist);

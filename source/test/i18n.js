@@ -23,7 +23,7 @@ check(!dictBad.length, "사전: 모든 문구 5개 언어, 번역에 한글 없�
 /* 화면에서 한글 모으기 (사용자 글 .body·식수 탭·언어 고르기 안내는 뺌) */
 const grab = () => {
   const out = [], H = /[가-힣]/;
-  const skip = el => el.closest("script,style,#mealView,#mealDlg,.body,#onbLangs,#onb .note,.tev,.dn,.memoitem,.pname a,.dcn,textarea");
+  const skip = el => el.closest("script,style,#mealView,#mealDlg,.body,.utext,#onbLangs,#onb .note,.tev,.dn,.memoitem,.pname a,.dcn,textarea");
   const w = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.trim(); if (t && H.test(t) && n.parentElement && !skip(n.parentElement)) out.push(t); }
   for (const el of document.querySelectorAll("[title],[placeholder],[aria-label]")) {
@@ -33,7 +33,7 @@ const grab = () => {
   if (H.test(document.title)) out.push("<title> " + document.title);
   return out;
 };
-const USER = /보고서 쓰기|김 과장님께 확인|본사 회의|이 과장|주간 보고|보고/g; // 시험에서 사용자가 쓴 글
+const USER = /영업 1팀 A조|영업 1팀|본부|회의 내용|둘째 줄|예전 줄|보고서 쓰기|김 과장님께 확인|본사 회의|이 과장|주간 보고|보고/g; // 시험에서 사용자가 쓴 글
 const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": ") + 2).replace(NAMES, "").replace(USER, "")));
 
 (async () => {
@@ -42,9 +42,14 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
     const sb = new MockSB();
     const lead = sb.addUser("lead@x.com", { status: "active" });
     const id = sb.addUser("s-" + L + "@x.com", { status: "pending", manager_id: lead, can_invite: true });
-    sb.addUser("m-" + L + "@x.com", { status: "pending", manager_id: id }); // 이 직원 아래 한 명 → 팀 관리 보임
-    sb.addUser("a-" + L + "@x.com", { status: "active", manager_id: id });
-    sb.addUser("b-" + L + "@x.com", { status: "active", manager_id: id });
+    const m1 = sb.addUser("m-" + L + "@x.com", { status: "pending", manager_id: id }); // 이 직원 아래 → 팀 관리 보임
+    const a1 = sb.addUser("a-" + L + "@x.com", { status: "active", manager_id: id });
+    const b1 = sb.addUser("b-" + L + "@x.com", { status: "active", manager_id: id });
+    // 소그룹: 본부(lead) → 영업 1팀(이 직원이 관리자) → A조. a는 두 그룹(겸직)
+    sb.groups.push({ id: "g0" + L, name: "본부", parent_id: null }, { id: "g1" + L, name: "영업 1팀", parent_id: "g0" + L }, { id: "g2" + L, name: "영업 1팀 A조", parent_id: "g1" + L });
+    sb.gm.push({ group_id: "g0" + L, user_id: lead, role: "manager" }, { group_id: "g1" + L, user_id: id, role: "manager" }, { group_id: "g1" + L, user_id: m1, role: "member" },
+      { group_id: "g1" + L, user_id: a1, role: "member" }, { group_id: "g2" + L, user_id: a1, role: "member" }, { group_id: "g2" + L, user_id: b1, role: "manager" });
+    sb.keep(id, "메모/회의.md", "회의 내용\n둘째 줄", true); sb.keep(id, "0. 메인/- 0 업무일지.md", "예전 줄", false);
     const left = new Set(), dlg = [];
     for (const vp of [{ width: 1400, height: 900 }, { width: 390, height: 844 }]) {
       const ctx = await b.newContext({ serviceWorkers: "block", viewport: vp, locale: L === "zh" ? "zh-CN" : L });
@@ -121,7 +126,14 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await p.click("#pill"); await sleep(300); await host();
         check(!(await p.isHidden("#mTeam")), `${L}: 초대 권한이 있으면 팀 관리 보임`);
         await p.click("#mTeam"); await p.waitForSelector("#team:not([hidden])"); await sleep(1200); await host();
-        await p.evaluate(() => { const b = document.querySelector('#tList button[data-a="move"]'); if (b) b.click(); }); await sleep(300); await host();
+        check((await p.$$("#tList .hunk")).length === 2, `${L}: 팀 관리에 내가 맡은 그룹 2개 (영업 1팀, 그 아래 A조)`);
+        for (const a of ["mmove", "gadd", "gmove"]) { await p.evaluate(a => { const b = document.querySelector(`#tList button[data-a="${a}"]`); if (b) b.click(); }, a); await sleep(300); await host(); }
+        check((await p.$$('#tList button[data-a="gmove"]')).length === 1, `${L}: 윗그룹을 맡은 곳(A조)만 「그룹 옮기기」`);
+        await p.click("#tClose"); await p.click("#pill"); await p.click("#mHist"); await p.waitForSelector("#hist:not([hidden])"); await sleep(800); await host();
+        check((await p.$$("#hList .hunk")).length === 2, `${L}: 지운 내용 살리기에 파일 2개`);
+        await p.click("#hList button[data-h]"); await sleep(600); await host();
+        check(/회의 내용|예전 줄/.test(await p.textContent("#hList pre")), `${L}: 그때 내용이 보임`);
+        await p.click("#hClose"); await p.click("#pill"); await p.click("#mTeam"); await sleep(800);
         await p.click("#tClose"); await p.click("#pill"); await p.click("#mSettings"); await sleep(300); await host();
         await p.evaluate(() => document.querySelectorAll(".layer").forEach(l => { if (l.id !== "app") l.hidden = true; }));
         await p.click("#pill"); await p.click("#mLogout"); await sleep(500);

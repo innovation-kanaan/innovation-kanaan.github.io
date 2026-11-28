@@ -491,6 +491,55 @@
     "이 사람을 옮길 권한이 없습니다": ["You don't have permission to move this person", "您没有移动此人的权限", "この人を移す権限がありません", "Bạn không có quyền chuyển người này", "Anda tidak berhak memindahkan orang ini"],
     "이 파일은 PC에만 있어서 휴대폰에서는 열 수 없습니다. PC의 크롬에서 열어 주세요.": ["This file is only on a PC and can't be opened on a phone. Please open it in Chrome on your PC.", "此文件只在电脑上，无法在手机上打开。请在电脑的 Chrome 中打开。", "このファイルはPCにしかないため、スマホでは開けません。PCの Chrome で開いてください。", "Tệp này chỉ có trên máy tính nên không mở được trên điện thoại. Hãy mở bằng Chrome trên máy tính.", "Berkas ini hanya ada di PC dan tidak bisa dibuka di HP. Silakan buka di Chrome pada PC Anda."],
     "이 파일은 PC에서만 열 수 있습니다. PC에서 「경로 복사」를 누른 뒤 탐색기 주소창에 붙여 넣어 열어 주세요.": ["This file can only be opened on a PC. On your PC, press \"Copy path\" and paste it into the File Explorer address bar to open it.", "此文件只能在电脑上打开。请在电脑上点「复制路径」，粘贴到文件资源管理器的地址栏打开。", "このファイルはPCでしか開けません。PCで「パスをコピー」を押し、エクスプローラーのアドレスバーに貼り付けて開いてください。", "Tệp này chỉ mở được trên máy tính. Trên máy tính, bấm \"Sao chép đường dẫn\" rồi dán vào thanh địa chỉ File Explorer để mở.", "Berkas ini hanya bisa dibuka di PC. Di PC, tekan \"Salin jalur\" lalu tempel di bilah alamat File Explorer untuk membukanya."],
+    "내가 맡은 그룹과 그 아래 그룹만 보입니다. 한 사람이 여러 그룹에 들어갈 수 있습니다(겸직). 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.": ["Only the groups you manage and the groups under them are shown. One person can be in several groups. Journals are not visible, only when people last saved.", "只显示您负责的小组及其下级小组。一个人可以加入多个小组（兼职）。看不到工作日志内容，只显示最后保存时间。", "自分が担当するグループとその下のグループだけが表示されます。一人が複数のグループに入れます（兼務）。業務日誌の内容は見えず、最後に保存した時刻だけが見えます。", "Chỉ hiện các nhóm bạn phụ trách và nhóm bên dưới. Một người có thể ở nhiều nhóm (kiêm nhiệm). Không thấy nội dung nhật ký, chỉ thấy lần lưu cuối.", "Hanya grup yang Anda kelola dan grup di bawahnya yang tampil. Satu orang bisa masuk beberapa grup (rangkap jabatan). Isi jurnal tidak terlihat, hanya waktu terakhir disimpan."],
+    "확인": ["OK", "确定", "OK", "Đồng ý", "OK"],
+    "고를 수 있는 곳이 없습니다.": ["There's nothing to choose.", "没有可选择的地方。", "選べる先がありません。", "Không có lựa chọn nào.", "Tidak ada yang bisa dipilih."],
+    "초대 링크": ["Invite link", "邀请链接", "招待リンク", "Liên kết mời", "Tautan undangan"],
+    "사람 넣기": ["Add person", "加入人员", "人を入れる", "Thêm người", "Tambah orang"],
+    "아래 그룹 만들기": ["Create subgroup", "新建下级小组", "下のグループを作る", "Tạo nhóm con", "Buat subgrup"],
+    "이름 바꾸기": ["Rename", "重命名", "名前を変える", "Đổi tên", "Ganti nama"],
+    "그룹 옮기기": ["Move group", "移动小组", "グループを移動", "Chuyển nhóm", "Pindahkan grup"],
+    "그룹 지우기": ["Delete group", "删除小组", "グループを削除", "Xóa nhóm", "Hapus grup"],
+    "관리자": ["Manager", "负责人", "管理者", "Quản lý", "Manajer"],
+    "팀원": ["Member", "成员", "メンバー", "Thành viên", "Anggota"],
+    "겸직": ["Multiple groups", "兼职", "兼務", "Kiêm nhiệm", "Rangkap jabatan"],
+    "관리자로": ["Make manager", "设为负责人", "管理者にする", "Đặt làm quản lý", "Jadikan manajer"],
+    "팀원으로": ["Make member", "设为成员", "メンバーにする", "Đặt làm thành viên", "Jadikan anggota"],
+    "이 그룹에서 빼기": ["Remove from this group", "从此小组移除", "このグループから外す", "Bỏ khỏi nhóm này", "Keluarkan dari grup ini"],
+    "아직 아무도 없습니다.": ["Nobody here yet.", "还没有人。", "まだ誰もいません。", "Chưa có ai.", "Belum ada siapa pun."],
+    "맨 위 그룹 만들기": ["Create top-level group", "新建最上级小组", "最上位のグループを作る", "Tạo nhóm cấp cao nhất", "Buat grup teratas"],
+    "아직 맡은 그룹이 없습니다.": ["You don't manage any group yet.", "您还没有负责的小组。", "まだ担当するグループがありません。", "Bạn chưa phụ trách nhóm nào.", "Anda belum mengelola grup apa pun."],
+    "Supabase에 4번 SQL(소그룹)을 먼저 실행해 주세요.": ["Please run SQL file 4 (groups) in Supabase first.", "请先在 Supabase 中运行第 4 个 SQL（小组）。", "先に Supabase で4番の SQL（グループ）を実行してください。", "Hãy chạy tệp SQL số 4 (nhóm) trong Supabase trước.", "Jalankan dulu SQL nomor 4 (grup) di Supabase."],
+    "누구를 넣을까요? (다른 그룹에 있어도 그대로 두고 여기에도 들어갑니다)": ["Who should be added? (If they are in another group, they stay there and join this one too)", "要加入谁？（如果此人在其他小组，会保留原小组并同时加入这里）", "誰を入れますか？（ほかのグループにいてもそのまま残り、ここにも入ります）", "Thêm ai? (Nếu người đó ở nhóm khác thì vẫn giữ nguyên và vào thêm nhóm này)", "Siapa yang ditambahkan? (Jika ada di grup lain, tetap di sana dan juga masuk ke sini)"],
+    "관리자로 (겸직 가능)": ["As manager (can manage several groups)", "作为负责人（可兼职）", "管理者として（兼務可）", "Làm quản lý (có thể kiêm nhiệm)", "Sebagai manajer (boleh rangkap)"],
+    "넣었습니다": ["Added", "已加入", "入れました", "Đã thêm", "Ditambahkan"],
+    "어느 그룹으로 옮길까요?": ["Move to which group?", "移到哪个小组？", "どのグループに移しますか？", "Chuyển sang nhóm nào?", "Pindahkan ke grup mana?"],
+    "맨 위로": ["To the top level", "移到最上级", "最上位へ", "Lên cấp cao nhất", "Ke tingkat teratas"],
+    "이 그룹을 어디 아래로 옮길까요?": ["Move this group under which group?", "要把此小组移到哪个小组下面？", "このグループをどこの下に移しますか？", "Chuyển nhóm này về dưới nhóm nào?", "Pindahkan grup ini ke bawah grup mana?"],
+    "새 그룹 이름 (예: 영업 1팀)": ["New group name (e.g. Sales Team 1)", "新小组名称（例如：销售一组）", "新しいグループ名（例：営業1チーム）", "Tên nhóm mới (vd: Nhóm kinh doanh 1)", "Nama grup baru (mis. Tim Penjualan 1)"],
+    "그룹을 만들었습니다. 「사람 넣기」로 관리자를 정해 주세요": ["Group created. Choose its manager with \"Add person\"", "已创建小组。请用「加入人员」指定负责人", "グループを作りました。「人を入れる」で管理者を決めてください", "Đã tạo nhóm. Hãy chọn người quản lý bằng \"Thêm người\"", "Grup dibuat. Tentukan manajernya lewat \"Tambah orang\""],
+    "그룹 이름": ["Group name", "小组名称", "グループ名", "Tên nhóm", "Nama grup"],
+    "빈 그룹을 지울까요?": ["Delete this empty group?", "删除这个空小组？", "空のグループを削除しますか？", "Xóa nhóm trống này?", "Hapus grup kosong ini?"],
+    "이 그룹에서만 뺄까요? 다른 그룹에는 그대로 남습니다.": ["Remove from this group only? They stay in their other groups.", "只从此小组移除？其他小组中仍会保留。", "このグループからだけ外しますか？ほかのグループにはそのまま残ります。", "Chỉ bỏ khỏi nhóm này? Người đó vẫn ở các nhóm khác.", "Keluarkan dari grup ini saja? Tetap ada di grup lainnya."],
+    "자기 아래 그룹 밑으로는 옮길 수 없습니다": ["A group can't be moved under its own subgroup", "不能移到自己的下级小组下面", "自分の下のグループの下には移せません", "Không thể chuyển nhóm về dưới nhóm con của chính nó", "Grup tidak bisa dipindahkan ke bawah subgrupnya sendiri"],
+    "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요": ["Can't remove someone from their last group. Use \"Move\" instead", "不能从最后一个小组中移除。请使用「移动」", "最後のグループからは外せません。「移動」を使ってください", "Không thể bỏ khỏi nhóm cuối cùng. Hãy dùng \"Chuyển\"", "Tidak bisa dikeluarkan dari grup terakhir. Pakai \"Pindahkan\""],
+    "사람이나 아래 그룹이 있으면 지울 수 없습니다": ["A group with people or subgroups can't be deleted", "有人员或下级小组时不能删除", "人や下のグループがあると削除できません", "Không thể xóa nhóm còn người hoặc nhóm con", "Grup yang masih berisi orang atau subgrup tidak bisa dihapus"],
+    "이 일을 할 권한이 없습니다": ["You don't have permission to do this", "您没有执行此操作的权限", "この操作をする権限がありません", "Bạn không có quyền làm việc này", "Anda tidak berhak melakukan ini"],
+    "지운 내용 살리기": ["Restore deleted content", "恢复已删除的内容", "消した内容を戻す", "Khôi phục nội dung đã xóa", "Pulihkan isi yang dihapus"],
+    "줄을 지우거나 파일을 지우기 전 내용을 30일 동안 보관합니다. 나만 볼 수 있습니다. 시각을 누르면 그때 내용이 보입니다.": ["Content from before you delete lines or files is kept for 30 days. Only you can see it. Tap a time to see the content from then.", "删除行或文件之前的内容会保留 30 天，只有您能看到。点时间即可查看当时的内容。", "行やファイルを消す前の内容を30日間保管します。自分だけが見られます。時刻を押すとその時の内容が見えます。", "Nội dung trước khi bạn xóa dòng hoặc tệp được giữ 30 ngày. Chỉ bạn xem được. Bấm vào thời điểm để xem nội dung lúc đó.", "Isi sebelum baris atau berkas dihapus disimpan 30 hari. Hanya Anda yang bisa melihatnya. Tekan waktunya untuk melihat isi saat itu."],
+    "파일 이름으로 찾기": ["Search by file name", "按文件名查找", "ファイル名で探す", "Tìm theo tên tệp", "Cari menurut nama berkas"],
+    "인터넷에 연결된 뒤 다시 열어 주세요.": ["Please open this again when you're online.", "请联网后再打开。", "インターネットに接続してからもう一度開いてください。", "Hãy mở lại khi có mạng.", "Buka lagi saat online."],
+    "Supabase에 4번 SQL을 먼저 실행해 주세요.": ["Please run SQL file 4 in Supabase first.", "请先在 Supabase 中运行第 4 个 SQL。", "先に Supabase で4番の SQL を実行してください。", "Hãy chạy tệp SQL số 4 trong Supabase trước.", "Jalankan dulu SQL nomor 4 di Supabase."],
+    "· 지금은 없는 파일": ["· file no longer exists", "· 现在已没有的文件", "· 今はないファイル", "· tệp hiện không còn", "· berkas sudah tidak ada"],
+    "지울 때": ["when deleted", "删除时", "削除時", "lúc xóa", "saat dihapus"],
+    "맞는 파일이 없습니다.": ["No matching files.", "没有符合的文件。", "該当するファイルはありません。", "Không có tệp phù hợp.", "Tidak ada berkas yang cocok."],
+    "아직 보관된 내용이 없습니다. 줄을 지우거나 파일을 지우면 여기에 30일 동안 남습니다.": ["Nothing kept yet. When you delete lines or files, they stay here for 30 days.", "还没有保留的内容。删除行或文件后，会在这里保留 30 天。", "まだ保管された内容はありません。行やファイルを消すと、ここに30日間残ります。", "Chưa có nội dung nào được giữ. Khi bạn xóa dòng hoặc tệp, chúng sẽ ở đây 30 ngày.", "Belum ada yang disimpan. Baris atau berkas yang dihapus akan tersimpan di sini selama 30 hari."],
+    "지금 파일과 다른 줄이 없습니다.": ["No lines differ from the current file.", "与当前文件没有不同的行。", "今のファイルと違う行はありません。", "Không có dòng nào khác với tệp hiện tại.", "Tidak ada baris yang berbeda dari berkas sekarang."],
+    "이 때 내용으로 되돌리기": ["Restore this version", "恢复为当时的内容", "この時の内容に戻す", "Khôi phục về bản này", "Pulihkan ke versi ini"],
+    "없는 줄만 복사": ["Copy missing lines only", "只复制缺少的行", "ない行だけコピー", "Chỉ sao chép các dòng bị thiếu", "Salin baris yang hilang saja"],
+    "복사했습니다. 원하는 곳에 붙여 넣어 주세요": ["Copied. Paste it wherever you want", "已复制。请粘贴到需要的地方", "コピーしました。好きな場所に貼り付けてください", "Đã sao chép. Hãy dán vào chỗ bạn muốn", "Disalin. Tempel di tempat yang Anda mau"],
+    "이 때 내용으로 되돌릴까요?\n지금 내용도 이 목록에 남아서 다시 되돌릴 수 있습니다.": ["Restore this version?\nThe current content is also kept in this list, so you can switch back.", "恢复为当时的内容？\n现在的内容也会保留在此列表中，可以再恢复回来。", "この時の内容に戻しますか？\n今の内容もこのリストに残るので、また戻せます。", "Khôi phục về bản này?\nNội dung hiện tại cũng được giữ trong danh sách này nên có thể quay lại.", "Pulihkan ke versi ini?\nIsi sekarang juga tetap tersimpan di daftar ini, jadi bisa dikembalikan lagi."],
+    "되돌렸습니다": ["Restored", "已恢复", "戻しました", "Đã khôi phục", "Dipulihkan"],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일
@@ -499,6 +548,10 @@
   /* ---------- 틀 (사용자 글이 들어가는 문구) ----------
      [정규식, [en, zh, ja, vi, id]] · $1… 은 잡은 부분 (사전에 있으면 그것도 번역) */
   const P = [
+    [/^지금 파일에 없는 줄 (\d+)개 \(초록색\)$/, ["$1 lines not in the current file (green)", "当前文件中没有的行 $1 行（绿色）", "今のファイルにない行 $1行（緑色）", "$1 dòng không có trong tệp hiện tại (màu xanh)", "$1 baris tidak ada di berkas sekarang (hijau)"]],
+    [/^「(.+)」에 팀원으로 들어오는 링크입니다\.$/s, ["A link to join \"$1\" as a member.", "这是以成员身份加入「$1」的链接。", "「$1」にメンバーとして入るリンクです。", "Liên kết để vào \"$1\" làm thành viên.", "Tautan untuk bergabung ke \"$1\" sebagai anggota."]],
+    [/^(.+) 아래로$/s, ["Under $1", "移到 $1 下面", "$1 の下へ", "Về dưới $1", "Ke bawah $1"]],
+    [/^(.+) \(승인 대기\)$/s, ["$1 (waiting for approval)", "$1（等待批准）", "$1（承認待ち）", "$1 (chờ duyệt)", "$1 (menunggu persetujuan)"]],
     // 숫자·날짜
     [/^(\d+)건 예정$/, ["$1 upcoming", "$1 条即将到来", "予定 $1件", "$1 sắp tới", "$1 mendatang"]],
     [/^(\d+)건$/, ["$1", "$1 条", "$1件", "$1", "$1"]],
@@ -716,7 +769,7 @@
   }
 
   /* ---------- 화면에 적용 ---------- */
-  const SKIP = ".body, textarea, [contenteditable], #pgBody .md, .tev, .memoitem, .dtext, pre.out, script, style";
+  const SKIP = ".body, .utext, textarea, [contenteditable], #pgBody .md, .tev, .memoitem, .dtext, pre.out, script, style";
   const KEEP = ".empty, .warnbox, .note, .acts, button, .addrow";
   const ATTRS = ["title", "placeholder", "aria-label"];
   const seen = new WeakMap(); // 노드 → {원문, 번역} (언어를 바꿀 때 원문에서 다시 번역)

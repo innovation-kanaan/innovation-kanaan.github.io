@@ -32,7 +32,7 @@ html,body{min-height:100vh;min-height:100dvh}
 h2{margin:0 0 6px;font-size:18px}h3{margin:16px 0 8px;font-size:15px}
 p.note,.muted{color:var(--mut);font-size:13px;margin:4px 0 12px}
 label.f{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
-input[type=text],input[type=password]{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#1f1e23;color:var(--fg);font-size:15px}
+input[type=text],input[type=password],input[type=search]{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#1f1e23;color:var(--fg);font-size:15px}
 button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2f2d36;color:var(--fg);padding:8px 14px;cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
@@ -81,6 +81,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
     <div id="mInfo" class="muted"></div>
     <button id="mSync" class="pri" type="button">지금 동기화</button>
     <button id="mTeam" type="button" hidden>팀 관리 (초대·승인)</button>
+    <button id="mHist" type="button">지운 내용 살리기</button>
     <button id="mImport" type="button">깃허브에서 복사해 오기</button>
     <button id="mVault" type="button" hidden>볼트로 백업 (이 맥의 옵시디언 볼트에 내려받기)</button>
     <button id="mUpload" type="button" hidden>볼트에서 복사해 오기</button>
@@ -95,11 +96,21 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 <div id="team" class="layer" hidden>
   <div class="card wide">
     <h2>팀 관리</h2>
-    <p class="note">내 아래 사람들만 보입니다. 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.</p>
+    <p class="note">내가 맡은 그룹과 그 아래 그룹만 보입니다. 한 사람이 여러 그룹에 들어갈 수 있습니다(겸직). 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.</p>
     <div class="btns" style="margin-top:0"><button class="pri" type="button" id="tInvite">초대 링크 만들기</button></div>
-    <div id="tLink" hidden style="margin-top:10px"><input type="text" id="tLinkUrl" readonly><div class="btns" style="margin-top:8px"><button type="button" id="tCopy">복사</button></div><p class="muted">14일 동안, 한 사람만 쓸 수 있습니다. 들어온 사람은 여기서 승인해 주세요.</p></div>
+    <div id="tLink" hidden style="margin-top:10px"><p class="muted" id="tLinkG" style="margin:0 0 6px"></p><input type="text" id="tLinkUrl" readonly><div class="btns" style="margin-top:8px"><button type="button" id="tCopy">복사</button></div><p class="muted">14일 동안, 한 사람만 쓸 수 있습니다. 들어온 사람은 여기서 승인해 주세요.</p></div>
     <div id="tList" style="margin-top:12px"></div>
     <div class="btns"><button type="button" id="tClose">닫기</button></div>
+  </div>
+</div>
+
+<div id="hist" class="layer" hidden>
+  <div class="card wide">
+    <h2>지운 내용 살리기</h2>
+    <p class="note">줄을 지우거나 파일을 지우기 전 내용을 30일 동안 보관합니다. 나만 볼 수 있습니다. 시각을 누르면 그때 내용이 보입니다.</p>
+    <input type="search" id="hQ" placeholder="파일 이름으로 찾기">
+    <div id="hList" style="margin-top:8px"></div>
+    <div class="btns"><button type="button" id="hClose">닫기</button></div>
   </div>
 </div>
 

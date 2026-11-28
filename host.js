@@ -555,7 +555,7 @@
   }
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
-  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set"]) $(id).hidden = true; }
+  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set", "#hist"]) $(id).hidden = true; }
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
@@ -618,74 +618,168 @@
     toast("저장했습니다");
   }
 
-  let teamRows = [];
-  /* 「옮기기」: 그 사람을 나 또는 내 아래 다른 사람 밑으로 (자기 아래 사람 밑으로는 못 감) */
-  function showMove(id) {
-    const box = document.querySelector(`#tList .mv[data-for="${id}"]`); if (!box) return;
-    if (box.innerHTML) { box.innerHTML = ""; return; }
-    const byId = new Map(teamRows.map(r => [r.id, r]));
-    const under = x => { let c = byId.get(x), n = 0; while (c && n++ < 60) { if (c.manager_id === id) return true; c = byId.get(c.manager_id); } return false; };
-    const cur = byId.get(id).manager_id;
-    const opts = [];
-    opts.push([sess.uid, `나 (${profile.name || profile.email || ""})`]);
-    for (const r of teamRows) if (r.id !== id && r.id !== cur && r.status === "active" && !under(r.id)) opts.push([r.id, r.name || r.id.slice(0, 8)]);
-    const list = opts.filter(o => o[0] !== cur);
-    box.innerHTML = list.length ? `<div style="margin-top:8px"><label class="muted">누구 아래로 옮길까요?</label><select style="width:100%;margin-top:4px">${list.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join("")}</select><div class="btns" style="margin-top:6px"><button class="pri" data-a="moveGo" data-id="${id}">여기로 옮기기</button><button data-a="moveNo" data-id="${id}">취소</button></div></div>`
-      : `<p class="muted">옮길 수 있는 곳이 없습니다.</p>`;
+  /* ---------------- 팀 관리: 소그룹 (한 사람이 여러 그룹을 맡을 수 있음 = 겸직) ---------------- */
+  let groups = [], people = [];
+  const gById = id => groups.find(g => g.id === id);
+  const gUnder = (x, top) => { let c = gById(x), n = 0; while (c && n++ < 60) { if (c.id === top) return true; c = gById(c.parent_id); } return false; };
+  function inline(key, html) {
+    const box = document.querySelector(`#tList .mv[data-for="${key}"]`); if (!box) return;
+    box.innerHTML = box.innerHTML ? "" : html;
   }
+  const pick = (label, opts, go, key, extra = "") => opts.length
+    ? `<div style="margin-top:8px"><label class="muted">${esc(label)}</label><select style="width:100%;margin-top:4px">${opts.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join("")}</select>${extra}<div class="btns" style="margin-top:6px"><button class="pri" data-a="${go}" data-k="${key}">확인</button><button data-a="close" data-k="${key}">취소</button></div></div>`
+    : `<p class="muted">고를 수 있는 곳이 없습니다.</p>`;
   async function openTeam() {
     hideLayers(); $("#team").hidden = false;
     $("#tInvite").hidden = !isManager(); $("#tLink").hidden = true;
     const box = $("#tList"); box.innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
-      let rows = await rpc("team_status");
-      const me = sess.uid;
-      const byId = new Map(rows.map(r => [r.id, r]));
+      const [gs, ts] = await Promise.all([rpc("my_groups"), rpc("team_status")]);
+      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled");
+      const me = sess.uid, root = !!profile.is_root;
       const st = { pending: "승인 대기", active: "사용 중", disabled: "중지됨" };
-      rows = rows.filter(r => r.manager_id); // 초대 링크 없이 로그인만 한 사람은 아무것도 못 하므로 목록에서 뺀다 (나중에 초대 링크로 들어오면 그 관리자 아래에 보임)
-      teamRows = rows;
-      // 조직도: 내 바로 아래부터 들여쓰기로 (윗사람이 목록에 없으면 맨 위)
+      const count = new Map(); for (const g of groups) for (const m of g.members) count.set(m.id, (count.get(m.id) || 0) + 1);
       const kids = new Map();
-      for (const r of rows) { const k = byId.has(r.manager_id) ? r.manager_id : "top"; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(r); }
-      for (const l of kids.values()) l.sort((x, y) => (x.name || "").localeCompare(y.name || ""));
+      for (const g of groups) { const k = gById(g.parent_id) ? g.parent_id : "top"; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(g); }
       const html = [];
-      const draw = (r, depth) => {
-        const last = r.last_saved ? new Date(r.last_saved).toLocaleString() : "기록 없음";
-        const n = (kids.get(r.id) || []).length;
-        const btn = [];
-        if (r.status === "pending" && r.manager_id === me) btn.push(`<button class="pri" data-a="approve" data-id="${r.id}">승인</button>`);
-        if (r.status === "active") btn.push(`<button data-a="move" data-id="${r.id}">옮기기</button>`, `<button data-a="invite" data-v="${!r.can_invite}" data-id="${r.id}">${r.can_invite ? "초대 권한 빼기" : "초대 권한 주기"}</button>`, `<button data-a="disable" data-id="${r.id}">중지</button>`);
-        if (r.status === "disabled") btn.push(`<button data-a="enable" data-id="${r.id}">다시 열기</button>`);
-        const tag = [st[r.status] || r.status];
-        if (r.can_invite) tag.push("초대 가능");
-        if (!r.manager_id) tag.push("초대 없이 가입");
-        html.push(`<div class="hunk" style="margin-left:${Math.min(depth, 6) * 18}px${depth ? ";border-left:3px solid #8b7cf6" : ""}"><div><b>${esc(r.name || "")}</b> <span class="muted">${tag.map(esc).join(" · ")}</span>${n ? ` <span class="muted">· ${n}명</span>` : ""}</div><div class="muted">마지막 저장 ${esc(last)}</div><div class="btns" style="margin-top:6px">${btn.join("")}</div><div class="mv" data-for="${r.id}"></div></div>`);
-        for (const c of kids.get(r.id) || []) draw(c, depth + 1);
+      const draw = (g, depth) => {
+        const sub = kids.get(g.id) || [];
+        const gb = [`<button data-a="ginv" data-g="${g.id}">초대 링크</button>`, `<button data-a="gadd" data-g="${g.id}">사람 넣기</button>`, `<button data-a="gsub" data-g="${g.id}">아래 그룹 만들기</button>`, `<button data-a="gren" data-g="${g.id}">이름 바꾸기</button>`];
+        if (g.can_admin) gb.push(`<button data-a="gmove" data-g="${g.id}">그룹 옮기기</button>`);
+        if (g.can_admin && !g.members.length && !sub.length) gb.push(`<button data-a="gdel" data-g="${g.id}">그룹 지우기</button>`);
+        const ms = g.members.map(m => {
+          const tag = [m.role === "manager" ? "관리자" : "팀원", st[m.status] || m.status];
+          if ((count.get(m.id) || 0) > 1) tag.push("겸직");
+          const last = m.last_saved ? new Date(m.last_saved).toLocaleString() : "기록 없음";
+          const b = [];
+          if (m.id !== me) {
+            if (m.status === "pending") b.push(`<button class="pri" data-a="approve" data-id="${m.id}">승인</button>`);
+            if (m.role === "member") b.push(`<button data-a="mmove" data-g="${g.id}" data-id="${m.id}">옮기기</button>`);
+            if (g.can_admin) b.push(m.role === "member" ? `<button data-a="role" data-v="manager" data-g="${g.id}" data-id="${m.id}">관리자로</button>` : `<button data-a="role" data-v="member" data-g="${g.id}" data-id="${m.id}">팀원으로</button>`);
+            if ((count.get(m.id) || 0) > 1 && (m.role === "member" || g.can_admin)) b.push(`<button data-a="role" data-v="" data-g="${g.id}" data-id="${m.id}">이 그룹에서 빼기</button>`);
+            if (m.status === "active") b.push(`<button data-a="disable" data-id="${m.id}">중지</button>`);
+            if (m.status === "disabled") b.push(`<button data-a="enable" data-id="${m.id}">다시 열기</button>`);
+          }
+          return `<div style="padding:6px 0;border-top:1px solid var(--line)"><div><b class="utext">${esc(m.name || "")}</b> <span class="muted">${tag.map(esc).join(" · ")}</span></div><div class="muted" style="margin:0">마지막 저장 ${esc(last)}</div>${b.length ? `<div class="btns" style="margin-top:4px">${b.join("")}</div>` : ""}<div class="mv" data-for="${g.id}:${m.id}"></div></div>`;
+        }).join("");
+        html.push(`<div class="hunk" style="margin-left:${Math.min(depth, 6) * 18}px${depth ? ";border-left:3px solid #8b7cf6" : ""}"><div>👥 <b class="utext">${esc(g.name)}</b> <span class="muted">· ${g.members.length}명</span></div><div class="btns" style="margin-top:6px">${gb.join("")}</div><div class="mv" data-for="${g.id}"></div>${ms || '<p class="muted">아직 아무도 없습니다.</p>'}</div>`);
+        for (const c of sub) draw(c, depth + 1);
       };
-      for (const r of kids.get("top") || []) draw(r, 0);
-      box.innerHTML = rows.length ? html.join("") : '<p class="muted">아직 팀원이 없습니다. 초대 링크를 만들어 보내 주세요.</p>';
-    } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+      for (const g of kids.get("top") || []) draw(g, 0);
+      if (root) html.push(`<div class="btns"><button data-a="gtop">맨 위 그룹 만들기</button></div>`);
+      box.innerHTML = groups.length ? html.join("") : `<p class="muted">아직 맡은 그룹이 없습니다.</p>${html.join("")}`;
+    } catch (e) { box.innerHTML = `<p class="err">${esc(/my_groups/.test(e.message) ? "Supabase에 4번 SQL(소그룹)을 먼저 실행해 주세요." : e.message)}</p>`; }
   }
   async function teamAction(ev) {
     const b = ev.target.closest("button[data-a]"); if (!b) return;
-    const id = b.dataset.id, a = b.dataset.a;
+    const a = b.dataset.a, id = b.dataset.id, g = b.dataset.g, k = b.dataset.k;
+    const sel = () => document.querySelector(`#tList .mv[data-for="${k}"] select`);
+    const name = p => (p.name || "").trim();
     try {
-      if (a === "move") return showMove(id);
-      if (a === "moveNo") { const m = document.querySelector(`#tList .mv[data-for="${id}"]`); if (m) m.innerHTML = ""; return; }
-      if (a === "moveGo") { const sel = document.querySelector(`#tList .mv[data-for="${id}"] select`); await rpc("move_member", { member: id, new_manager: sel.value }); toast("옮겼습니다"); }
+      if (a === "close") { const m = document.querySelector(`#tList .mv[data-for="${k}"]`); if (m) m.innerHTML = ""; return; }
+      if (a === "ginv") return makeInvite(g);
+      if (a === "gadd") {
+        const gr = gById(g), have = new Set(gr.members.map(m => m.id));
+        const opts = people.filter(p => !have.has(p.id)).map(p => [p.id, (p.name || p.id.slice(0, 8)) + (p.status === "pending" ? " (승인 대기)" : "")]).sort((x, y) => x[1].localeCompare(y[1]));
+        const role = `<select class="role" style="width:100%;margin-top:6px"><option value="member">팀원으로</option>${gr.can_admin ? '<option value="manager">관리자로 (겸직 가능)</option>' : ""}</select>`;
+        return inline(g, pick("누구를 넣을까요? (다른 그룹에 있어도 그대로 두고 여기에도 들어갑니다)", opts, "gaddGo", g, role));
+      }
+      if (a === "gaddGo") { const r = document.querySelector(`#tList .mv[data-for="${k}"] select.role`).value; await rpc("set_group_role", { g: k, member: sel().value, p_role: r }); toast("넣었습니다"); }
+      if (a === "mmove") {
+        const opts = groups.filter(x => x.id !== g && !x.members.some(m => m.id === id)).map(x => [x.id, x.name]);
+        return inline(g + ":" + id, pick("어느 그룹으로 옮길까요?", opts, "mmoveGo", g + ":" + id));
+      }
+      if (a === "mmoveGo") { const [from, mem] = k.split(":"); await rpc("move_member", { member: mem, from_group: from, to_group: sel().value }); toast("옮겼습니다"); }
+      if (a === "gmove") {
+        const cur = gById(g).parent_id;
+        const opts = groups.filter(x => x.id !== g && x.id !== cur && !gUnder(x.id, g)).map(x => [x.id, x.name + " 아래로"]);
+        if (profile.is_root && cur) opts.unshift(["", "맨 위로"]);
+        return inline(g, pick("이 그룹을 어디 아래로 옮길까요?", opts, "gmoveGo", g));
+      }
+      if (a === "gmoveGo") { await rpc("move_group", { g: k, new_parent: sel().value || null }); toast("옮겼습니다"); }
+      if (a === "gsub" || a === "gtop") {
+        const n = (prompt("새 그룹 이름 (예: 영업 1팀)") || "").trim(); if (!n) return;
+        await rpc("create_group", { p_name: n, p_parent: a === "gsub" ? g : null });
+        toast("그룹을 만들었습니다. 「사람 넣기」로 관리자를 정해 주세요", 5000);
+      }
+      if (a === "gren") { const n = (prompt("그룹 이름", gById(g).name) || "").trim(); if (!n) return; await rpc("rename_group", { g, p_name: n }); }
+      if (a === "gdel") { if (!confirm("빈 그룹을 지울까요?")) return; await rpc("delete_group", { g }); }
+      if (a === "role") {
+        const v = b.dataset.v || null;
+        if (!v && !confirm("이 그룹에서만 뺄까요? 다른 그룹에는 그대로 남습니다.")) return;
+        await rpc("set_group_role", { g, member: id, p_role: v });
+      }
       if (a === "approve") await rpc("approve_member", { member: id });
       if (a === "disable") { if (!confirm("이 사람의 사용을 중지할까요? 기록은 그대로 남습니다.")) return; await rpc("set_member_status", { member: id, new_status: "disabled" }); }
       if (a === "enable") await rpc("set_member_status", { member: id, new_status: "active" });
-      if (a === "invite") await rpc("set_can_invite", { member: id, allow: b.dataset.v === "true" });
       openTeam();
-    } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(e.message) ? "자기 아래 사람 밑으로는 옮길 수 없습니다" : /permission/.test(e.message) ? "이 사람을 옮길 권한이 없습니다" : e.message, 6000); }
+    } catch (e) {
+      const m = e.message || "";
+      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 그룹이 있으면 지울 수 없습니다" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
+    }
   }
-  async function makeInvite() {
+  async function makeInvite(g) {
     try {
-      const code = await rpc("create_invite");
+      const code = await rpc("create_invite", typeof g === "string" ? { p_group: g } : {});
       const url = location.origin + location.pathname + "?invite=" + code;
       $("#tLinkUrl").value = url; $("#tLink").hidden = false;
+      const gr = typeof g === "string" && groups.find(x => x.id === g);
+      $("#tLinkG").textContent = gr ? `「${gr.name}」에 팀원으로 들어오는 링크입니다.` : "";
+      $("#tLink").scrollIntoView({ block: "nearest" });
       try { await navigator.clipboard.writeText(url); toast("초대 링크를 복사했습니다 (14일 동안, 한 사람만)"); } catch { }
+    } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
+  }
+
+  /* ---------------- 지운 내용 살리기: 서버가 30일 동안 남겨 둔 예전 내용 (나만 봄) ---------------- */
+  let histRows = [];
+  async function openHist() {
+    hideLayers(); $("#hist").hidden = false; $("#hQ").value = "";
+    $("#hList").innerHTML = '<p class="muted">불러오는 중…</p>';
+    try {
+      histRows = await sb("GET", "/rest/v1/file_history?select=id,path,size,deleted,saved_at&order=saved_at.desc&limit=1000");
+      drawHist();
+    } catch (e) { $("#hList").innerHTML = `<p class="err">${esc(e.offline ? "인터넷에 연결된 뒤 다시 열어 주세요." : /file_history/.test(e.message) ? "Supabase에 4번 SQL을 먼저 실행해 주세요." : e.message)}</p>`; }
+  }
+  function drawHist() {
+    const q = $("#hQ").value.trim().toLowerCase();
+    const by = new Map();
+    for (const r of histRows) { if (q && !r.path.toLowerCase().includes(q)) continue; if (!by.has(r.path)) by.set(r.path, []); by.get(r.path).push(r); }
+    const kb = n => n < 1024 ? n + "B" : (n / 1024).toFixed(1) + "KB";
+    const html = [];
+    for (const [p, rs] of by) {
+      const cur = files.get(p), gone = !cur || cur.deleted;
+      const i = p.lastIndexOf("/");
+      html.push(`<div class="hunk"><div><b class="utext">${esc(p.slice(i + 1).replace(/\.md$/, ""))}</b> <span class="muted utext">${esc(p.slice(0, i))}</span>${gone ? ' <span class="err">· 지금은 없는 파일</span>' : ""}</div><div class="btns" style="margin-top:6px">${rs.slice(0, 30).map(r => `<button data-h="${r.id}">${esc(new Date(r.saved_at).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))} · ${kb(r.size)}${r.deleted ? " · 지울 때" : ""}</button>`).join("")}</div><div class="mv" data-for="${esc(p)}"></div></div>`);
+    }
+    $("#hList").innerHTML = html.length ? html.join("") : `<p class="muted">${q ? "맞는 파일이 없습니다." : "아직 보관된 내용이 없습니다. 줄을 지우거나 파일을 지우면 여기에 30일 동안 남습니다."}</p>`;
+  }
+  async function histClick(ev) {
+    const b = ev.target.closest("button"); if (!b) return;
+    const box = b.closest(".hunk").querySelector(".mv");
+    try {
+      if (b.dataset.h) {
+        const r = histRows.find(x => String(x.id) === b.dataset.h);
+        const [row] = await sb("GET", `/rest/v1/file_history?id=eq.${r.id}&select=content`);
+        const old = (row && row.content) || "";
+        const cur = files.get(r.path); let now = "";
+        try { if (cur && !cur.deleted) now = await vfs.readText(r.path); } catch { }
+        const have = new Set(now.split("\n"));
+        const lines = old.split("\n"), miss = lines.filter(l => l.trim() && !have.has(l));
+        box.dataset.id = r.id; box._miss = miss;
+        box.innerHTML = `<p class="muted" style="margin:8px 0 4px">${miss.length ? `지금 파일에 없는 줄 ${miss.length}개 (초록색)` : "지금 파일과 다른 줄이 없습니다."}</p>`
+          + `<pre class="out" style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#1f1e23;border-radius:6px;padding:8px;font-size:13px;margin:0">${lines.map(l => l.trim() && !have.has(l) ? `<span style="background:#1f4d2e">${esc(l)}</span>` : esc(l)).join("\n")}</pre>`
+          + `<div class="btns" style="margin-top:6px"><button class="pri" data-r="1">이 때 내용으로 되돌리기</button>${miss.length ? '<button data-c="1">없는 줄만 복사</button>' : ""}<button data-x="1">닫기</button></div>`;
+        return;
+      }
+      if (b.dataset.x) { box.innerHTML = ""; return; }
+      if (b.dataset.c) { await navigator.clipboard.writeText(box._miss.join("\n")); toast("복사했습니다. 원하는 곳에 붙여 넣어 주세요"); return; }
+      if (b.dataset.r) {
+        if (!confirm("이 때 내용으로 되돌릴까요?\n지금 내용도 이 목록에 남아서 다시 되돌릴 수 있습니다.")) return;
+        if (pending()) await sync();
+        await rpc("restore_file", { p_id: +box.dataset.id });
+        await sync(); refreshApp();
+        toast("되돌렸습니다"); openHist();
+      }
     } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
   }
 
@@ -732,10 +826,10 @@
       ["협업", "다른 사람에게 답해야 할 일을 사람별로 적어 두는 곳입니다. 「+ 사람 추가」로 이름을 넣고, 그 아래 「○○에게 추가」 칸에 적으세요. 다른 사람에게 보내지지는 않고, 누구에게 무엇을 답할지 기억하기 위한 칸입니다."],
       ["메모 탭", "「+ 새 메모」로 메모를 만듭니다. 위 검색 칸에 제목·내용·#태그를 넣어 찾을 수 있습니다. 자주 여는 메모는 꾹 누르거나(PC는 오른쪽 클릭) 「즐겨찾기」에 넣으면 맨 위에 보입니다."],
       ["자료 탭", "자주 쓰는 웹 주소와 내 컴퓨터 파일을 모아 두는 곳입니다. 「+ 자료」로 이름·위치·#태그를 등록해 검색합니다. PC 크롬에서 「📂 폴더 허락」으로 폴더를 한 번 허락하면 그 안의 파일 전체를 이름으로 찾을 수 있습니다. PDF·사진·동영상은 바로 미리 보고, 엑셀 같은 파일은 「경로 복사」 후 탐색기 주소창에 붙여 넣으면 열립니다."],
-      ["오른쪽 아래 메뉴", "오른쪽 아래 「동기화됨」 표시를 누르면 메뉴가 열립니다. 지금 동기화, 탭 고르기, 사용법 다시 보기, 로그아웃이 있습니다. 여러 사람이 쓰는 PC에서는 다 쓴 뒤 꼭 로그아웃하세요. 이 기기에 저장된 사본도 함께 지워집니다."],
+      ["오른쪽 아래 메뉴", "오른쪽 아래 「동기화됨」 표시를 누르면 메뉴가 열립니다. 지금 동기화, 지운 내용 살리기, 탭 고르기, 사용법 다시 보기, 로그아웃이 있습니다. 실수로 지운 줄이나 파일은 「지운 내용 살리기」에서 30일 안에 되살릴 수 있습니다. 여러 사람이 쓰는 PC에서는 다 쓴 뒤 꼭 로그아웃하세요. 이 기기에 저장된 사본도 함께 지워집니다."],
       ["인터넷이 없어도 괜찮습니다", "적은 내용은 먼저 이 기기에 저장됩니다. 오른쪽 아래에 「대기 n건」이 보이면 아직 올리지 못한 것이고, 인터넷이 연결되면 자동으로 올라갑니다."],
       ["휴대폰에서 쓰기", "휴대폰 브라우저로 같은 주소에 들어가 같은 구글 계정으로 로그인하세요. 아이폰은 공유 버튼 → 「홈 화면에 추가」, 안드로이드는 크롬 메뉴(⋮) → 「홈 화면에 추가」를 누르면 앱처럼 열립니다."],
-      ["팀 관리", "메뉴의 「팀 관리」에서 초대 링크를 만들어 보내고, 들어온 사람을 승인합니다. 「초대 권한 주기」를 받은 사람은 자기 아래 팀을 꾸릴 수 있고, 「옮기기」로 누구 아래에 둘지 바꿀 수 있습니다. 팀원의 업무일지 내용은 볼 수 없고 마지막 저장 시각만 보입니다.", "mgr"],
+      ["팀 관리", "메뉴의 「팀 관리」에는 내가 맡은 그룹과 그 아래 그룹이 보입니다. 그룹마다 「초대 링크」를 만들어 보내고 들어온 사람을 승인합니다. 「아래 그룹 만들기」로 작은 팀을 만들고 「사람 넣기」로 관리자를 정합니다. 한 사람이 여러 그룹을 맡을 수 있고(겸직), 「옮기기」·「그룹 옮기기」로 조직을 바꿀 수 있습니다. 팀원의 업무일지 내용은 볼 수 없고 마지막 저장 시각만 보입니다.", "mgr"],
       ["마지막으로 설정", "쓸 탭과 화면 배치를 고르면 시작입니다. 나중에도 오른쪽 아래 표시를 눌러 언제든 바꿀 수 있습니다."]],
       setTitle: "설정", setNote: "보일 탭을 고르세요. 업무일지 탭은 늘 보입니다.", tabs: { memo: "메모", pdf: "자료 (자주 쓰는 파일·링크 모음)", meal: "식수인원관리" }, layout: "화면 배치 바꾸기", start: "시작하기" },
     en: { next: "Next", prev: "Back", skip: "Skip", go: "To settings", steps: [
@@ -745,10 +839,10 @@
       ["Collaboration", "A place to note what you owe other people, person by person. Add a name with \"+ Add person\", then write under it in \"Add for …\". Nothing is sent to anyone — it just helps you remember who to reply to and about what."],
       ["Memo tab", "Create memos with \"+ New memo\". Find them by typing a title, text or #tag in the search box. Long-press a memo (right-click on a PC) and choose \"Add to favorites\" to keep it at the top."],
       ["Files tab", "Keep the web links and computer files you use often in one place. Register a name, location and #tags with \"+ File\" and search them. In Chrome on a PC, \"📂 Allow folder\" lets you allow a folder once and then find every file in it by name. PDFs, photos and videos open as a preview; for files like Excel, press \"Copy path\" and paste it into the File Explorer address bar to open them."],
-      ["Menu at the bottom right", "Tap the \"Synced\" button at the bottom right to open the menu: Sync now, Choose tabs, Show tutorial again and Sign out. On a shared PC, always sign out when you're done — it also deletes the copy saved on that device."],
+      ["Menu at the bottom right", "Tap the \"Synced\" badge at the bottom right to open the menu: Sync now, Restore deleted content, Tabs, Tutorial and Sign out. Lines or files you deleted by mistake can be brought back within 30 days in \"Restore deleted content\". On a shared PC, always sign out when you're done — the copy saved on this device is deleted too."],
       ["No internet? No problem", "Everything is saved on this device first. If you see \"n waiting\" at the bottom right, it hasn't been uploaded yet; it uploads by itself when you're back online."],
       ["Using it on your phone", "Open the same address in your phone's browser and sign in with the same Google account. On iPhone tap Share → \"Add to Home Screen\"; on Android tap Chrome's menu (⋮) → \"Add to Home screen\". It then opens like an app."],
-      ["Team", "In the menu, \"Team\" lets you create an invite link to send and approve people who join. Someone given \"Allow inviting\" can build their own team under them, and \"Move\" changes who a person is under. You can't see team members' journals — only when they last saved.", "mgr"],
+      ["Team", "\"Team\" in the menu shows the groups you manage and the groups under them. Create an \"Invite link\" for each group and approve people who join. Use \"Create subgroup\" for smaller teams and \"Add person\" to choose their manager. One person can manage several groups, and \"Move\" and \"Move group\" change the structure. You can't see team members' journals — only when they last saved.", "mgr"],
       ["Last step: settings", "Choose your tabs and layout and you're ready. You can change them any time from the button at the bottom right."]],
       setTitle: "Settings", setNote: "Choose which tabs to show. The journal tab is always shown.", tabs: { memo: "Memo", pdf: "Files (links and files you use often)", meal: "Meal count" }, layout: "Change layout", start: "Start" },
     vi: { next: "Tiếp", prev: "Quay lại", skip: "Bỏ qua", go: "Đến cài đặt", steps: [
@@ -758,10 +852,10 @@
       ["Phối hợp", "Nơi ghi những việc cần trả lời người khác, theo từng người. Thêm tên bằng \"+ Thêm người\", rồi ghi vào ô \"Thêm cho …\" bên dưới. Không gửi cho ai cả, chỉ giúp bạn nhớ cần trả lời ai và về việc gì."],
       ["Tab Ghi chú", "Tạo ghi chú bằng \"+ Ghi chú mới\". Tìm bằng cách gõ tiêu đề, nội dung hoặc #thẻ vào ô tìm kiếm. Nhấn giữ ghi chú (máy tính thì bấm chuột phải) và chọn \"Thêm vào yêu thích\" để luôn hiện ở trên cùng."],
       ["Tab Tài liệu", "Nơi gom các địa chỉ web và tệp trên máy tính hay dùng. Đăng ký tên, vị trí và #thẻ bằng \"+ Tài liệu\" rồi tìm kiếm. Trên Chrome máy tính, \"📂 Cho phép thư mục\" cho phép một thư mục một lần, sau đó tìm được mọi tệp trong đó theo tên. PDF, ảnh, video mở xem trước ngay; tệp như Excel thì bấm \"Sao chép đường dẫn\" rồi dán vào thanh địa chỉ của File Explorer để mở."],
-      ["Menu ở góc dưới bên phải", "Bấm nút \"Đã đồng bộ\" ở góc dưới bên phải để mở menu: Đồng bộ ngay, Chọn tab, Xem lại hướng dẫn và Đăng xuất. Trên máy tính dùng chung, luôn đăng xuất khi dùng xong; bản sao lưu trên thiết bị đó cũng bị xóa."],
+      ["Menu ở góc dưới bên phải", "Bấm nhãn \"Đã đồng bộ\" ở góc dưới bên phải để mở menu: Đồng bộ ngay, Khôi phục nội dung đã xóa, Chọn tab, Xem lại hướng dẫn và Đăng xuất. Dòng hoặc tệp lỡ xóa có thể lấy lại trong 30 ngày ở \"Khôi phục nội dung đã xóa\". Trên máy tính dùng chung, hãy luôn đăng xuất khi dùng xong — bản sao lưu trên thiết bị này cũng bị xóa."],
       ["Không có mạng cũng được", "Mọi thứ được lưu trên thiết bị trước. Nếu góc dưới bên phải hiện \"n mục chờ\" là chưa tải lên; khi có mạng sẽ tự tải lên."],
       ["Dùng trên điện thoại", "Mở cùng địa chỉ bằng trình duyệt điện thoại và đăng nhập cùng tài khoản Google. iPhone: bấm Chia sẻ → \"Thêm vào MH chính\"; Android: menu Chrome (⋮) → \"Thêm vào màn hình chính\". Khi đó sẽ mở như một ứng dụng."],
-      ["Quản lý nhóm", "Trong menu, \"Quản lý nhóm\" giúp bạn tạo liên kết mời để gửi và duyệt người tham gia. Người được \"Cho quyền mời\" có thể lập nhóm riêng dưới mình, và \"Chuyển\" để đổi người đó thuộc ai. Bạn không xem được nhật ký của thành viên, chỉ thấy lần lưu cuối.", "mgr"],
+      ["Quản lý nhóm", "\"Quản lý nhóm\" trong menu hiện các nhóm bạn phụ trách và các nhóm bên dưới. Tạo \"Liên kết mời\" cho từng nhóm và duyệt người tham gia. Dùng \"Tạo nhóm con\" để lập nhóm nhỏ và \"Thêm người\" để chọn người quản lý. Một người có thể quản lý nhiều nhóm (kiêm nhiệm), và \"Chuyển\" hay \"Chuyển nhóm\" để đổi cơ cấu. Bạn không xem được nhật ký của thành viên, chỉ thấy lần lưu cuối.", "mgr"],
       ["Bước cuối: cài đặt", "Chọn các tab và bố cục là bắt đầu được. Có thể đổi bất cứ lúc nào bằng nút ở góc dưới bên phải."]],
       setTitle: "Cài đặt", setNote: "Chọn tab muốn hiện. Tab nhật ký luôn hiện.", tabs: { memo: "Ghi chú", pdf: "Tài liệu (tệp, liên kết hay dùng)", meal: "Suất ăn" }, layout: "Đổi bố cục", start: "Bắt đầu" },
     id: { next: "Lanjut", prev: "Kembali", skip: "Lewati", go: "Ke pengaturan", steps: [
@@ -771,10 +865,10 @@
       ["Kolaborasi", "Tempat mencatat hal yang perlu Anda balas ke orang lain, per orang. Tambahkan nama dengan \"+ Tambah orang\", lalu tulis di kolom \"Tambah untuk …\" di bawahnya. Tidak dikirim ke siapa pun, hanya membantu Anda ingat harus membalas siapa dan soal apa."],
       ["Tab Memo", "Buat memo dengan \"+ Memo baru\". Cari dengan mengetik judul, isi, atau #tag di kolom pencarian. Tekan lama memo (klik kanan di PC) lalu pilih \"Tambah ke favorit\" agar selalu di atas."],
       ["Tab Berkas", "Tempat menyimpan tautan web dan berkas komputer yang sering dipakai. Daftarkan nama, lokasi, dan #tag dengan \"+ Berkas\" lalu cari. Di Chrome PC, \"📂 Izinkan folder\" mengizinkan satu folder sekali, lalu semua berkas di dalamnya bisa dicari menurut nama. PDF, foto, dan video langsung tampil pratinjau; untuk berkas seperti Excel, tekan \"Salin jalur\" lalu tempel di bilah alamat File Explorer untuk membukanya."],
-      ["Menu di kanan bawah", "Ketuk tombol \"Tersinkron\" di kanan bawah untuk membuka menu: Sinkron sekarang, Pilih tab, Lihat tutorial lagi, dan Keluar. Di PC bersama, selalu keluar setelah selesai; salinan yang tersimpan di perangkat itu juga dihapus."],
+      ["Menu di kanan bawah", "Tekan tanda \"Tersinkron\" di kanan bawah untuk membuka menu: Sinkronkan sekarang, Pulihkan isi yang dihapus, Pilih tab, Lihat panduan lagi, dan Keluar. Baris atau berkas yang terhapus tidak sengaja bisa dikembalikan dalam 30 hari lewat \"Pulihkan isi yang dihapus\". Di PC yang dipakai bersama, selalu keluar setelah selesai — salinan di perangkat ini juga ikut dihapus."],
       ["Tanpa internet pun bisa", "Semua disimpan di perangkat ini dulu. Jika di kanan bawah ada \"n menunggu\", artinya belum terunggah; akan terunggah sendiri saat online."],
       ["Memakai di HP", "Buka alamat yang sama di browser HP dan masuk dengan akun Google yang sama. Di iPhone ketuk Bagikan → \"Tambah ke Layar Utama\"; di Android ketuk menu Chrome (⋮) → \"Tambahkan ke layar utama\". Setelah itu terbuka seperti aplikasi."],
-      ["Kelola tim", "Di menu, \"Kelola tim\" dipakai untuk membuat tautan undangan dan menyetujui orang yang bergabung. Orang yang diberi \"Beri hak mengundang\" bisa membentuk tim sendiri di bawahnya, dan \"Pindahkan\" mengubah atasan seseorang. Anda tidak bisa melihat jurnal anggota tim, hanya waktu terakhir disimpan.", "mgr"],
+      ["Kelola tim", "\"Kelola tim\" di menu menampilkan grup yang Anda kelola dan grup di bawahnya. Buat \"Tautan undangan\" untuk tiap grup dan setujui orang yang bergabung. Pakai \"Buat subgrup\" untuk tim kecil dan \"Tambah orang\" untuk menentukan manajernya. Satu orang bisa mengelola beberapa grup (rangkap jabatan), dan \"Pindahkan\" serta \"Pindahkan grup\" mengubah strukturnya. Anda tidak bisa melihat jurnal anggota tim, hanya waktu terakhir disimpan.", "mgr"],
       ["Terakhir: pengaturan", "Pilih tab dan tata letak, lalu mulai. Bisa diubah kapan saja lewat tombol di kanan bawah."]],
       setTitle: "Pengaturan", setNote: "Pilih tab yang ditampilkan. Tab jurnal selalu tampil.", tabs: { memo: "Memo", pdf: "Berkas (file dan tautan yang sering dipakai)", meal: "Jumlah makan" }, layout: "Ubah tata letak", start: "Mulai" },
     zh: { next: "下一步", prev: "上一步", skip: "跳过", go: "去设置", steps: [
@@ -784,10 +878,10 @@
       ["协作", "按人记下需要回复别人的事情。用「+ 添加人员」加上名字，再在下面的「为 … 添加」栏里写。不会发送给任何人，只是帮您记住要回复谁、回复什么。"],
       ["备忘标签页", "用「+ 新备忘」创建备忘。在搜索栏输入标题、内容或 #标签即可查找。长按备忘（电脑上右键）选择「添加收藏」，它就会一直显示在最上面。"],
       ["资料标签页", "把常用的网址和电脑里的文件集中放在这里。用「+ 资料」登记名称、位置和 #标签后即可搜索。在电脑的 Chrome 中，用「📂 允许文件夹」允许一次文件夹后，就能按名称找到其中的所有文件。PDF、照片、视频可直接预览；Excel 等文件请点「复制路径」，粘贴到文件资源管理器的地址栏即可打开。"],
-      ["右下角菜单", "点右下角的「已同步」按钮打开菜单：立即同步、选择标签页、再次查看使用方法、退出登录。在多人共用的电脑上，用完后请务必退出登录，该设备上保存的副本也会一起删除。"],
+      ["右下角菜单", "点右下角的「已同步」标记即可打开菜单：立即同步、恢复已删除的内容、选择标签、重新查看使用说明、退出登录。误删的行或文件可在 30 天内通过「恢复已删除的内容」找回。在多人共用的电脑上，用完后请务必退出登录，本设备上保存的副本也会一起删除。"],
       ["没有网络也没关系", "内容会先保存在本设备上。右下角显示「等待 n 条」表示还未上传，联网后会自动上传。"],
       ["在手机上使用", "用手机浏览器打开同一地址，并用同一个 Google 账号登录。iPhone 点分享 →「添加到主屏幕」；安卓点 Chrome 菜单（⋮）→「添加到主屏幕」。之后就能像应用一样打开。"],
-      ["团队管理", "在菜单的「团队管理」中创建邀请链接发给对方，并批准加入的人。获得「授予邀请权限」的人可以在自己下面组建团队，用「移动」可以更改此人的上级。您看不到团队成员的工作日志内容，只能看到最后保存时间。", "mgr"],
+      ["团队管理", "菜单中的「团队管理」显示您负责的小组及其下级小组。为每个小组创建「邀请链接」发出去，并批准加入的人。用「新建下级小组」组建小团队，用「加入人员」指定负责人。一个人可以同时负责多个小组（兼职），用「移动」「移动小组」可以调整组织。您看不到团队成员的工作日志内容，只能看到最后保存时间。", "mgr"],
       ["最后：设置", "选择要显示的标签页和布局就可以开始了。之后随时可以点右下角的按钮修改。"]],
       setTitle: "设置", setNote: "选择要显示的标签页。工作日志标签页始终显示。", tabs: { memo: "备忘", pdf: "资料（常用文件和链接）", meal: "用餐人数" }, layout: "更改布局", start: "开始" },
     ja: { next: "次へ", prev: "戻る", skip: "スキップ", go: "設定へ", steps: [
@@ -797,10 +891,10 @@
       ["協業", "他の人に返事すべきことを人ごとに書いておく場所です。「+ 人を追加」で名前を入れ、その下の「… に追加」欄に書きます。誰にも送られません。誰に何を返すかを覚えておくための欄です。"],
       ["メモタブ", "「+ 新しいメモ」でメモを作ります。上の検索欄にタイトル・内容・#タグを入れると探せます。よく開くメモは長押し（PCは右クリック）して「お気に入りに追加」すると、いちばん上に表示されます。"],
       ["資料タブ", "よく使うWebアドレスやパソコンのファイルをまとめておく場所です。「+ 資料」で名前・場所・#タグを登録して検索します。PCの Chrome で「📂 フォルダを許可」からフォルダを一度許可すると、その中のファイルをすべて名前で探せます。PDF・写真・動画はすぐにプレビューでき、Excel などのファイルは「パスをコピー」してエクスプローラーのアドレスバーに貼り付けると開きます。"],
-      ["右下のメニュー", "右下の「同期済み」ボタンを押すとメニューが開きます。今すぐ同期、タブを選ぶ、使い方をもう一度見る、ログアウトがあります。共用のPCでは使い終わったら必ずログアウトしてください。この端末に保存されたコピーも一緒に削除されます。"],
+      ["右下のメニュー", "右下の「同期済み」表示を押すとメニューが開きます。今すぐ同期、消した内容を戻す、タブを選ぶ、使い方をもう一度見る、ログアウトがあります。うっかり消した行やファイルは「消した内容を戻す」で30日以内なら戻せます。複数の人が使うPCでは、使い終わったら必ずログアウトしてください。この端末に保存されたコピーも一緒に削除されます。"],
       ["ネットがなくても大丈夫", "書いた内容はまずこの端末に保存されます。右下に「n件待ち」と出ていればまだ送信前で、つながると自動で送られます。"],
       ["スマホで使う", "スマホのブラウザで同じアドレスを開き、同じ Google アカウントでログインします。iPhone は共有ボタン →「ホーム画面に追加」、Android は Chrome のメニュー（⋮）→「ホーム画面に追加」を押すと、アプリのように開けます。"],
-      ["チーム管理", "メニューの「チーム管理」で招待リンクを作って送り、入ってきた人を承認します。「招待権限を与える」を受けた人は自分の下にチームを作れ、「移動」で誰の下に置くかを変えられます。メンバーの業務日誌の内容は見えず、最後に保存した時刻だけが見えます。", "mgr"],
+      ["チーム管理", "メニューの「チーム管理」には自分が担当するグループとその下のグループが表示されます。グループごとに「招待リンク」を作って送り、入ってきた人を承認します。「下のグループを作る」で小さなチームを作り、「人を入れる」で管理者を決めます。一人が複数のグループを担当でき（兼務）、「移動」「グループを移動」で組織を変えられます。メンバーの業務日誌の内容は見えず、最後に保存した時刻だけが見えます。", "mgr"],
       ["最後に設定", "表示するタブと画面配置を選べば始められます。あとから右下のボタンを押していつでも変えられます。"]],
       setTitle: "設定", setNote: "表示するタブを選んでください。業務日誌タブは常に表示されます。", tabs: { memo: "メモ", pdf: "資料（よく使うファイル・リンク）", meal: "食数管理" }, layout: "画面配置を変える", start: "始める" },
   };
@@ -906,6 +1000,10 @@
     $("#mSettings").onclick = () => { $("#menu").hidden = true; editSettings(); };
     $("#mLogout").onclick = logout;
     $("#mTeam").onclick = openTeam;
+    $("#mHist").onclick = openHist;
+    $("#hQ").addEventListener("input", drawHist);
+    $("#hList").addEventListener("click", histClick);
+    $("#hClose").onclick = () => $("#hist").hidden = true;
     $("#mImport").onclick = () => { hideLayers(); $("#impMsg").textContent = ""; $("#imp").hidden = false; };
     $("#mVault").onclick = () => { $("#menu").hidden = true; vaultBackup().catch(e => toast("백업 실패: " + e.message, 6000)); };
     $("#mUpload").onclick = () => { $("#menu").hidden = true; vaultUpload().catch(e => toast("복사 실패: " + e.message, 8000)); };
@@ -917,7 +1015,7 @@
     $("#setLayout").onclick = () => { saveTabs(); $("#set").hidden = true; setTimeout(() => { try { $("#app").contentDocument.getElementById("btnLayout").click(); } catch { } }, 900); };
     $("#mTut").onclick = openTutorial;
     $("#mSet").onclick = openSettings;
-    $("#tInvite").onclick = makeInvite;
+    $("#tInvite").onclick = () => makeInvite();
     $("#tList").addEventListener("click", teamAction);
     $("#tClose").onclick = () => $("#team").hidden = true;
     $("#tCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#tLinkUrl").value); toast("복사했습니다"); } catch { $("#tLinkUrl").select(); } };

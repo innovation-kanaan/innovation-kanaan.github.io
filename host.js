@@ -638,10 +638,11 @@
     $("#tInvite").hidden = !isManager(); $("#tLink").hidden = true;
     const box = $("#tList"); box.innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
-      const rows = await rpc("team_status");
+      let rows = await rpc("team_status");
       const me = sess.uid;
       const byId = new Map(rows.map(r => [r.id, r]));
       const st = { pending: "승인 대기", active: "사용 중", disabled: "중지됨" };
+      rows = rows.filter(r => r.manager_id); // 초대 링크 없이 로그인만 한 사람은 아무것도 못 하므로 목록에서 뺀다 (나중에 초대 링크로 들어오면 그 관리자 아래에 보임)
       teamRows = rows;
       // 조직도: 내 바로 아래부터 들여쓰기로 (윗사람이 목록에 없으면 맨 위)
       const kids = new Map();

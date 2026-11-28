@@ -489,6 +489,8 @@
     "옮길 수 있는 곳이 없습니다.": ["There's nowhere to move this person.", "没有可以移动到的地方。", "移せる先がありません。", "Không có chỗ nào để chuyển.", "Tidak ada tujuan untuk dipindahkan."],
     "자기 아래 사람 밑으로는 옮길 수 없습니다": ["You can't move someone under a person below them", "不能移到自己下属的下面", "自分の下の人の下には移せません", "Không thể chuyển về dưới người cấp dưới của chính họ", "Tidak bisa dipindahkan ke bawah orang di bawahnya sendiri"],
     "이 사람을 옮길 권한이 없습니다": ["You don't have permission to move this person", "您没有移动此人的权限", "この人を移す権限がありません", "Bạn không có quyền chuyển người này", "Anda tidak berhak memindahkan orang ini"],
+    "이 파일은 PC에만 있어서 휴대폰에서는 열 수 없습니다. PC의 크롬에서 열어 주세요.": ["This file is only on a PC and can't be opened on a phone. Please open it in Chrome on your PC.", "此文件只在电脑上，无法在手机上打开。请在电脑的 Chrome 中打开。", "このファイルはPCにしかないため、スマホでは開けません。PCの Chrome で開いてください。", "Tệp này chỉ có trên máy tính nên không mở được trên điện thoại. Hãy mở bằng Chrome trên máy tính.", "Berkas ini hanya ada di PC dan tidak bisa dibuka di HP. Silakan buka di Chrome pada PC Anda."],
+    "이 파일은 PC에서만 열 수 있습니다. PC에서 「경로 복사」를 누른 뒤 탐색기 주소창에 붙여 넣어 열어 주세요.": ["This file can only be opened on a PC. On your PC, press \"Copy path\" and paste it into the File Explorer address bar to open it.", "此文件只能在电脑上打开。请在电脑上点「复制路径」，粘贴到文件资源管理器的地址栏打开。", "このファイルはPCでしか開けません。PCで「パスをコピー」を押し、エクスプローラーのアドレスバーに貼り付けて開いてください。", "Tệp này chỉ mở được trên máy tính. Trên máy tính, bấm \"Sao chép đường dẫn\" rồi dán vào thanh địa chỉ File Explorer để mở.", "Berkas ini hanya bisa dibuka di PC. Di PC, tekan \"Salin jalur\" lalu tempel di bilah alamat File Explorer untuk membukanya."],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일

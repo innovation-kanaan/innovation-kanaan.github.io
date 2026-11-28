@@ -9,6 +9,11 @@ ICONS = pathlib.Path("/mnt/project-files/업무일지앱/웹앱 아이콘")
 DIST = ROOT / "dist"
 
 PATCHES = [
+    # 폰·태블릿: PC에만 있는 자료는 PC에서 열라고 안내
+    ('"이 파일은 PC에만 있어서 이 기기에서는 열 수 없습니다. 경로만 보여 드립니다."',
+     '"이 파일은 PC에만 있어서 휴대폰에서는 열 수 없습니다. PC의 크롬에서 열어 주세요."'),
+    ('if (!D_OPENABLE.test(it.loc)) return dPathBox(it, "앱에서 열 수 없는 형식이라 경로만 보여 드립니다. 복사해서 Finder(⇧⌘G)나 탐색기에 붙여 넣으세요.");',
+     'if (!D_OPENABLE.test(it.loc)) return dPathBox(it, window.showDirectoryPicker ? "앱에서 열 수 없는 형식이라 경로만 보여 드립니다. 복사해서 Finder(⇧⌘G)나 탐색기에 붙여 넣으세요." : "이 파일은 PC에서만 열 수 있습니다. PC에서 「경로 복사」를 누른 뒤 탐색기 주소창에 붙여 넣어 열어 주세요.");'),
     # 협업: 앱에서 사람(## 이름) 추가
     ('let h = `<div class="ph"><h2>${esc(titleOf("collab"))}</h2></div>`;',
      'let h = `<div class="ph"><h2>${esc(titleOf("collab"))}</h2><div class="spacer"></div>${btn("+ 사람 추가", addCollabPerson)}</div>`;'),

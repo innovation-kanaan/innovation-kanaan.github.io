@@ -68,6 +68,12 @@ class MockSB {
       case "approve_member": { const t = this.users.get(a.member); if (!this.active(uid) || !t || t.status !== "pending" || t.manager_id !== uid) return err("not your pending member"); t.status = "active"; return j(200, null); }
       case "set_member_status": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); const t = this.users.get(a.member); if (t.status !== "pending") t.status = a.new_status; return j(200, null); }
       case "set_can_invite": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); this.users.get(a.member).can_invite = a.allow; return j(200, null); }
+      case "move_member": {
+        if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission");
+        if (!(a.new_manager === uid || this.isUnder(a.new_manager, uid))) return err("no permission");
+        if (a.new_manager === a.member || this.isUnder(a.new_manager, a.member)) return err("loop");
+        this.users.get(a.member).manager_id = a.new_manager; return j(200, null);
+      }
       case "team_status": {
         if (!this.active(uid)) return j(200, []);
         const rows = [...this.users.values()].filter(t => this.isUnder(t.id, uid) || (me.is_root && t.id !== uid)).map(t => {

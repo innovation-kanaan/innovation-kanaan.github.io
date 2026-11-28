@@ -147,8 +147,8 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });
   check(/Welcome/.test(await S.textContent("#tutBody")), "튜토리얼이 고른 언어(영어)로 시작");
   await S.screenshot({ path: OUT + "/sb-05-tut.png" });
-  for (let i = 0; i < 5; i++) await S.click("#tutNext");
-  check(/Last step/.test(await S.textContent("#tutBody")), "튜토리얼 6단계");
+  for (let i = 0; i < 9; i++) await S.click("#tutNext");
+  check(/Last step/.test(await S.textContent("#tutBody")), "튜토리얼 10단계 (팀원은 팀 관리 장 없음)");
   await S.click("#tutNext");
   await S.waitForSelector("#set:not([hidden])");
   const opts = await S.$$eval("#setTabs input", a => a.map(i => i.dataset.tab + ":" + i.checked));

@@ -465,6 +465,30 @@
     "메일 주소가 아니라 깃허브 아이디(github.com/ 뒤의 이름)를 넣어 주세요.": ["Enter the GitHub username (the name after github.com/), not an email.", "请输入 GitHub 用户名（github.com/ 后面的名字），不是邮箱。", "メールアドレスではなく GitHub のユーザー名（github.com/ の後ろの名前）を入れてください。", "Hãy nhập tên người dùng GitHub (tên sau github.com/), không phải email.", "Masukkan nama pengguna GitHub (nama setelah github.com/), bukan email."],
     "깃허브의 글 파일을 Supabase로 복사합니다. 같은 이름의 파일은 깃허브 내용으로 바뀝니다. 깃허브 쪽은 아무것도 바뀌지 않습니다.\n\n계속할까요?": ["Copies text files from GitHub to Supabase. Files with the same name are replaced by the GitHub version. Nothing changes on GitHub.\n\nContinue?", "将 GitHub 的文本文件复制到 Supabase。同名文件会被替换为 GitHub 的内容。GitHub 那边不会有任何改变。\n\n继续吗？", "GitHub のテキストファイルを Supabase にコピーします。同じ名前のファイルは GitHub の内容に置き換わります。GitHub 側は何も変わりません。\n\n続けますか？", "Sao chép tệp văn bản từ GitHub sang Supabase. Tệp cùng tên sẽ được thay bằng nội dung GitHub. Phía GitHub không thay đổi gì.\n\nTiếp tục?", "Menyalin berkas teks dari GitHub ke Supabase. Berkas dengan nama sama diganti versi GitHub. Di GitHub tidak ada yang berubah.\n\nLanjutkan?"],
     "인터넷 연결을 확인해 주세요.": ["Please check your internet connection.", "请检查网络连接。", "インターネット接続を確認してください。", "Hãy kiểm tra kết nối internet.", "Periksa koneksi internet Anda."],
+    "+ 사람 추가": ["+ Add person", "+ 添加人员", "+ 人を追加", "+ Thêm người", "+ Tambah orang"],
+    "누구에게 답할 일인가요? 이름을 넣어 주세요": ["Who do you need to reply to? Enter a name", "需要回复谁？请输入名字", "誰に返事することですか？名前を入れてください", "Bạn cần trả lời ai? Hãy nhập tên", "Siapa yang perlu Anda balas? Masukkan nama"],
+    "이름에 # [ ] 는 쓸 수 없습니다": ["A name can't contain # [ ]", "名字中不能使用 # [ ]", "名前に # [ ] は使えません", "Tên không được có # [ ]", "Nama tidak boleh berisi # [ ]"],
+    "협업 항목이 없습니다. 「+ 사람 추가」로 이름을 넣으면 그 사람에게 답할 일을 적을 수 있습니다.": ["No collaboration items yet. Add a name with \"+ Add person\" and you can note what to reply to them.", "还没有协作条目。用「+ 添加人员」加上名字，就可以记下要回复此人的事情。", "協業の項目はありません。「+ 人を追加」で名前を入れると、その人に返事することを書けます。", "Chưa có mục phối hợp. Thêm tên bằng \"+ Thêm người\" để ghi việc cần trả lời người đó.", "Belum ada item kolaborasi. Tambahkan nama dengan \"+ Tambah orang\" untuk mencatat hal yang perlu dibalas ke orang itu."],
+    "📂 폴더 허락": ["📂 Allow folder", "📂 允许文件夹", "📂 フォルダを許可", "📂 Cho phép thư mục", "📂 Izinkan folder"],
+    "내 컴퓨터 폴더를 한 번 허락하면 그 안의 파일 전체를 이름으로 검색합니다 (이 컴퓨터의 크롬에서만)": ["Allow a folder on this computer once to search all files in it by name (Chrome on this computer only)", "允许一次电脑上的文件夹后，可按名称搜索其中的所有文件（仅限这台电脑的 Chrome）", "パソコンのフォルダを一度許可すると、その中のファイルをすべて名前で検索します（このパソコンの Chrome のみ）", "Cho phép một thư mục trên máy tính một lần để tìm mọi tệp trong đó theo tên (chỉ Chrome trên máy này)", "Izinkan folder di komputer ini sekali untuk mencari semua berkas di dalamnya menurut nama (hanya Chrome di komputer ini)"],
+    "📂 허락한 폴더에서 찾음": ["📂 Found in allowed folders", "📂 在已允许的文件夹中找到", "📂 許可したフォルダで見つかったもの", "📂 Tìm thấy trong thư mục đã cho phép", "📂 Ditemukan di folder yang diizinkan"],
+    "폴더를 읽는 중…": ["Reading folders…", "正在读取文件夹…", "フォルダを読み込み中…", "Đang đọc thư mục…", "Membaca folder…"],
+    "허락한 폴더에 맞는 파일이 없습니다.": ["No matching files in the allowed folders.", "已允许的文件夹中没有符合的文件。", "許可したフォルダに該当するファイルはありません。", "Không có tệp phù hợp trong thư mục đã cho phép.", "Tidak ada berkas yang cocok di folder yang diizinkan."],
+    "폴더를 다시 허락해야 검색할 수 있습니다. 「📂 폴더 허락」을 눌러 주세요.": ["The folder needs to be allowed again before searching. Press \"📂 Allow folder\".", "需要重新允许文件夹才能搜索。请点「📂 允许文件夹」。", "検索するにはフォルダをもう一度許可する必要があります。「📂 フォルダを許可」を押してください。", "Cần cho phép lại thư mục mới tìm được. Hãy bấm \"📂 Cho phép thư mục\".", "Folder perlu diizinkan lagi sebelum mencari. Tekan \"📂 Izinkan folder\"."],
+    "자료에 등록": ["Add to Files", "登记到资料", "資料に登録", "Thêm vào Tài liệu", "Tambah ke Berkas"],
+    "자료에 등록했습니다": ["Added to Files", "已登记到资料", "資料に登録しました", "Đã thêm vào Tài liệu", "Ditambahkan ke Berkas"],
+    "폴더 경로 넣기": ["Enter folder path", "输入文件夹路径", "フォルダのパスを入れる", "Nhập đường dẫn thư mục", "Masukkan jalur folder"],
+    "앱에서 미리 볼 수 없는 형식입니다. 「경로 복사」를 누른 뒤 탐색기 주소창(또는 Win+R)에 붙여 넣고 Enter를 누르면 바로 열립니다.": ["This format can't be previewed in the app. Press \"Copy path\", paste it into the File Explorer address bar (or Win+R) and press Enter to open it.", "此格式无法在应用中预览。点「复制路径」后粘贴到文件资源管理器的地址栏（或 Win+R）并按 Enter 即可打开。", "アプリでプレビューできない形式です。「パスをコピー」を押してエクスプローラーのアドレスバー（または Win+R）に貼り付け、Enter を押すとすぐ開きます。", "Định dạng này không xem trước được trong ứng dụng. Bấm \"Sao chép đường dẫn\", dán vào thanh địa chỉ File Explorer (hoặc Win+R) rồi nhấn Enter để mở.", "Format ini tidak bisa dipratinjau di aplikasi. Tekan \"Salin jalur\", tempel di bilah alamat File Explorer (atau Win+R) lalu tekan Enter untuk membukanya."],
+    "C:\\… 나 /Users/… 처럼 전체 경로를 넣어 주세요": ["Enter a full path like C:\\… or /Users/…", "请输入 C:\\… 或 /Users/… 这样的完整路径", "C:\\… や /Users/… のようなフルパスを入れてください", "Hãy nhập đường dẫn đầy đủ như C:\\… hoặc /Users/…", "Masukkan jalur lengkap seperti C:\\… atau /Users/…"],
+    "폴더를 목록에서 뺐습니다": ["Folder removed from the list", "已从列表中移除文件夹", "フォルダをリストから外しました", "Đã bỏ thư mục khỏi danh sách", "Folder dihapus dari daftar"],
+    "초대 가능": ["Can invite", "可邀请", "招待可", "Có quyền mời", "Bisa mengundang"],
+    "옮기기": ["Move", "移动", "移動", "Chuyển", "Pindahkan"],
+    "누구 아래로 옮길까요?": ["Move under whom?", "移到谁的下面？", "誰の下に移しますか？", "Chuyển về dưới ai?", "Pindahkan ke bawah siapa?"],
+    "여기로 옮기기": ["Move here", "移到这里", "ここに移動", "Chuyển tới đây", "Pindahkan ke sini"],
+    "옮겼습니다": ["Moved", "已移动", "移動しました", "Đã chuyển", "Dipindahkan"],
+    "옮길 수 있는 곳이 없습니다.": ["There's nowhere to move this person.", "没有可以移动到的地方。", "移せる先がありません。", "Không có chỗ nào để chuyển.", "Tidak ada tujuan untuk dipindahkan."],
+    "자기 아래 사람 밑으로는 옮길 수 없습니다": ["You can't move someone under a person below them", "不能移到自己下属的下面", "自分の下の人の下には移せません", "Không thể chuyển về dưới người cấp dưới của chính họ", "Tidak bisa dipindahkan ke bawah orang di bawahnya sendiri"],
+    "이 사람을 옮길 권한이 없습니다": ["You don't have permission to move this person", "您没有移动此人的权限", "この人を移す権限がありません", "Bạn không có quyền chuyển người này", "Anda tidak berhak memindahkan orang ini"],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일
@@ -573,6 +597,17 @@
     [/^처음 설정하는 관리자라면, 안내받은 SQL을 실행한 뒤 「다시 확인」을 누르세요\.$/, ["If you are the admin setting this up, run the SQL you were given, then press \"Check again\".", "如果您是首次设置的管理员，请运行收到的 SQL 后点「再次确认」。", "初めて設定する管理者なら、案内された SQL を実行してから「もう一度確認」を押してください。", "Nếu bạn là quản trị viên đang cài đặt lần đầu, hãy chạy SQL được hướng dẫn rồi bấm \"Kiểm tra lại\".", "Jika Anda admin yang menyiapkan pertama kali, jalankan SQL yang diberikan lalu tekan \"Cek lagi\"."]],
     [/^아직 올리지 못한 변경이 (\d+)건 있습니다\. 로그아웃하면 이 기기에서 사라집니다\.\n\n이 기기에서 로그아웃하고 저장된 사본을 지울까요\?$/, ["$1 changes haven't been uploaded yet. Signing out removes them from this device.\n\nSign out on this device and delete the saved copy?", "还有 $1 条更改未上传。退出登录后会从本设备上消失。\n\n在本设备上退出登录并删除已保存的副本？", "まだアップロードしていない変更が $1件あります。ログアウトするとこの端末から消えます。\n\nこの端末からログアウトし、保存されたコピーを削除しますか？", "Còn $1 thay đổi chưa tải lên. Đăng xuất sẽ làm mất chúng trên thiết bị này.\n\nĐăng xuất trên thiết bị này và xóa bản sao đã lưu?", "Ada $1 perubahan yang belum diunggah. Keluar akan menghapusnya dari perangkat ini.\n\nKeluar di perangkat ini dan hapus salinan tersimpan?"], true],
     [/^(.+) · 대기 (\d+)건$/, ["$1 · $2 waiting", "$1 · 等待 $2 条", "$1 · $2件待ち", "$1 · $2 mục chờ", "$1 · $2 menunggu"]],
+    [/^나 \((.*)\)$/, ["Me ($1)", "我 ($1)", "自分 ($1)", "Tôi ($1)", "Saya ($1)"]],
+    [/^· (\d+)명$/, ["· $1 people", "· $1 人", "· $1人", "· $1 người", "· $1 orang"]],
+    [/^「(.+)」 폴더를 허락했습니다\. 검색 칸에 파일 이름을 넣어 보세요$/, ["Allowed the folder \"$1\". Try typing a file name in the search box", "已允许文件夹「$1」。请在搜索栏输入文件名试试", "フォルダ「$1」を許可しました。検索欄にファイル名を入れてみてください", "Đã cho phép thư mục \"$1\". Hãy thử gõ tên tệp vào ô tìm kiếm", "Folder \"$1\" diizinkan. Coba ketik nama berkas di kolom pencarian"]],
+    [/^「(.+)」 폴더의 전체 경로를 붙여 넣어 주세요\.\n윈도우: 탐색기에서 그 폴더를 열고 주소창을 눌러 복사 \(예: (.*)\)\n맥: Finder에서 폴더를 고르고 ⌥⌘C$/, (m, L) => ({
+      en: `Paste the full path of the folder "${m[1]}".\nWindows: open the folder in File Explorer, click the address bar and copy (e.g. C:\\Users\\name\\Documents\\${m[1]})\nMac: select the folder in Finder and press ⌥⌘C`,
+      zh: `请粘贴文件夹「${m[1]}」的完整路径。\nWindows：在文件资源管理器中打开该文件夹，点地址栏复制（例：C:\\Users\\用户名\\Documents\\${m[1]}）\nMac：在访达中选中文件夹并按 ⌥⌘C`,
+      ja: `フォルダ「${m[1]}」のフルパスを貼り付けてください。\nWindows：エクスプローラーでそのフォルダを開き、アドレスバーを押してコピー（例：C:\\Users\\名前\\Documents\\${m[1]}）\nMac：Finder でフォルダを選んで ⌥⌘C`,
+      vi: `Hãy dán đường dẫn đầy đủ của thư mục "${m[1]}".\nWindows: mở thư mục trong File Explorer, bấm vào thanh địa chỉ rồi sao chép (vd: C:\\Users\\tên\\Documents\\${m[1]})\nMac: chọn thư mục trong Finder và nhấn ⌥⌘C`,
+      id: `Tempel jalur lengkap folder "${m[1]}".\nWindows: buka folder di File Explorer, klik bilah alamat lalu salin (mis. C:\\Users\\nama\\Documents\\${m[1]})\nMac: pilih folder di Finder lalu tekan ⌥⌘C`,
+    })[L], true],
+    [/^허락한 폴더:\n([\s\S]*)\n\n새 폴더를 더하려면 비워 두고 확인, 빼려면 번호를 넣어 주세요\.$/, ["Allowed folders:\n$1\n\nLeave empty and press OK to add a folder, or enter a number to remove one.", "已允许的文件夹：\n$1\n\n要添加新文件夹请留空并点确定，要移除请输入编号。", "許可したフォルダ：\n$1\n\n新しいフォルダを追加するには空欄のまま OK、外すには番号を入れてください。", "Thư mục đã cho phép:\n$1\n\nĐể trống và bấm OK để thêm thư mục, hoặc nhập số để bỏ.", "Folder yang diizinkan:\n$1\n\nKosongkan lalu tekan OK untuk menambah folder, atau masukkan nomor untuk menghapus."], true],
     [/^(.+?) · (승인 대기|사용 중|중지됨)( · 초대 가능)?$/, (m, L) => (tr(m[1]) ?? m[1]) + " · " + tr(m[2]) + (m[3] ? " · " + ({ en: "can invite", zh: "可邀请", ja: "招待可", vi: "có quyền mời", id: "bisa mengundang" })[L] : "")],
     [/^(.+) \(볼트 맨 위\)$/, ["$1 (top folder)", "$1（最上层）", "$1（いちばん上）", "$1 (thư mục gốc)", "$1 (folder teratas)"]],
     [/^(.+) 팀$/, ["$1's team", "$1 的团队", "$1 のチーム", "Nhóm của $1", "Tim $1"]],
@@ -671,6 +706,10 @@
       if (g !== t) r = HANGUL.test(g) ? (trCore(g) ?? g) : g;
     }
     if (r == null) r = trPath(t, IX);
+    if (r == null && t.includes(" · ")) { // 「사용 중 · 초대 가능」처럼 사전 문구를 · 로 이은 것
+      const parts = t.split(" · ").map(x => HANGUL.test(x) ? trCore(x) : x);
+      if (parts.every(x => x != null)) r = parts.join(" · ");
+    }
     return r == null ? null : lead + r + trail;
   }
 

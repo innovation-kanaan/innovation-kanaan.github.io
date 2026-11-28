@@ -33,7 +33,7 @@ const grab = () => {
   if (H.test(document.title)) out.push("<title> " + document.title);
   return out;
 };
-const USER = /보고서 쓰기|김 과장님께 확인|본사 회의/g; // 시험에서 사용자가 쓴 글
+const USER = /보고서 쓰기|김 과장님께 확인|본사 회의|이 과장|주간 보고|보고/g; // 시험에서 사용자가 쓴 글
 const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": ") + 2).replace(NAMES, "").replace(USER, "")));
 
 (async () => {
@@ -43,6 +43,8 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
     const lead = sb.addUser("lead@x.com", { status: "active" });
     const id = sb.addUser("s-" + L + "@x.com", { status: "pending", manager_id: lead, can_invite: true });
     sb.addUser("m-" + L + "@x.com", { status: "pending", manager_id: id }); // 이 직원 아래 한 명 → 팀 관리 보임
+    sb.addUser("a-" + L + "@x.com", { status: "active", manager_id: id });
+    sb.addUser("b-" + L + "@x.com", { status: "active", manager_id: id });
     const left = new Set(), dlg = [];
     for (const vp of [{ width: 1400, height: 900 }, { width: 390, height: 844 }]) {
       const ctx = await b.newContext({ serviceWorkers: "block", viewport: vp, locale: L === "zh" ? "zh-CN" : L });
@@ -60,8 +62,10 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await p.waitForSelector("#onb:not([hidden])"); await host();
         await p.click(`#onbLangs button[data-lang="${L}"]`);
         await p.waitForSelector("#tut:not([hidden])");
-        for (let i = 0; i < 6; i++) { await host(); if (i < 5) await p.click("#tutNext"); }
-        await p.click("#tutNext"); await p.waitForSelector("#set:not([hidden])"); await host();
+        let n = 0;
+        while (n++ < 20) { await host(); if (!(await p.isHidden("#set"))) break; await p.click("#tutNext"); await sleep(100); }
+        check(n === 12, `${L}: 튜토리얼 11장 (관리자)`);
+        await p.waitForSelector("#set:not([hidden])"); await host();
         await p.click("#setStart");
       }
       await p.waitForSelector("#app:not([hidden])"); await sleep(2500);
@@ -91,10 +95,33 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("memo"); const b = document.getElementById("memoDirBtn"); if (b) b.click(); }); await sleep(800); await app("메모 폴더 창");
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("pdf"); const b = document.getElementById("dAddBtn"); if (b) b.click(); }); await sleep(800); await app("자료 추가 창");
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("journal"); const c = document.querySelector(".item .acts button.danger"); if (c) c.click(); }); await sleep(500);
+        // 협업 「+ 사람 추가」 (확인 창에 이름 넣기)
+        p.removeAllListeners("dialog"); p.once("dialog", d => { dlg.push(d.message()); d.accept("이 과장"); });
+        await f.evaluate(() => { const b = document.querySelector("#p-collab .ph button"); b.click(); }); await sleep(1500);
+        p.on("dialog", d => { dlg.push(d.message()); d.dismiss().catch(() => { }); });
+        check(/이 과장/.test(await f.evaluate(() => document.getElementById("p-collab").innerText)), `${L}: 협업에 사람 추가됨`);
+        await app("협업 사람 추가 뒤");
+        // 자료: 허락한 폴더 검색 (가짜 폴더)
+        await f.evaluate(() => {
+          const file = (n, t) => ({ kind: "file", name: n, getFile: async () => new File([t], n) });
+          const sub = { kind: "directory", name: "보고", entries: async function* () { yield ["주간 보고.xlsx", file("주간 보고.xlsx", "x")]; yield ["주간 보고.pdf", file("주간 보고.pdf", "%PDF")]; }, getFileHandle: async n => file(n, "x") };
+          const root = { kind: "directory", name: "Docs", queryPermission: async () => "granted", requestPermission: async () => "granted", entries: async function* () { yield ["보고", sub]; }, getDirectoryHandle: async () => sub };
+          window.pcGrants = async () => [{ name: "Docs", h: root, base: "C:\\Users\\kim\\Docs" }];
+          showTab("pdf"); const s = document.getElementById("pdfSearch"); s.value = "주간"; s.dispatchEvent(new Event("input"));
+        }); await sleep(1200);
+        await f.evaluate(() => { const s = document.getElementById("pdfSearch"); s.dispatchEvent(new Event("input")); }); await sleep(800);
+        const fs = await f.evaluate(() => document.querySelectorAll("#dList [data-dfs]").length);
+        check(fs === 2, `${L}: 허락한 폴더에서 파일 2개 찾음 (${fs})`);
+        await f.evaluate(() => [...document.querySelectorAll("#dList [data-dfs]")].find(b => /xlsx/.test(b.textContent)).click()); await sleep(600);
+        const code = await f.evaluate(() => (document.querySelector("#pdfFrameWrap code") || {}).textContent || "");
+        check(code === "C:\\Users\\kim\\Docs\\보고\\주간 보고.xlsx", `${L}: 엑셀은 윈도우 전체 경로 표시 (${code})`);
+        await app("자료 폴더 검색");
+        await f.evaluate(() => { const s = document.getElementById("pdfSearch"); s.value = ""; s.dispatchEvent(new Event("input")); showTab("journal"); });
         // 바깥 메뉴 · 팀 관리 · 기기 이름 · 로그아웃 확인
         await p.click("#pill"); await sleep(300); await host();
         check(!(await p.isHidden("#mTeam")), `${L}: 초대 권한이 있으면 팀 관리 보임`);
         await p.click("#mTeam"); await p.waitForSelector("#team:not([hidden])"); await sleep(1200); await host();
+        await p.evaluate(() => { const b = document.querySelector('#tList button[data-a="move"]'); if (b) b.click(); }); await sleep(300); await host();
         await p.click("#tClose"); await p.click("#pill"); await p.click("#mSettings"); await sleep(300); await host();
         await p.evaluate(() => document.querySelectorAll(".layer").forEach(l => { if (l.id !== "app") l.hidden = true; }));
         await p.click("#pill"); await p.click("#mLogout"); await sleep(500);

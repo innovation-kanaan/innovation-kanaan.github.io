@@ -618,6 +618,21 @@
     toast("저장했습니다");
   }
 
+  let teamRows = [];
+  /* 「옮기기」: 그 사람을 나 또는 내 아래 다른 사람 밑으로 (자기 아래 사람 밑으로는 못 감) */
+  function showMove(id) {
+    const box = document.querySelector(`#tList .mv[data-for="${id}"]`); if (!box) return;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    const byId = new Map(teamRows.map(r => [r.id, r]));
+    const under = x => { let c = byId.get(x), n = 0; while (c && n++ < 60) { if (c.manager_id === id) return true; c = byId.get(c.manager_id); } return false; };
+    const cur = byId.get(id).manager_id;
+    const opts = [];
+    opts.push([sess.uid, `나 (${profile.name || profile.email || ""})`]);
+    for (const r of teamRows) if (r.id !== id && r.id !== cur && r.status === "active" && !under(r.id)) opts.push([r.id, r.name || r.id.slice(0, 8)]);
+    const list = opts.filter(o => o[0] !== cur);
+    box.innerHTML = list.length ? `<div style="margin-top:8px"><label class="muted">누구 아래로 옮길까요?</label><select style="width:100%;margin-top:4px">${list.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join("")}</select><div class="btns" style="margin-top:6px"><button class="pri" data-a="moveGo" data-id="${id}">여기로 옮기기</button><button data-a="moveNo" data-id="${id}">취소</button></div></div>`
+      : `<p class="muted">옮길 수 있는 곳이 없습니다.</p>`;
+  }
   async function openTeam() {
     hideLayers(); $("#team").hidden = false;
     $("#tInvite").hidden = !isManager(); $("#tLink").hidden = true;
@@ -627,27 +642,42 @@
       const me = sess.uid;
       const byId = new Map(rows.map(r => [r.id, r]));
       const st = { pending: "승인 대기", active: "사용 중", disabled: "중지됨" };
-      box.innerHTML = rows.length ? rows.map(r => {
-        const mgr = r.manager_id === me ? "내 팀원" : byId.get(r.manager_id) ? `${esc(byId.get(r.manager_id).name || "")} 팀` : r.manager_id ? "" : "초대 없이 가입";
+      teamRows = rows;
+      // 조직도: 내 바로 아래부터 들여쓰기로 (윗사람이 목록에 없으면 맨 위)
+      const kids = new Map();
+      for (const r of rows) { const k = byId.has(r.manager_id) ? r.manager_id : "top"; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(r); }
+      for (const l of kids.values()) l.sort((x, y) => (x.name || "").localeCompare(y.name || ""));
+      const html = [];
+      const draw = (r, depth) => {
         const last = r.last_saved ? new Date(r.last_saved).toLocaleString() : "기록 없음";
+        const n = (kids.get(r.id) || []).length;
         const btn = [];
         if (r.status === "pending" && r.manager_id === me) btn.push(`<button class="pri" data-a="approve" data-id="${r.id}">승인</button>`);
-        if (r.status === "active") btn.push(`<button data-a="disable" data-id="${r.id}">중지</button>`, `<button data-a="invite" data-v="${!r.can_invite}" data-id="${r.id}">${r.can_invite ? "초대 권한 빼기" : "초대 권한 주기"}</button>`);
+        if (r.status === "active") btn.push(`<button data-a="move" data-id="${r.id}">옮기기</button>`, `<button data-a="invite" data-v="${!r.can_invite}" data-id="${r.id}">${r.can_invite ? "초대 권한 빼기" : "초대 권한 주기"}</button>`, `<button data-a="disable" data-id="${r.id}">중지</button>`);
         if (r.status === "disabled") btn.push(`<button data-a="enable" data-id="${r.id}">다시 열기</button>`);
-        return `<div class="hunk"><div><b>${esc(r.name || "")}</b> <span class="muted">${esc(mgr)} · ${st[r.status] || r.status}${r.can_invite ? " · 초대 가능" : ""}</span></div><div class="muted">마지막 저장 ${esc(last)}</div><div class="btns" style="margin-top:6px">${btn.join("")}</div></div>`;
-      }).join("") : '<p class="muted">아직 팀원이 없습니다. 초대 링크를 만들어 보내 주세요.</p>';
+        const tag = [st[r.status] || r.status];
+        if (r.can_invite) tag.push("초대 가능");
+        if (!r.manager_id) tag.push("초대 없이 가입");
+        html.push(`<div class="hunk" style="margin-left:${Math.min(depth, 6) * 18}px${depth ? ";border-left:3px solid #8b7cf6" : ""}"><div><b>${esc(r.name || "")}</b> <span class="muted">${tag.map(esc).join(" · ")}</span>${n ? ` <span class="muted">· ${n}명</span>` : ""}</div><div class="muted">마지막 저장 ${esc(last)}</div><div class="btns" style="margin-top:6px">${btn.join("")}</div><div class="mv" data-for="${r.id}"></div></div>`);
+        for (const c of kids.get(r.id) || []) draw(c, depth + 1);
+      };
+      for (const r of kids.get("top") || []) draw(r, 0);
+      box.innerHTML = rows.length ? html.join("") : '<p class="muted">아직 팀원이 없습니다. 초대 링크를 만들어 보내 주세요.</p>';
     } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   }
   async function teamAction(ev) {
     const b = ev.target.closest("button[data-a]"); if (!b) return;
     const id = b.dataset.id, a = b.dataset.a;
     try {
+      if (a === "move") return showMove(id);
+      if (a === "moveNo") { const m = document.querySelector(`#tList .mv[data-for="${id}"]`); if (m) m.innerHTML = ""; return; }
+      if (a === "moveGo") { const sel = document.querySelector(`#tList .mv[data-for="${id}"] select`); await rpc("move_member", { member: id, new_manager: sel.value }); toast("옮겼습니다"); }
       if (a === "approve") await rpc("approve_member", { member: id });
       if (a === "disable") { if (!confirm("이 사람의 사용을 중지할까요? 기록은 그대로 남습니다.")) return; await rpc("set_member_status", { member: id, new_status: "disabled" }); }
       if (a === "enable") await rpc("set_member_status", { member: id, new_status: "active" });
       if (a === "invite") await rpc("set_can_invite", { member: id, allow: b.dataset.v === "true" });
       openTeam();
-    } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
+    } catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(e.message) ? "자기 아래 사람 밑으로는 옮길 수 없습니다" : /permission/.test(e.message) ? "이 사람을 옮길 권한이 없습니다" : e.message, 6000); }
   }
   async function makeInvite() {
     try {
@@ -698,57 +728,87 @@
       ["업무일지에 오신 것을 환영합니다", "매일 할 일·일정·한 일을 적는 나만의 업무일지입니다. 적은 내용은 나만 볼 수 있고, 관리자도 볼 수 없습니다. 휴대폰과 PC 어디서 열어도 같은 내용이 보입니다."],
       ["할 일 (To-Do)", "해야 할 일을 적어 두세요. 다 한 일은 체크하면 오늘 날짜로 「완료 목록」에 옮겨집니다. 들여쓰기한 줄은 메모로 함께 따라갑니다."],
       ["일정", "「+ 추가」로 날짜가 있는 일정을 넣으세요. 달력에 점으로 표시되고, 다가오는 일정이 맨 위에 보입니다. 매주·매월·매년 반복도 됩니다."],
-      ["협업", "다른 사람에게 답해야 할 일을 사람 이름별로 적어 두는 곳입니다. 다른 사람에게 보내지지는 않고, 누구에게 무엇을 답할지 기억하기 위한 칸입니다."],
+      ["협업", "다른 사람에게 답해야 할 일을 사람별로 적어 두는 곳입니다. 「+ 사람 추가」로 이름을 넣고, 그 아래 「○○에게 추가」 칸에 적으세요. 다른 사람에게 보내지지는 않고, 누구에게 무엇을 답할지 기억하기 위한 칸입니다."],
+      ["메모 탭", "「+ 새 메모」로 메모를 만듭니다. 위 검색 칸에 제목·내용·#태그를 넣어 찾을 수 있습니다. 자주 여는 메모는 꾹 누르거나(PC는 오른쪽 클릭) 「즐겨찾기」에 넣으면 맨 위에 보입니다."],
+      ["자료 탭", "자주 쓰는 웹 주소와 내 컴퓨터 파일을 모아 두는 곳입니다. 「+ 자료」로 이름·위치·#태그를 등록해 검색합니다. PC 크롬에서 「📂 폴더 허락」으로 폴더를 한 번 허락하면 그 안의 파일 전체를 이름으로 찾을 수 있습니다. PDF·사진·동영상은 바로 미리 보고, 엑셀 같은 파일은 「경로 복사」 후 탐색기 주소창에 붙여 넣으면 열립니다."],
+      ["오른쪽 아래 메뉴", "오른쪽 아래 「동기화됨」 표시를 누르면 메뉴가 열립니다. 지금 동기화, 탭 고르기, 사용법 다시 보기, 로그아웃이 있습니다. 여러 사람이 쓰는 PC에서는 다 쓴 뒤 꼭 로그아웃하세요. 이 기기에 저장된 사본도 함께 지워집니다."],
       ["인터넷이 없어도 괜찮습니다", "적은 내용은 먼저 이 기기에 저장됩니다. 오른쪽 아래에 「대기 n건」이 보이면 아직 올리지 못한 것이고, 인터넷이 연결되면 자동으로 올라갑니다."],
+      ["휴대폰에서 쓰기", "휴대폰 브라우저로 같은 주소에 들어가 같은 구글 계정으로 로그인하세요. 아이폰은 공유 버튼 → 「홈 화면에 추가」, 안드로이드는 크롬 메뉴(⋮) → 「홈 화면에 추가」를 누르면 앱처럼 열립니다."],
+      ["팀 관리", "메뉴의 「팀 관리」에서 초대 링크를 만들어 보내고, 들어온 사람을 승인합니다. 「초대 권한 주기」를 받은 사람은 자기 아래 팀을 꾸릴 수 있고, 「옮기기」로 누구 아래에 둘지 바꿀 수 있습니다. 팀원의 업무일지 내용은 볼 수 없고 마지막 저장 시각만 보입니다.", "mgr"],
       ["마지막으로 설정", "쓸 탭과 화면 배치를 고르면 시작입니다. 나중에도 오른쪽 아래 표시를 눌러 언제든 바꿀 수 있습니다."]],
       setTitle: "설정", setNote: "보일 탭을 고르세요. 업무일지 탭은 늘 보입니다.", tabs: { memo: "메모", pdf: "자료 (자주 쓰는 파일·링크 모음)", meal: "식수인원관리" }, layout: "화면 배치 바꾸기", start: "시작하기" },
     en: { next: "Next", prev: "Back", skip: "Skip", go: "To settings", steps: [
       ["Welcome to your work journal", "Write your daily tasks, schedule and finished work here. Only you can read it — not even managers. You see the same journal on your phone and computer."],
       ["To-Do", "Write down what you need to do. Tick an item when it's done and it moves to \"Done\" with today's date. Indented lines go with it as notes."],
       ["Schedule", "Use \"+ Add\" to enter dated events. They show as dots on the calendar, and upcoming ones appear at the top. Weekly, monthly and yearly repeats work too."],
-      ["Collaboration", "A place to note what you owe other people, grouped by name. Nothing is sent to anyone — it just helps you remember who to reply to."],
+      ["Collaboration", "A place to note what you owe other people, person by person. Add a name with \"+ Add person\", then write under it in \"Add for …\". Nothing is sent to anyone — it just helps you remember who to reply to and about what."],
+      ["Memo tab", "Create memos with \"+ New memo\". Find them by typing a title, text or #tag in the search box. Long-press a memo (right-click on a PC) and choose \"Add to favorites\" to keep it at the top."],
+      ["Files tab", "Keep the web links and computer files you use often in one place. Register a name, location and #tags with \"+ File\" and search them. In Chrome on a PC, \"📂 Allow folder\" lets you allow a folder once and then find every file in it by name. PDFs, photos and videos open as a preview; for files like Excel, press \"Copy path\" and paste it into the File Explorer address bar to open them."],
+      ["Menu at the bottom right", "Tap the \"Synced\" button at the bottom right to open the menu: Sync now, Choose tabs, Show tutorial again and Sign out. On a shared PC, always sign out when you're done — it also deletes the copy saved on that device."],
       ["No internet? No problem", "Everything is saved on this device first. If you see \"n waiting\" at the bottom right, it hasn't been uploaded yet; it uploads by itself when you're back online."],
-      ["Last step: settings", "Choose your tabs and layout and you're ready. You can change them any time from the status button at the bottom right."]],
+      ["Using it on your phone", "Open the same address in your phone's browser and sign in with the same Google account. On iPhone tap Share → \"Add to Home Screen\"; on Android tap Chrome's menu (⋮) → \"Add to Home screen\". It then opens like an app."],
+      ["Team", "In the menu, \"Team\" lets you create an invite link to send and approve people who join. Someone given \"Allow inviting\" can build their own team under them, and \"Move\" changes who a person is under. You can't see team members' journals — only when they last saved.", "mgr"],
+      ["Last step: settings", "Choose your tabs and layout and you're ready. You can change them any time from the button at the bottom right."]],
       setTitle: "Settings", setNote: "Choose which tabs to show. The journal tab is always shown.", tabs: { memo: "Memo", pdf: "Files (links and files you use often)", meal: "Meal count" }, layout: "Change layout", start: "Start" },
     vi: { next: "Tiếp", prev: "Quay lại", skip: "Bỏ qua", go: "Đến cài đặt", steps: [
       ["Chào mừng đến với nhật ký công việc", "Ghi việc cần làm, lịch và việc đã xong mỗi ngày. Chỉ bạn đọc được, kể cả quản lý cũng không xem được. Điện thoại và máy tính đều hiện cùng nội dung."],
       ["Việc cần làm (To-Do)", "Ghi những việc cần làm. Đánh dấu khi xong, mục đó sẽ chuyển sang \"Đã xong\" với ngày hôm nay. Dòng thụt vào sẽ đi kèm như ghi chú."],
       ["Lịch", "Bấm \"+ Thêm\" để nhập lịch có ngày. Lịch hiện thành chấm trên lịch tháng, việc sắp tới hiện ở trên cùng. Có thể lặp hằng tuần, tháng, năm."],
-      ["Phối hợp", "Nơi ghi những việc cần trả lời người khác, theo tên từng người. Không gửi cho ai cả, chỉ giúp bạn nhớ cần trả lời ai."],
+      ["Phối hợp", "Nơi ghi những việc cần trả lời người khác, theo từng người. Thêm tên bằng \"+ Thêm người\", rồi ghi vào ô \"Thêm cho …\" bên dưới. Không gửi cho ai cả, chỉ giúp bạn nhớ cần trả lời ai và về việc gì."],
+      ["Tab Ghi chú", "Tạo ghi chú bằng \"+ Ghi chú mới\". Tìm bằng cách gõ tiêu đề, nội dung hoặc #thẻ vào ô tìm kiếm. Nhấn giữ ghi chú (máy tính thì bấm chuột phải) và chọn \"Thêm vào yêu thích\" để luôn hiện ở trên cùng."],
+      ["Tab Tài liệu", "Nơi gom các địa chỉ web và tệp trên máy tính hay dùng. Đăng ký tên, vị trí và #thẻ bằng \"+ Tài liệu\" rồi tìm kiếm. Trên Chrome máy tính, \"📂 Cho phép thư mục\" cho phép một thư mục một lần, sau đó tìm được mọi tệp trong đó theo tên. PDF, ảnh, video mở xem trước ngay; tệp như Excel thì bấm \"Sao chép đường dẫn\" rồi dán vào thanh địa chỉ của File Explorer để mở."],
+      ["Menu ở góc dưới bên phải", "Bấm nút \"Đã đồng bộ\" ở góc dưới bên phải để mở menu: Đồng bộ ngay, Chọn tab, Xem lại hướng dẫn và Đăng xuất. Trên máy tính dùng chung, luôn đăng xuất khi dùng xong; bản sao lưu trên thiết bị đó cũng bị xóa."],
       ["Không có mạng cũng được", "Mọi thứ được lưu trên thiết bị trước. Nếu góc dưới bên phải hiện \"n mục chờ\" là chưa tải lên; khi có mạng sẽ tự tải lên."],
-      ["Bước cuối: cài đặt", "Chọn các tab và bố cục là bắt đầu được. Có thể đổi bất cứ lúc nào bằng nút trạng thái ở góc dưới bên phải."]],
+      ["Dùng trên điện thoại", "Mở cùng địa chỉ bằng trình duyệt điện thoại và đăng nhập cùng tài khoản Google. iPhone: bấm Chia sẻ → \"Thêm vào MH chính\"; Android: menu Chrome (⋮) → \"Thêm vào màn hình chính\". Khi đó sẽ mở như một ứng dụng."],
+      ["Quản lý nhóm", "Trong menu, \"Quản lý nhóm\" giúp bạn tạo liên kết mời để gửi và duyệt người tham gia. Người được \"Cho quyền mời\" có thể lập nhóm riêng dưới mình, và \"Chuyển\" để đổi người đó thuộc ai. Bạn không xem được nhật ký của thành viên, chỉ thấy lần lưu cuối.", "mgr"],
+      ["Bước cuối: cài đặt", "Chọn các tab và bố cục là bắt đầu được. Có thể đổi bất cứ lúc nào bằng nút ở góc dưới bên phải."]],
       setTitle: "Cài đặt", setNote: "Chọn tab muốn hiện. Tab nhật ký luôn hiện.", tabs: { memo: "Ghi chú", pdf: "Tài liệu (tệp, liên kết hay dùng)", meal: "Suất ăn" }, layout: "Đổi bố cục", start: "Bắt đầu" },
     id: { next: "Lanjut", prev: "Kembali", skip: "Lewati", go: "Ke pengaturan", steps: [
       ["Selamat datang di jurnal kerja", "Tulis tugas harian, jadwal, dan pekerjaan yang selesai di sini. Hanya Anda yang bisa membacanya, atasan pun tidak. Isi yang sama tampil di HP dan komputer."],
       ["Tugas (To-Do)", "Tulis hal yang harus dikerjakan. Centang jika selesai, lalu pindah ke \"Selesai\" dengan tanggal hari ini. Baris yang menjorok ikut sebagai catatan."],
       ["Jadwal", "Pakai \"+ Tambah\" untuk memasukkan jadwal bertanggal. Tampil sebagai titik di kalender, dan yang terdekat ada di atas. Bisa berulang mingguan, bulanan, tahunan."],
-      ["Kolaborasi", "Tempat mencatat hal yang perlu Anda balas ke orang lain, per nama. Tidak dikirim ke siapa pun, hanya membantu Anda ingat harus membalas siapa."],
+      ["Kolaborasi", "Tempat mencatat hal yang perlu Anda balas ke orang lain, per orang. Tambahkan nama dengan \"+ Tambah orang\", lalu tulis di kolom \"Tambah untuk …\" di bawahnya. Tidak dikirim ke siapa pun, hanya membantu Anda ingat harus membalas siapa dan soal apa."],
+      ["Tab Memo", "Buat memo dengan \"+ Memo baru\". Cari dengan mengetik judul, isi, atau #tag di kolom pencarian. Tekan lama memo (klik kanan di PC) lalu pilih \"Tambah ke favorit\" agar selalu di atas."],
+      ["Tab Berkas", "Tempat menyimpan tautan web dan berkas komputer yang sering dipakai. Daftarkan nama, lokasi, dan #tag dengan \"+ Berkas\" lalu cari. Di Chrome PC, \"📂 Izinkan folder\" mengizinkan satu folder sekali, lalu semua berkas di dalamnya bisa dicari menurut nama. PDF, foto, dan video langsung tampil pratinjau; untuk berkas seperti Excel, tekan \"Salin jalur\" lalu tempel di bilah alamat File Explorer untuk membukanya."],
+      ["Menu di kanan bawah", "Ketuk tombol \"Tersinkron\" di kanan bawah untuk membuka menu: Sinkron sekarang, Pilih tab, Lihat tutorial lagi, dan Keluar. Di PC bersama, selalu keluar setelah selesai; salinan yang tersimpan di perangkat itu juga dihapus."],
       ["Tanpa internet pun bisa", "Semua disimpan di perangkat ini dulu. Jika di kanan bawah ada \"n menunggu\", artinya belum terunggah; akan terunggah sendiri saat online."],
-      ["Terakhir: pengaturan", "Pilih tab dan tata letak, lalu mulai. Bisa diubah kapan saja lewat tombol status di kanan bawah."]],
+      ["Memakai di HP", "Buka alamat yang sama di browser HP dan masuk dengan akun Google yang sama. Di iPhone ketuk Bagikan → \"Tambah ke Layar Utama\"; di Android ketuk menu Chrome (⋮) → \"Tambahkan ke layar utama\". Setelah itu terbuka seperti aplikasi."],
+      ["Kelola tim", "Di menu, \"Kelola tim\" dipakai untuk membuat tautan undangan dan menyetujui orang yang bergabung. Orang yang diberi \"Beri hak mengundang\" bisa membentuk tim sendiri di bawahnya, dan \"Pindahkan\" mengubah atasan seseorang. Anda tidak bisa melihat jurnal anggota tim, hanya waktu terakhir disimpan.", "mgr"],
+      ["Terakhir: pengaturan", "Pilih tab dan tata letak, lalu mulai. Bisa diubah kapan saja lewat tombol di kanan bawah."]],
       setTitle: "Pengaturan", setNote: "Pilih tab yang ditampilkan. Tab jurnal selalu tampil.", tabs: { memo: "Memo", pdf: "Berkas (file dan tautan yang sering dipakai)", meal: "Jumlah makan" }, layout: "Ubah tata letak", start: "Mulai" },
     zh: { next: "下一步", prev: "上一步", skip: "跳过", go: "去设置", steps: [
       ["欢迎使用工作日志", "在这里记录每天的待办、日程和已完成的工作。只有您本人能看到，管理者也看不到。手机和电脑上显示相同内容。"],
       ["待办 (To-Do)", "写下要做的事。完成后勾选，就会以今天的日期移到「已完成」。缩进的行会作为备注一起移动。"],
-      ["日程", "用「+ 添加」 输入有日期的日程。日历上会显示圆点，即将到来的日程显示在最上面。也可以每周、每月、每年重复。"],
-      ["协作", "按人名记下需要回复别人的事情。不会发送给任何人，只是帮您记住要回复谁。"],
-      ["没有网络也没关系", "内容会先保存在本设备上。右下角显示「等待 n 条」 表示还未上传，联网后会自动上传。"],
-      ["最后：设置", "选择要显示的标签页和布局就可以开始了。之后随时可以点右下角的状态按钮修改。"]],
+      ["日程", "用「+ 添加」输入有日期的日程。日历上会显示圆点，即将到来的日程显示在最上面。也可以每周、每月、每年重复。"],
+      ["协作", "按人记下需要回复别人的事情。用「+ 添加人员」加上名字，再在下面的「为 … 添加」栏里写。不会发送给任何人，只是帮您记住要回复谁、回复什么。"],
+      ["备忘标签页", "用「+ 新备忘」创建备忘。在搜索栏输入标题、内容或 #标签即可查找。长按备忘（电脑上右键）选择「添加收藏」，它就会一直显示在最上面。"],
+      ["资料标签页", "把常用的网址和电脑里的文件集中放在这里。用「+ 资料」登记名称、位置和 #标签后即可搜索。在电脑的 Chrome 中，用「📂 允许文件夹」允许一次文件夹后，就能按名称找到其中的所有文件。PDF、照片、视频可直接预览；Excel 等文件请点「复制路径」，粘贴到文件资源管理器的地址栏即可打开。"],
+      ["右下角菜单", "点右下角的「已同步」按钮打开菜单：立即同步、选择标签页、再次查看使用方法、退出登录。在多人共用的电脑上，用完后请务必退出登录，该设备上保存的副本也会一起删除。"],
+      ["没有网络也没关系", "内容会先保存在本设备上。右下角显示「等待 n 条」表示还未上传，联网后会自动上传。"],
+      ["在手机上使用", "用手机浏览器打开同一地址，并用同一个 Google 账号登录。iPhone 点分享 →「添加到主屏幕」；安卓点 Chrome 菜单（⋮）→「添加到主屏幕」。之后就能像应用一样打开。"],
+      ["团队管理", "在菜单的「团队管理」中创建邀请链接发给对方，并批准加入的人。获得「授予邀请权限」的人可以在自己下面组建团队，用「移动」可以更改此人的上级。您看不到团队成员的工作日志内容，只能看到最后保存时间。", "mgr"],
+      ["最后：设置", "选择要显示的标签页和布局就可以开始了。之后随时可以点右下角的按钮修改。"]],
       setTitle: "设置", setNote: "选择要显示的标签页。工作日志标签页始终显示。", tabs: { memo: "备忘", pdf: "资料（常用文件和链接）", meal: "用餐人数" }, layout: "更改布局", start: "开始" },
     ja: { next: "次へ", prev: "戻る", skip: "スキップ", go: "設定へ", steps: [
       ["業務日誌へようこそ", "毎日のやること・予定・終わった仕事を書く、自分だけの業務日誌です。書いた内容は本人だけが見られ、管理者も見られません。スマホでもPCでも同じ内容が表示されます。"],
       ["やること (To-Do)", "やることを書いておきましょう。終わったらチェックすると、今日の日付で「完了」に移ります。字下げした行はメモとして一緒に移ります。"],
-      ["予定", "「+ 追加」 で日付のある予定を入れます。カレンダーに点で表示され、近い予定がいちばん上に出ます。毎週・毎月・毎年の繰り返しもできます。"],
-      ["協業", "他の人に返事すべきことを、人の名前ごとに書いておく場所です。誰にも送られません。誰に何を返すかを覚えておくための欄です。"],
-      ["ネットがなくても大丈夫", "書いた内容はまずこの端末に保存されます。右下に「n件待ち」 と出ていればまだ送信前で、つながると自動で送られます。"],
-      ["最後に設定", "表示するタブと画面配置を選べば始められます。あとから右下の表示を押していつでも変えられます。"]],
+      ["予定", "「+ 追加」で日付のある予定を入れます。カレンダーに点で表示され、近い予定がいちばん上に出ます。毎週・毎月・毎年の繰り返しもできます。"],
+      ["協業", "他の人に返事すべきことを人ごとに書いておく場所です。「+ 人を追加」で名前を入れ、その下の「… に追加」欄に書きます。誰にも送られません。誰に何を返すかを覚えておくための欄です。"],
+      ["メモタブ", "「+ 新しいメモ」でメモを作ります。上の検索欄にタイトル・内容・#タグを入れると探せます。よく開くメモは長押し（PCは右クリック）して「お気に入りに追加」すると、いちばん上に表示されます。"],
+      ["資料タブ", "よく使うWebアドレスやパソコンのファイルをまとめておく場所です。「+ 資料」で名前・場所・#タグを登録して検索します。PCの Chrome で「📂 フォルダを許可」からフォルダを一度許可すると、その中のファイルをすべて名前で探せます。PDF・写真・動画はすぐにプレビューでき、Excel などのファイルは「パスをコピー」してエクスプローラーのアドレスバーに貼り付けると開きます。"],
+      ["右下のメニュー", "右下の「同期済み」ボタンを押すとメニューが開きます。今すぐ同期、タブを選ぶ、使い方をもう一度見る、ログアウトがあります。共用のPCでは使い終わったら必ずログアウトしてください。この端末に保存されたコピーも一緒に削除されます。"],
+      ["ネットがなくても大丈夫", "書いた内容はまずこの端末に保存されます。右下に「n件待ち」と出ていればまだ送信前で、つながると自動で送られます。"],
+      ["スマホで使う", "スマホのブラウザで同じアドレスを開き、同じ Google アカウントでログインします。iPhone は共有ボタン →「ホーム画面に追加」、Android は Chrome のメニュー（⋮）→「ホーム画面に追加」を押すと、アプリのように開けます。"],
+      ["チーム管理", "メニューの「チーム管理」で招待リンクを作って送り、入ってきた人を承認します。「招待権限を与える」を受けた人は自分の下にチームを作れ、「移動」で誰の下に置くかを変えられます。メンバーの業務日誌の内容は見えず、最後に保存した時刻だけが見えます。", "mgr"],
+      ["最後に設定", "表示するタブと画面配置を選べば始められます。あとから右下のボタンを押していつでも変えられます。"]],
       setTitle: "設定", setNote: "表示するタブを選んでください。業務日誌タブは常に表示されます。", tabs: { memo: "メモ", pdf: "資料（よく使うファイル・リンク）", meal: "食数管理" }, layout: "画面配置を変える", start: "始める" },
   };
   const T = () => TUT[(profile && profile.lang) || "ko"] || TUT.ko;
   let tutI = 0;
   function openTutorial() { tutI = 0; hideLayers(); renderTut(); $("#tut").hidden = false; }
   function renderTut() {
-    const t = T(), s = t.steps[tutI], last = tutI === t.steps.length - 1;
-    $("#tutBody").innerHTML = `<p class="muted">${tutI + 1} / ${t.steps.length}</p><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p>`;
+    const t = T(), steps = t.steps.filter(x => !x[2] || isManager()), s = steps[tutI], last = tutI === steps.length - 1;
+    $("#tutBody").innerHTML = `<p class="muted">${tutI + 1} / ${steps.length}</p><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p>`;
     $("#tutPrev").textContent = t.prev; $("#tutPrev").hidden = tutI === 0;
     $("#tutNext").textContent = last ? t.go : t.next;
     $("#tutSkip").textContent = t.skip; $("#tutSkip").hidden = last;
@@ -849,7 +909,7 @@
     $("#mVault").onclick = () => { $("#menu").hidden = true; vaultBackup().catch(e => toast("백업 실패: " + e.message, 6000)); };
     $("#mUpload").onclick = () => { $("#menu").hidden = true; vaultUpload().catch(e => toast("복사 실패: " + e.message, 8000)); };
     $("#onbLangs").addEventListener("click", ev => { const b = ev.target.closest("button[data-lang]"); if (b) chooseLang(b.dataset.lang); });
-    $("#tutNext").onclick = () => { if (tutI < T().steps.length - 1) { tutI++; renderTut(); } else openSettings(); };
+    $("#tutNext").onclick = () => { if (tutI < T().steps.filter(x => !x[2] || isManager()).length - 1) { tutI++; renderTut(); } else openSettings(); };
     $("#tutPrev").onclick = () => { if (tutI > 0) { tutI--; renderTut(); } };
     $("#tutSkip").onclick = openSettings;
     $("#setStart").onclick = () => { saveTabs(); $("#set").hidden = true; };

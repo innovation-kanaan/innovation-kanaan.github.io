@@ -9,6 +9,15 @@ ICONS = pathlib.Path("/mnt/project-files/업무일지앱/웹앱 아이콘")
 DIST = ROOT / "dist"
 
 PATCHES = [
+    # 협업: 앱에서 사람(## 이름) 추가
+    ('let h = `<div class="ph"><h2>${esc(titleOf("collab"))}</h2></div>`;',
+     'let h = `<div class="ph"><h2>${esc(titleOf("collab"))}</h2><div class="spacer"></div>${btn("+ 사람 추가", addCollabPerson)}</div>`;'),
+    ('협업 항목이 없습니다. 옵시디언에서 <code>## 이름</code> 섹션을 만들면 여기 나타납니다.',
+     '협업 항목이 없습니다. 「+ 사람 추가」로 이름을 넣으면 그 사람에게 답할 일을 적을 수 있습니다.'),
+    ('function addCollab(name, text){',
+     'function addCollabPerson(){\n  const n = (prompt("누구에게 답할 일인가요? 이름을 넣어 주세요") || "").trim();\n  if (!n) return;\n  if (/[\\n#\\[\\]]/.test(n)){ toast("이름에 # [ ] 는 쓸 수 없습니다"); return; }\n  if (data.collab && !data.collab.missing && parseCollab(data.collab.lines).sections.some(s => s.name === n)){ toast("같은 이름이 이미 있습니다"); return; }\n  return mutate("collab", lines => { insertAfterContent(lines, fmEnd(lines), bodyEnd(lines), ["", `## ${n}`]); });\n}\nfunction addCollab(name, text){'),
+    # 자료 탭 「📂 폴더 허락」 (folders.js)
+    ('</body>', '<script src="folders.js"></script>\n</body>'),
     # 화면 번역 (i18n.js) · 언어는 바깥 화면(HOST.lang)에서 받는다
     ('<head>\n<meta charset="utf-8">',
      '<head>\n<meta charset="utf-8">\n<script src="i18n.js"></script>\n<script>window.WLI18N && WLI18N.start(document, window, () => { try { return (window.parent !== window && window.parent.__worklogHost && window.parent.__worklogHost.lang) || "ko"; } catch { return "ko"; } });</script>'),

@@ -810,7 +810,7 @@
      권한은 drive.file: 이 앱이 만든 파일만 보고 쓴다 (드라이브의 다른 파일은 못 봄).
      새로 찍은 사진은 이 기기에 두고 드라이브에도 올린다. 다른 기기에서는 드라이브 목록으로 자리만 만들고, 볼 때 내려받는다.
      구글 접근 열쇠는 1시간짜리라, 끝나면 「📷 드라이브」 버튼을 한 번 눌러 다시 받는다 (팝업은 누를 때만 열 수 있음). */
-  const GOOGLE_CLIENT_ID = "" || window.WL_GOOGLE_CLIENT_ID || "";
+  const GOOGLE_CLIENT_ID = window.WL_GOOGLE_CLIENT_ID || "153049267750-n5m26jd6gr4grsimbdt4do8vtlm5mr21.apps.googleusercontent.com";
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const DRIVE_FOLDERS = { ko: "업무일지 사진", en: "Worklog photos", zh: "工作日志照片", ja: "業務日誌の写真", vi: "Ảnh nhật ký công việc", id: "Foto jurnal kerja" };
   const IMG = /\.(jpe?g|png|gif|webp|heic|heif)$/i;

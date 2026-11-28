@@ -83,15 +83,28 @@
     sess = { access_token: at, refresh_token: rt, expires_at: Math.floor(Date.now() / 1000) + (+expiresIn || 3600), uid: c.sub, email: c.email || (sess && sess.email) || "" };
     LS.set("sess", sess);
   }
-  let loginErr = "";
+  let loginErr = "", pluginCode = "";
   (function readRedirect() {
     if (!location.hash || location.hash.length < 2) return;
     const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get("access_token")) setSession(h.get("access_token"), h.get("refresh_token"), h.get("expires_in"));
+    const forPlugin = LS.get("pluginLogin", 0) && sess; LS.del("pluginLogin");
+    /* 「옵시디언 연결 코드」: 이 브라우저 로그인은 그대로 두고, 새로 받은 로그인을 옵시디언 전용 코드로 보여 준다 */
+    if (h.get("access_token") && forPlugin) {
+      if (jwtClaims(h.get("access_token")).sub === sess.uid) pluginCode = h.get("refresh_token") || "";
+      else loginErr = "다른 구글 계정으로 로그인했습니다. 지금 쓰는 계정으로 다시 해 주세요.";
+    }
+    else if (h.get("access_token")) setSession(h.get("access_token"), h.get("refresh_token"), h.get("expires_in"));
     else if (h.get("error_description") || h.get("error")) loginErr = h.get("error_description") || h.get("error");
     else return;
     history.replaceState(null, "", location.pathname + location.search);
   })();
+  function pluginLogin() {
+    if (!confirm("옵시디언 플러그인 전용 연결 코드를 만듭니다.\n구글 로그인 화면이 한 번 더 나오면 지금 쓰는 계정을 고르세요. 이 브라우저의 로그인은 그대로 둡니다.")) return;
+    LS.set("pluginLogin", 1); googleLogin();
+  }
+  function showPluginCode() {
+    hideLayers(); $("#plugCode").value = pluginCode; $("#plug").hidden = false; pluginCode = "";
+  }
   function googleLogin() {
     const back = location.origin + location.pathname;
     location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
@@ -555,7 +568,7 @@
   }
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
-  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set", "#hist"]) $(id).hidden = true; }
+  function hideLayers() { for (const id of ["#login", "#gate", "#menu", "#team", "#imp", "#onb", "#tut", "#set", "#hist", "#plug"]) $(id).hidden = true; }
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
@@ -591,6 +604,7 @@
     if (!profile) { $("#bootMsg").textContent = "계정 정보를 만들지 못했습니다. 잠시 뒤 다시 열어 주세요."; return; }
     if (profile.status !== "active") return showGate();
     await start();
+    if (pluginCode) showPluginCode();
   }
   async function logout() {
     const n = pending();
@@ -607,6 +621,7 @@
       <div>${state.lastSync ? "마지막 동기화 " + esc(new Date(state.lastSync).toLocaleString()) : "아직 동기화 전"} · 대기 ${pending()}건</div>
       ${state.error && state.error !== "offline" ? `<div class="err">${esc(state.error)}</div>` : ""}`;
     const root = !!(profile && profile.is_root);
+    $("#mPlug").hidden = !root;
     $("#mVault").hidden = !(canVault && root); $("#mUpload").hidden = !(canVault && root); $("#mImport").hidden = !root;
     $("#mTeam").hidden = !isManager();
     $("#menu").hidden = false;
@@ -1001,6 +1016,9 @@
     $("#mLogout").onclick = logout;
     $("#mTeam").onclick = openTeam;
     $("#mHist").onclick = openHist;
+    $("#mPlug").onclick = pluginLogin;
+    $("#plugCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#plugCode").value); toast("복사했습니다. 옵시디언 설정 > 업무일지 > 연결 코드에 붙여 넣어 주세요", 6000); } catch { $("#plugCode").select(); } };
+    $("#plugClose").onclick = () => { $("#plugCode").value = ""; $("#plug").hidden = true; };
     $("#hQ").addEventListener("input", drawHist);
     $("#hList").addEventListener("click", histClick);
     $("#hClose").onclick = () => $("#hist").hidden = true;

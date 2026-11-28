@@ -47,6 +47,7 @@ class MockSB {
       let rows = this.ownFiles(uid);
       const gt = u.searchParams.get("updated_at"); if (gt) rows = rows.filter(r => r.updated_at > gt.replace("gt.", ""));
       if (u.searchParams.get("deleted_at") === "is.null") rows = rows.filter(r => !r.deleted_at);
+      const pe = u.searchParams.get("path"); if (pe) rows = rows.filter(r => r.path === pe.replace(/^eq\./, ""));
       rows.sort((a, b) => a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : a.path < b.path ? -1 : 1);
       const off = +u.searchParams.get("offset") || 0, lim = +u.searchParams.get("limit") || 1000;
       return j(200, rows.slice(off, off + lim).map(({ owner, ...r }) => r));

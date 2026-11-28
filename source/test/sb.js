@@ -177,6 +177,17 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const rootTabs = await appFrame(A).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).length);
   check(rootTabs === 4, "대표 화면 탭은 그대로 4개");
 
+  // 9-1) 옵시디언 연결 코드: 새 로그인을 코드로 보여 주고, 이 브라우저 로그인은 그대로
+  const before = await A.evaluate(() => JSON.parse(localStorage.getItem("wl-sess")).refresh_token);
+  A.once("dialog", d => d.accept());
+  if (!(await A.isHidden("#team"))) await A.click("#tClose");
+  sb.nextLogin = rootId; await A.click("#pill"); check(!(await A.isHidden("#mPlug")), "대표 메뉴에 「옵시디언 연결 코드」"); await A.click("#mPlug");
+  await A.waitForSelector("#plug:not([hidden])", { timeout: 30000 });
+  check((await A.inputValue("#plugCode")) === "r-" + rootId, "연결 코드가 보임");
+  check(await A.evaluate(b => JSON.parse(localStorage.getItem("wl-sess")).refresh_token === b, before), "이 브라우저 로그인은 그대로");
+  await A.click("#plugClose");
+  await S.click("#pill"); check(await S.isHidden("#mPlug"), "직원 메뉴에는 연결 코드 없음"); await S.click("#mClose");
+
   // 10) 로그인 시간이 지나면 자동으로 갱신
   await A.evaluate(() => { const s = JSON.parse(localStorage.getItem("wl-sess")); s.expires_at = 0; localStorage.setItem("wl-sess", JSON.stringify(s)); });
   await A.reload(); await A.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2000);

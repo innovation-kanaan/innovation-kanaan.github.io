@@ -572,6 +572,13 @@
     "관리자에게 받은 초대 링크나 코드를 아래에 붙여 넣어 주세요.": ["Paste the invite link or code you got from your manager below.", "请把从负责人那里收到的邀请链接或邀请码粘贴到下面。", "管理者から受け取った招待リンクまたはコードを下に貼り付けてください。", "Hãy dán liên kết hoặc mã mời nhận từ quản lý vào bên dưới.", "Tempel tautan atau kode undangan dari manajer Anda di bawah."],
     "초대 링크 또는 코드": ["Invite link or code", "邀请链接或邀请码", "招待リンクまたはコード", "Liên kết hoặc mã mời", "Tautan atau kode undangan"],
     "초대 링크나 코드를 그대로 붙여 넣어 주세요": ["Paste the invite link or code exactly as you received it", "请原样粘贴邀请链接或邀请码", "招待リンクまたはコードをそのまま貼り付けてください", "Hãy dán nguyên liên kết hoặc mã mời", "Tempel tautan atau kode undangan apa adanya"],
+    "처음 상태로 되돌리기": ["Reset to the start", "恢复到初始状态", "最初の状態に戻す", "Đưa về trạng thái ban đầu", "Kembalikan ke awal"],
+    "내 업무일지를 초대받고 처음 들어온 상태로 되돌립니다.\n\n내 글 파일이 모두 지워지고(30일 동안 「지운 내용 살리기」에서 하나씩 살릴 수 있습니다), 언어 고르기부터 다시 시작합니다. 다른 기기도 같이 비워집니다. 드라이브의 사진은 그대로 둡니다.\n\n계속할까요?": ["This resets your Worklog to how it was when you first joined.\n\nAll your text files are deleted (for 30 days you can bring them back one by one in \"Restore deleted content\"), and you start again from choosing a language. Your other devices are emptied too. Photos in Drive are kept.\n\nContinue?", "这会把你的工作日志恢复到刚受邀加入时的状态。\n\n你的所有文字文件都会被删除（30 天内可以在「恢复已删除的内容」中逐个恢复），并从选择语言重新开始。其他设备也会一起清空。云端硬盘里的照片保留不动。\n\n要继续吗？", "業務日誌を、招待されて最初に入ったときの状態に戻します。\n\n自分のテキストファイルはすべて削除され（30日間は「消した内容を戻す」から1つずつ戻せます）、言語選びからやり直します。ほかの端末も一緒に空になります。ドライブの写真はそのまま残します。\n\n続けますか？", "Nhật ký công việc của bạn sẽ trở về như lúc mới được mời vào.\n\nMọi tệp văn bản của bạn sẽ bị xóa (trong 30 ngày có thể khôi phục từng tệp ở \"Khôi phục nội dung đã xóa\"), và bạn bắt đầu lại từ bước chọn ngôn ngữ. Các thiết bị khác cũng bị làm trống. Ảnh trên Drive vẫn được giữ.\n\nTiếp tục?", "Jurnal kerja Anda akan dikembalikan seperti saat pertama kali diundang.\n\nSemua berkas teks Anda dihapus (selama 30 hari bisa dipulihkan satu per satu di \"Pulihkan isi yang dihapus\"), dan Anda mulai lagi dari memilih bahasa. Perangkat lain juga ikut dikosongkan. Foto di Drive tetap disimpan.\n\nLanjutkan?"],
+    "정말 되돌리려면 「초기화」라고 입력해 주세요": ["To really reset, type \"reset\"", "如果确定要恢复，请输入「重置」", "本当に戻すなら「初期化」と入力してください", "Nếu thật sự muốn, hãy gõ \"dat lai\"", "Jika benar-benar ingin, ketik \"reset\""],
+    "초기화": ["reset", "重置", "初期化", "dat lai", "reset"],
+    "입력이 맞지 않아 취소했습니다": ["That didn't match, so nothing was changed", "输入不一致，已取消", "入力が一致しないので取り消しました", "Nhập không khớp nên đã hủy", "Masukan tidak cocok, dibatalkan"],
+    "인터넷이 연결된 뒤 다시 해 주세요": ["Please try again once you're online", "请在联网后再试", "インターネットにつながってからもう一度やってください", "Hãy thử lại khi có mạng", "Coba lagi setelah tersambung internet"],
+    "다시 넣기": ["Add back", "重新加入", "戻す", "Thêm lại", "Tambahkan lagi"],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일
@@ -580,6 +587,7 @@
   /* ---------- 틀 (사용자 글이 들어가는 문구) ----------
      [정규식, [en, zh, ja, vi, id]] · $1… 은 잡은 부분 (사전에 있으면 그것도 번역) */
   const P = [
+    [/^되돌리지 못했습니다: (.+)$/s, ["Couldn't reset: $1", "未能恢复：$1", "戻せませんでした: $1", "Không thể đặt lại: $1", "Gagal mengembalikan: $1"]],
     [/^📷 드라이브에 사진 올리기 \((\d+)장\)$/, ["📷 Upload photos to Drive ($1)", "📷 将照片上传到云端硬盘（$1 张）", "📷 ドライブに写真をアップ（$1枚）", "📷 Tải ảnh lên Drive ($1)", "📷 Unggah foto ke Drive ($1)"]],
     [/^구글 드라이브 (\d+)$/, ["Google Drive $1", "Google 云端硬盘 $1", "Google ドライブ $1", "Google Drive $1", "Google Drive $1"]],
     [/^지금 파일에 없는 줄 (\d+)개 \(초록색\)$/, ["$1 lines not in the current file (green)", "当前文件中没有的行 $1 行（绿色）", "今のファイルにない行 $1行（緑色）", "$1 dòng không có trong tệp hiện tại (màu xanh)", "$1 baris tidak ada di berkas sekarang (hijau)"]],

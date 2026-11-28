@@ -166,6 +166,16 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(tabs === "journal,pdf", "앱 탭: 업무일지·자료만 보임: " + tabs);
   const siri = await appFrame(S).evaluate(() => document.body.innerText.includes("Siri"));
   check(!siri, "직원 화면에 Siri 칸 없음");
+  const cats = await appFrame(S).evaluate(() => CATS.map(c => c.id).join() + "|" + !!document.getElementById("p-bday") + "|" + !!document.getElementById("p-holi"));
+  check(cats === "sched|false|false", "직원은 일정 카테고리 「일정」 하나로 시작 (휴일·개인 일정·생일 칸 없음): " + cats);
+  await appFrame(S).evaluate(() => openCatDlg());
+  await appFrame(S).click('#catList button[data-id="birth"]'); await appFrame(S).click("#catSave"); await sleep(800);
+  const cats2 = await appFrame(S).evaluate(() => CATS.map(c => c.id).join() + "|" + !!document.getElementById("p-bday"));
+  check(cats2 === "sched,birth|true", "빼 둔 「생일」을 다시 넣으면 생일 칸이 생김: " + cats2);
+  await appFrame(S).evaluate(() => openCatDlg());
+  S.once("dialog", d => d.accept());
+  await appFrame(S).click('#catList .catrow:nth-child(2) button[data-k="del"]'); await appFrame(S).click("#catSave"); await sleep(800);
+  check(await appFrame(S).evaluate(() => CATS.map(c => c.id).join()) === "sched", "기본 카테고리도 다시 뺄 수 있음");
   const sc = sb.content(staffId);
   check(Object.keys(sc).length === 7 && /Schedule/.test(sc["0. 메인/- 0 업무일지.md"] || ""), "빈 업무일지 7개 파일(설정·생일 목록 포함)이 만들어져 올라감: " + Object.keys(sc).length);
   check(!Object.keys(sc).some(p => p === todoPath && sc[p]), "관리자 내용은 섞이지 않음");
@@ -204,6 +214,22 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(await A.evaluate(b => JSON.parse(localStorage.getItem("wl-sess")).refresh_token === b, before), "이 브라우저 로그인은 그대로");
   await A.click("#plugClose");
   await S.click("#pill"); check(await S.isHidden("#mPlug"), "직원 메뉴에는 연결 코드 없음"); await S.click("#mClose");
+
+  // 9-2) 처음 상태로 되돌리기 (직원, 영어): 확인 → 「reset」 입력 → 언어 고르기부터
+  const nBefore = Object.keys(sb.content(staffId)).length, hBefore = sb.hist.filter(h => h.owner === staffId && h.deleted).length;
+  const dlg = d => d.type() === "prompt" ? d.accept("reset") : d.accept();
+  S.on("dialog", dlg);
+  await S.click("#pill"); check(/Reset to the start/.test(await S.textContent("#mReset")), "메뉴에 「처음 상태로 되돌리기」(번역됨)");
+  await S.click("#mReset");
+  await S.waitForSelector("#onb:not([hidden])", { timeout: 20000 });
+  S.off("dialog", dlg);
+  check(nBefore > 0 && Object.keys(sb.content(staffId)).length === 0, "서버의 내 파일이 모두 지운 표시로: " + nBefore + " → 0");
+  check(sb.hist.filter(h => h.owner === staffId && h.deleted).length - hBefore === nBefore, "지운 파일은 모두 「지운 내용 살리기」에 남음");
+  check(Object.keys(sb.content(rootId)).length > 5, "다른 사람(대표) 파일은 그대로");
+  await S.click('#onbLangs button[data-lang="ko"]');
+  await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });
+  await sleep(3000);
+  check(/일정 목록/.test(sb.content(staffId)["0. 메인/- 0 업무일지.md"] || ""), "다시 고른 언어(한국어)로 빈 업무일지가 새로 만들어짐");
 
   // 10) 로그인 시간이 지나면 자동으로 갱신
   await A.evaluate(() => { const s = JSON.parse(localStorage.getItem("wl-sess")); s.expires_at = 0; localStorage.setItem("wl-sess", JSON.stringify(s)); });

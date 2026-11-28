@@ -666,6 +666,23 @@
     indexedDB.deleteDatabase("worklog-sb");
     location.reload();
   }
+  /* 처음 상태로 되돌리기: 내 글 파일을 모두 지운 표시(30일 동안 「지운 내용 살리기」에 남음) → 이 기기 사본 비우기 → 다시 열기 */
+  async function resetAll() {
+    $("#menu").hidden = true;
+    if (!confirm("내 업무일지를 초대받고 처음 들어온 상태로 되돌립니다.\n\n내 글 파일이 모두 지워지고(30일 동안 「지운 내용 살리기」에서 하나씩 살릴 수 있습니다), 언어 고르기부터 다시 시작합니다. 다른 기기도 같이 비워집니다. 드라이브의 사진은 그대로 둡니다.\n\n계속할까요?")) return;
+    const w = (prompt("정말 되돌리려면 「초기화」라고 입력해 주세요") || "").trim();
+    if (w !== "초기화" && !(window.WLI18N && w === WLI18N.tr("초기화"))) { toast("입력이 맞지 않아 취소했습니다"); return; }
+    try { await sync(); } catch { }
+    try {
+      const cur = Date.parse((await metaGet("cursor")) || "") || 0;
+      const at = new Date(Math.max(Date.now(), cur + 1000)).toISOString();
+      await sb("PATCH", `/rest/v1/files?owner=eq.${sess.uid}&deleted_at=is.null`, { deleted_at: at, updated_at: at }, { Prefer: "return=minimal" });
+    } catch (e) { toast(e.offline ? "인터넷이 연결된 뒤 다시 해 주세요" : "되돌리지 못했습니다: " + e.message, 8000); return; }
+    for (const k of ["lastSync", "driveQ", "driveDel", "driveFolder"]) LS.del(k);
+    try { const d = await db(); d.close(); } catch { }
+    await new Promise(res => { const r = indexedDB.deleteDatabase("worklog-sb"); r.onsuccess = r.onerror = r.onblocked = () => res(); });
+    location.reload();
+  }
   const isManager = () => profile && (profile.is_root || profile.can_invite);
   function openMenu() {
     if (state.conflicts.length) return openConflicts();
@@ -1130,7 +1147,7 @@
     vfs.mkdir("0. 메인/달력");
     if (!files.has("0. 메인/달력/생일 목록.md")) vfs.writeText("0. 메인/달력/생일 목록.md", "");
     vfs.mkdir("0. 메인/설정");
-    if (!files.has(SET_PATH)) vfs.writeText(SET_PATH, '탭: memo,pdf\n레이아웃: {"hide":["siri"]}\n');
+    if (!files.has(SET_PATH)) vfs.writeText(SET_PATH, '탭: memo,pdf\n레이아웃: {"hide":["siri"]}\n일정 카테고리: [{"id":"sched"},{"id":"holi","off":true},{"id":"pers","off":true},{"id":"birth","off":true}]\n');
   }
   async function chooseLang(lang) {
     $("#onbMsg").textContent = "";
@@ -1185,6 +1202,7 @@
     $("#mTeam").onclick = openTeam;
     $("#mHist").onclick = openHist;
     $("#mPlug").onclick = pluginLogin;
+    $("#mReset").onclick = () => resetAll().catch(e => toast(e.message, 8000));
     $("#driveBtn").onclick = driveClick;
     $("#plugCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#plugCode").value); toast("복사했습니다. 옵시디언 설정 > 업무일지 > 연결 코드에 붙여 넣어 주세요", 6000); } catch { $("#plugCode").select(); } };
     $("#plugClose").onclick = () => { $("#plugCode").value = ""; $("#plug").hidden = true; };

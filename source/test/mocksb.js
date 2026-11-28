@@ -42,6 +42,11 @@ class MockSB {
       const ok = t && (id === uid || id === me.manager_id || (this.active(uid) && this.isUnder(id, uid)) || (me.is_root && me.status === "active"));
       return j(200, ok ? [t] : []);
     }
+    if (p === "/rest/v1/files" && method === "PATCH") {
+      if (!this.active(uid) || (u.searchParams.get("owner") || "") !== "eq." + uid) return j(204, null);
+      for (const f of this.ownFiles(uid)) { if (u.searchParams.get("deleted_at") === "is.null" && f.deleted_at) continue; if (body.deleted_at && !f.deleted_at) this.keep(uid, f.path, f.content, true); Object.assign(f, body); }
+      return j(204, null);
+    }
     if (p === "/rest/v1/files") {
       if (!this.active(uid)) return j(200, []);
       let rows = this.ownFiles(uid);

@@ -1020,6 +1020,7 @@ function inline(s){
   h = h.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, a) => `<a class="wl" data-link="${t.trim()}" href="${obsLink(t.trim())}" title="클릭: 앱에서 열기 · ⌘클릭: 옵시디언에서 열기">${a || t}</a>`);
   h = h.replace(/==([^=]+)==/g, "<mark>$1</mark>");
   h = h.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, a, u) => `<a href="${u.replace(/"/g, "%22")}" target="_blank" rel="noopener">${a}</a>`);
   h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
   h = h.replace(TAG_RE, (_, p, tg) => `${p}<a class="tag" data-tag="${tg}" href="#">#${tg}</a>`);
   return h;

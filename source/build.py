@@ -9,6 +9,10 @@ ICONS = pathlib.Path("/mnt/project-files/업무일지앱/웹앱 아이콘")
 DIST = ROOT / "dist"
 
 PATCHES = [
+    # [글자](https://주소) 를 누를 수 있는 링크로 (옵시디언과 같은 모양)
+    ('  h = h.replace(/(^|[\\s(])(https?:\\/\\/[^\\s<)]+)/g, (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);',
+     '  h = h.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, (_, a, u) => `<a href="${u.replace(/"/g, "%22")}" target="_blank" rel="noopener">${a}</a>`);\n'
+     '  h = h.replace(/(^|[\\s(])(https?:\\/\\/[^\\s<)]+)/g, (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);'),
     # 폰·태블릿: PC에만 있는 자료는 PC에서 열라고 안내
     ('"이 파일은 PC에만 있어서 이 기기에서는 열 수 없습니다. 경로만 보여 드립니다."',
      '"이 파일은 PC에만 있어서 휴대폰에서는 열 수 없습니다. PC의 크롬에서 열어 주세요."'),

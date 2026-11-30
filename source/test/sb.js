@@ -298,14 +298,16 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await A.click("#tClose");
 
   // 9-1c) 공지 탭: 첫 공지(전체·여러 언어) → 안 읽은 수 → 읽음 · 팀 관리자가 자기 팀에 공지 → 다른 팀은 못 고름
-  sb.notices.push({ id: "n-first", author: rootId, title: { ko: "정전·강제 종료가 나도 쓰던 내용은 남습니다", en: "Your writing survives power cuts" }, body: { ko: "업무일지는 쓰는 내용을 두 단계로 지킵니다.\n\n1. 먼저 이 기기에 저장", en: "Two steps" }, to_all: true, group_ids: [], created_at: sb.now() });
+  sb.notices.push({ id: "n-old", author: rootId, title: { "*": "지난 공지" }, body: { "*": "옛날 내용" }, to_all: false, group_ids: [subG], created_at: "2026-11-01T00:00:00Z" });
+  sb.notices.push({ id: "00000000-0000-0000-0000-0000000000a1", author: rootId, title: { ko: "정전·강제 종료가 나도 쓰던 내용은 남습니다", en: "Your writing survives power cuts" }, body: { ko: "업무일지는 쓰는 내용을 두 단계로 지킵니다.\n\n1. 먼저 이 기기에 저장", en: "Two steps" }, to_all: true, group_ids: [], created_at: sb.now() });
   await S.reload(); await S.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(3000);
   const badge = () => appFrame(S).evaluate(() => { const s = document.querySelector('.tabs button[data-tab="notice"] .nbadge'); return s && !s.hidden ? s.textContent : ""; });
-  check(await badge() === "1", "공지 탭에 안 읽은 공지 수 (1)");
+  check(await badge() === "2", "공지 탭에 안 읽은 공지 수 (2)");
   await appFrame(S).click('.tabs button[data-tab="notice"]'); await S.waitForSelector("#notice:not([hidden])"); await sleep(1500);
   const nl = await S.evaluate(() => document.querySelector("#nList").innerText);
-  check(/survives power cuts/.test(nl) && /Two steps/.test(nl) && /New/.test(nl) && /All/.test(nl), "첫 공지가 직원 언어(영어)로 보임");
-  check(sb.reads.has("n-first" + staffId) && await badge() === "", "열어 보면 읽음 표시 → 숫자 사라짐");
+  check(/safe even if the power goes out/.test(nl) && /saved in two places/.test(nl) && /\[System notice\]/.test(nl) && !/boss/.test(nl.split("\n").slice(0, 3).join()) && /All/.test(nl), "첫 공지: 앱에 든 새 문구(영어) · 작성자는 [시스템 공지]");
+  check((await S.$$("#nList .ndot")).length === 1, "「새 공지」 표시는 올린 지 7일 안 된 공지에만");
+  check(sb.reads.has("00000000-0000-0000-0000-0000000000a1" + staffId) && await badge() === "", "열어 보면 읽음 표시 → 숫자 사라짐");
   check(!(await S.isHidden("#nNew")), "팀 관리자는 「+ 공지 쓰기」");
   await S.click("#nNew"); await sleep(1200);
   check(!(await S.$("#nAll")) && (await S.$$("#nTo .nG")).length === 1 && /현장 1조/.test(await S.textContent("#nTo")), "받는 팀은 내가 맡은 팀만 (전체는 시스템 관리자만)");

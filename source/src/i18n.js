@@ -654,6 +654,7 @@
     "제목과 내용을 넣어 주세요.": ["Enter a title and content.", "请输入标题和内容。", "タイトルと内容を入れてください。", "Hãy nhập tiêu đề và nội dung.", "Isi judul dan isinya."],
     "이 팀에는 공지를 보낼 권한이 없습니다.": ["You can't send notices to this team.", "你无权向这个团队发送公告。", "このチームにはお知らせを送る権限がありません。", "Bạn không có quyền gửi thông báo cho nhóm này.", "Anda tidak berhak mengirim pengumuman ke tim ini."],
     "Supabase에 6번 SQL(공지)을 먼저 실행해 주세요.": ["Please run SQL 6 (notices) in Supabase first.", "请先在 Supabase 运行第 6 个 SQL（公告）。", "先に Supabase で 6番の SQL（お知らせ）を実行してください。", "Hãy chạy SQL số 6 (thông báo) trên Supabase trước.", "Jalankan dulu SQL nomor 6 (pengumuman) di Supabase."],
+    "[시스템 공지]": ["[System notice]", "[系统公告]", "[システムのお知らせ]", "[Thông báo hệ thống]", "[Pengumuman sistem]"],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일

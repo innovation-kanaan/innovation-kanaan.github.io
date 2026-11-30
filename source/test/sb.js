@@ -244,11 +244,13 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   sb.gm.push({ group_id: subG, user_id: staffId, role: "manager" });
   const gone = sb.addUser("gone@x.com", { status: "disabled", manager_id: staffId }); sb.gm.push({ group_id: subG, user_id: gone, role: "member" });
   const loner = sb.addUser("loner@x.com", { status: "active" });
+  sb.addUser("nobody@x.com");   // 초대 링크 없이 로그인만 한 계정
   if (!(await A.isHidden("#team"))) await A.click("#tClose");
   await teamTab(A); await sleep(1200);
   let tl = await A.textContent("#tList");
   check(/전체/.test(tl) && /현장 1조/.test(tl) && (await A.$$("#tList .tkids .tkids .tnode")).length >= 1, "시스템 관리자: 「전체」 아래 트리로 팀·아래 팀이 보임");
   check(/어느 팀에도 없는 사람/.test(tl) && /loner/.test(tl), "시스템 관리자: 어느 팀에도 없는 사람도 보임");
+  check(!/nobody/.test(tl), "초대 링크 없이 로그인만 한 계정은 관리 화면·승인 목록에 안 나옴");
   check((await A.$$("#tList .tdual")).length >= 1 && /다른 팀/.test(tl), "겸직인 사람에 ⧉ 겸직 · 다른 팀 표시");
   A.once("dialog", d => d.accept("현장 직원"));
   await A.evaluate(id => document.querySelector(`#tList button[data-a="mren"][data-id="${id}"]`).click(), loner); await sleep(1200);

@@ -13,6 +13,7 @@ class MockSB {
   manages(g, u) { const me = this.users.get(u); if (me && me.is_root && me.status === "active") return true; let c = this.grp(g), n = 0; while (c && n++ < 50) { if (this.gm.some(m => m.group_id === c.id && m.user_id === u && m.role === "manager")) return true; c = this.grp(c.parent_id); } return false; }
   admins(g, u) { const me = this.users.get(u); if (me && me.is_root) return true; const x = this.grp(g); return !!(x && x.parent_id && this.manages(x.parent_id, u)); }
   ensureGroup(uid) { let m = this.gm.find(m => m.user_id === uid && m.role === "manager"); if (m) return m.group_id; const u = this.users.get(uid); const id = crypto.randomUUID(); const boss = this.gm.find(x => x.user_id === u.manager_id && x.role === "manager"); this.groups.push({ id, name: u.name + " 팀", parent_id: boss ? boss.group_id : null }); this.gm.push({ group_id: id, user_id: uid, role: "manager" }); return id; }
+  uninvited(id) { const u = this.users.get(id); return !!u && u.status === "pending" && !u.manager_id && !u.is_root && !this.gm.some(m => m.user_id === id); }
   active(uid) { const u = this.users.get(uid); return u && u.status === "active"; }
   fileKey(o, p) { return o + "\u0000" + p; }
   ownFiles(uid) { return [...this.files.values()].filter(f => f.owner === uid); }
@@ -86,7 +87,7 @@ class MockSB {
       }
       case "create_invite": { if (!(this.active(uid) && (me.can_invite || me.is_root))) return err("no permission"); const g = a.p_group || this.ensureGroup(uid); if (!this.manages(g, uid)) return err("no permission"); const c = crypto.randomBytes(8).toString("hex"); this.invites.set(c, { manager_id: uid, group_id: g, used_by: null }); return j(200, c); }
       case "claim_invite": { const i = this.invites.get(a.invite_code); if (!i || i.used_by) return err("invalid invite"); if (me.status !== "pending" || me.manager_id) return err("already placed"); me.manager_id = i.manager_id; i.used_by = uid; if (i.group_id) this.gm.push({ group_id: i.group_id, user_id: uid, role: "member" }); return j(200, null); }
-      case "approve_member": { const t = this.users.get(a.member); if (!this.active(uid) || !t || t.status !== "pending" || !(me.is_root || this.gm.some(m => m.user_id === a.member && this.manages(m.group_id, uid)))) return err("not your pending member"); t.status = "active"; return j(200, null); }
+      case "approve_member": { if (this.uninvited(a.member)) return err("no invite"); const t = this.users.get(a.member); if (!this.active(uid) || !t || t.status !== "pending" || !(me.is_root || this.gm.some(m => m.user_id === a.member && this.manages(m.group_id, uid)))) return err("not your pending member"); t.status = "active"; return j(200, null); }
       case "my_groups": {
         if (!this.active(uid)) return j(200, []);
         return j(200, this.groups.filter(g => this.manages(g.id, uid)).map(g => ({ ...g, can_admin: this.admins(g.id, uid), members: this.gm.filter(m => m.group_id === g.id).map(m => { const p = this.users.get(m.user_id); const fs = this.ownFiles(p.id).map(f => f.updated_at).sort(); return { id: p.id, name: p.name, role: m.role, status: p.status, can_invite: p.can_invite, last_saved: fs.length ? fs[fs.length - 1] : null, del_req: p.del_req || null, others: this.gm.filter(x => x.user_id === p.id && x.group_id !== g.id).map(x => ({ name: this.grp(x.group_id).name, role: x.role })) }; }) })));
@@ -114,7 +115,7 @@ class MockSB {
       case "set_member_name": { if (!(a.p_name || "").trim()) return err("bad name"); if (!(this.active(uid) && (this.isUnder(a.member, uid) || me.is_root))) return err("no permission"); this.users.get(a.member).name = a.p_name.trim(); return j(200, null); }
       case "request_delete": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); const t = this.users.get(a.member); if (a.p_on && t.status !== "disabled") return err("stop first"); t.del_req = a.p_on ? this.now() : null; t.del_by = a.p_on ? uid : null; return j(200, null); }
       case "delete_member": { if (!(this.active(uid) && me.is_root) || a.member === uid) return err("no permission"); const t = this.users.get(a.member); if (!t || t.status !== "disabled") return err("stop first"); this.users.delete(a.member); this.gm = this.gm.filter(x => x.user_id !== a.member); for (const [k, f] of this.files) if (f.owner === a.member) this.files.delete(k); this.hist = this.hist.filter(h => h.owner !== a.member); return j(200, null); }
-      case "loose_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => u.id !== uid && !this.gm.some(x => x.user_id === u.id)).map(u => ({ id: u.id, name: u.name, status: u.status, del_req: u.del_req || null }))); }
+      case "loose_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => u.id !== uid && !this.gm.some(x => x.user_id === u.id) && !this.uninvited(u.id)).map(u => ({ id: u.id, name: u.name, status: u.status, del_req: u.del_req || null }))); }
       case "set_can_invite": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); this.users.get(a.member).can_invite = a.allow; return j(200, null); }
       case "move_member": {
         if (!(this.active(uid) && this.manages(a.from_group, uid) && this.manages(a.to_group, uid))) return err("no permission");
@@ -124,7 +125,7 @@ class MockSB {
       }
       case "team_status": {
         if (!this.active(uid)) return j(200, []);
-        const rows = [...this.users.values()].filter(t => this.isUnder(t.id, uid) || (me.is_root && t.id !== uid)).map(t => {
+        const rows = [...this.users.values()].filter(t => (this.isUnder(t.id, uid) || (me.is_root && t.id !== uid)) && !this.uninvited(t.id)).map(t => {
           const fs = this.ownFiles(t.id).map(f => f.updated_at).sort(); return { id: t.id, name: t.name, manager_id: t.manager_id, status: t.status, can_invite: t.can_invite, last_saved: fs.length ? fs[fs.length - 1] : null };
         });
         return j(200, rows);

@@ -225,6 +225,10 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await A.click("#plugClose");
   await S.click("#pill"); check(await S.isHidden("#mPlug"), "직원 메뉴에는 연결 코드 없음"); await S.click("#mClose");
 
+  // 9-1a) 내 이름 바꾸기 (메뉴)
+  S.once("dialog", d => d.accept("  Staff  Kim "));
+  await S.click("#pill"); await S.click("#mName"); await sleep(1200);
+  check(sb.users.get(staffId).name === "Staff Kim", "메뉴 「내 이름 바꾸기」로 자기 이름을 바꿈");
   // 9-1b) 관리 탭 트리: 시스템 관리자는 전체 · 이름 바꾸기 · 겸직 표시 · 삭제 요청 → 시스템 관리자 삭제
   const rootG = sb.gm.find(m => m.user_id === rootId && m.role === "manager").group_id;
   const subG = "g-sub-test"; sb.groups.push({ id: subG, name: "현장 1조", parent_id: rootG });

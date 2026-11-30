@@ -695,6 +695,14 @@
     $("#mSettings").textContent = root ? "기기 이름·볼트 이름" : "기기 이름";
     $("#menu").hidden = false;
   }
+  /* 내 이름 (관리 화면·승인 대기 화면에 보이는 이름) */
+  async function editMyName() {
+    const n = (prompt("내 이름 (관리자와 팀 화면에 보입니다)", (profile && profile.name) || "") || "").trim().replace(/\s+/g, " ");
+    if (!n || n === (profile && profile.name)) return;
+    if (n.length > 60) { toast("이름이 너무 깁니다"); return; }
+    try { await sb("PATCH", `/rest/v1/profiles?id=eq.${sess.uid}`, { name: n }); profile.name = n; LS.set("profile", profile); toast("이름을 바꿨습니다"); }
+    catch (e) { toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : e.message, 6000); }
+  }
   function editSettings() {
     const d = prompt("이 기기 이름", cfg.device); if (d == null) return;
     let v = cfg.vault;
@@ -1279,6 +1287,7 @@
     $("#mClose").onclick = () => $("#menu").hidden = true;
     $("#mSync").onclick = () => { $("#menu").hidden = true; sync({ loud: true }); };
     $("#mSettings").onclick = () => { $("#menu").hidden = true; editSettings(); };
+    $("#mName").onclick = () => { $("#menu").hidden = true; editMyName(); };
     $("#mLogout").onclick = logout;
     $("#mTeam").onclick = openTeam;
     $("#mHist").onclick = openHist;

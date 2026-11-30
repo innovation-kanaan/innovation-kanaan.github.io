@@ -628,6 +628,9 @@
     "이 팀에서만 뺄까요? 다른 팀에는 그대로 남습니다.": ["Remove them from this team only? They stay in their other teams.", "只从这个小组移除吗？在其他小组中保留。", "このチームからだけ外しますか？ほかのチームにはそのまま残ります。", "Chỉ bỏ khỏi nhóm này? Họ vẫn ở các nhóm khác.", "Keluarkan dari tim ini saja? Mereka tetap di tim lain."],
     "팀 이름": ["Team name", "小组名称", "チーム名", "Tên nhóm", "Nama tim"],
     "아직 맡은 팀이 없습니다.": ["You don't manage any team yet.", "您还没有负责的小组。", "まだ担当するチームがありません。", "Bạn chưa phụ trách nhóm nào.", "Anda belum mengelola tim."],
+    "내 이름 바꾸기": ["Change my name", "修改我的名字", "自分の名前を変える", "Đổi tên của tôi", "Ganti nama saya"],
+    "내 이름 (관리자와 팀 화면에 보입니다)": ["My name (shown to managers and on team screens)", "我的名字（负责人和小组页面中显示）", "自分の名前（管理者とチーム画面に表示されます）", "Tên của tôi (hiện cho quản lý và trên màn hình nhóm)", "Nama saya (tampil untuk manajer dan di layar tim)"],
+    "이름이 너무 깁니다": ["The name is too long", "名字太长", "名前が長すぎます", "Tên quá dài", "Nama terlalu panjang"],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일

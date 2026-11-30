@@ -77,11 +77,28 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   // 대표는 관리 안내를 이미 봤다고 치기 (관리 안내는 i18n.js에서 확인)
   await A.evaluate(() => { const w = window.__wl, p = [...w.files.keys()].find(k => /(^|\/)앱 설정\.md$/.test(k) && !w.files.get(k).deleted) || "0. 메인/설정/앱 설정.md"; const r = w.files.get(p); w.vfs.writeText(p, ((r && !r.deleted && r.text) || "").replace(/\n?$/, "\n") + "관리 안내: 끝\n"); });
 
+  // 3-1) 작성 중 자동 임시저장: 창을 연 채로 꺼져도(새로고침) 다시 열면 복원
+  await appFrame(A).evaluate(() => openNewPage({})); await sleep(700);
+  await appFrame(A).fill("#npTitle", "정전 시험"); await appFrame(A).fill("#npBody", "저장 버튼 누르기 전에 쓰던 글"); await sleep(900);
+  const dn = await appFrame(A).evaluate(async () => (await window.__worklogDrafts.all()).length);
+  check(dn === 1, "쓰는 동안 0.5초 뒤 PC(IndexedDB)에 임시저장: " + dn);
+  await A.reload(); await A.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(3000);
+  if (!(await A.isHidden("#tut"))) await A.click("#tutSkip");
+  check(/작성하던 내용이 있습니다/.test(await appFrame(A).evaluate(() => (document.getElementById("draftBar") || {}).textContent || "")), "다시 열면 맨 위에 「…작성하던 내용이 있습니다」");
+  await appFrame(A).evaluate(() => openNewPage({})); await sleep(1200);
+  check(await appFrame(A).inputValue("#npBody") === "저장 버튼 누르기 전에 쓰던 글" && await appFrame(A).inputValue("#npTitle") === "정전 시험", "같은 창을 열면 쓰던 내용이 그대로 채워짐");
+  check(/복원했습니다/.test(await appFrame(A).evaluate(() => document.querySelector("#newPgDlg .draftNote").textContent)), "창 안에 「…복원했습니다 [버리기]」");
+  await appFrame(A).evaluate(() => document.querySelector('#newPgDlg .draftNote button').click()); await sleep(500);
+  check(await appFrame(A).inputValue("#npBody") === "" && (await appFrame(A).evaluate(async () => (await window.__worklogDrafts.all()).length)) === 0, "「버리기」 → 빈 칸으로, 임시저장본 삭제");
+  await appFrame(A).fill("#npBody", "닫으면 지워짐"); await sleep(800);
+  await appFrame(A).evaluate(() => document.getElementById("newPgDlg").close()); await sleep(1600);
+  check((await appFrame(A).evaluate(async () => (await window.__worklogDrafts.all()).length)) === 0 && !(await appFrame(A).evaluate(() => document.getElementById("draftBar"))), "창을 닫으면(저장·취소) 임시저장본 정리");
+
   // 4) 쓰기 → 올리기
   await appFrame(A).evaluate(() => addTodo("Supabase 시험 할 일"));
   await sleep(4500);
   check((sb.content(rootId)[todoPath] || "").includes("Supabase 시험 할 일"), "To-Do 추가가 Supabase에 올라감");
-  check(/동기화됨/.test(await A.textContent("#pill")), "표시: " + await A.textContent("#pill"));
+  check(/서버 저장 완료/.test(await A.textContent("#pill")), "표시: " + await A.textContent("#pill"));
 
   // 5) 오프라인 → 대기 → 새로고침해도 남음 → 연결되면 올라감
   sb.down = true;

@@ -631,6 +631,13 @@
     "내 이름 바꾸기": ["Change my name", "修改我的名字", "自分の名前を変える", "Đổi tên của tôi", "Ganti nama saya"],
     "내 이름 (관리자와 팀 화면에 보입니다)": ["My name (shown to managers and on team screens)", "我的名字（负责人和小组页面中显示）", "自分の名前（管理者とチーム画面に表示されます）", "Tên của tôi (hiện cho quản lý và trên màn hình nhóm)", "Nama saya (tampil untuk manajer dan di layar tim)"],
     "이름이 너무 깁니다": ["The name is too long", "名字太长", "名前が長すぎます", "Tên quá dài", "Nama terlalu panjang"],
+    "서버 저장 완료 ✓": ["Saved to server ✓", "已保存到服务器 ✓", "サーバーに保存済み ✓", "Đã lưu lên máy chủ ✓", "Tersimpan di server ✓"],
+    "버리기": ["Discard", "丢弃", "破棄", "Bỏ", "Buang"],
+    "보기": ["Show", "查看", "見る", "Xem", "Lihat"],
+    "같은 창을 다시 열면 자동으로 채워집니다.": ["Open the same window again and it fills in automatically.", "再次打开同一个窗口时会自动填入。", "同じウィンドウをもう一度開くと自動で入ります。", "Mở lại đúng cửa sổ đó, nội dung sẽ tự điền vào.", "Buka jendela yang sama lagi, isinya terisi otomatis."],
+    "서버에 아직 못 보낸 변경이나 작성하던 내용이 이 기기에 있습니다.\n\n확인: 이 기기에서 모두 지우고 로그아웃 (공용 PC라면 이쪽)\n취소: 다음 질문으로": ["This device still has changes not sent to the server, or writing in progress.\n\nOK: delete it all from this device and sign out (choose this on a shared PC)\nCancel: next question", "本设备上还有未发送到服务器的更改或正在写的内容。\n\n确定：从本设备全部删除并退出（公用电脑请选这个）\n取消：下一个问题", "この端末に、まだサーバーに送っていない変更か書きかけの内容があります。\n\nOK：この端末からすべて消してログアウト（共用PCならこちら）\nキャンセル：次の質問へ", "Thiết bị này còn thay đổi chưa gửi lên máy chủ hoặc nội dung đang viết.\n\nOK: xóa hết trên thiết bị này và đăng xuất (máy dùng chung thì chọn cái này)\nHủy: câu hỏi tiếp theo", "Perangkat ini masih menyimpan perubahan yang belum dikirim ke server atau tulisan yang belum selesai.\n\nOK: hapus semua dari perangkat ini lalu keluar (pilih ini di PC bersama)\nBatal: pertanyaan berikutnya"],
+    "작성하던 내용을 모두 버릴까요?": ["Discard everything you were writing?", "要丢弃所有正在写的内容吗？", "書いていた内容をすべて破棄しますか？", "Bỏ toàn bộ nội dung đang viết?", "Buang semua yang sedang ditulis?"],
+    "이 기기에 남겨 두고 로그아웃할까요?\n같은 계정으로 다시 로그인하면 이어서 보냅니다. 다른 사람이 로그인하면 그때 지워집니다.": ["Sign out and keep it on this device?\nIf you sign in again with the same account, it will be sent. If someone else signs in, it will be deleted then.", "保留在本设备上并退出登录吗？\n用同一账号再次登录时会继续发送。其他人登录时会删除。", "この端末に残したままログアウトしますか？\n同じアカウントで再ログインすると続けて送ります。ほかの人がログインするとその時に消えます。", "Giữ lại trên thiết bị này và đăng xuất?\nĐăng nhập lại cùng tài khoản sẽ gửi tiếp. Nếu người khác đăng nhập thì sẽ bị xóa.", "Keluar dan simpan di perangkat ini?\nJika login lagi dengan akun yang sama, akan dikirim lanjut. Jika orang lain login, akan dihapus saat itu."],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일
@@ -639,6 +646,11 @@
   /* ---------- 틀 (사용자 글이 들어가는 문구) ----------
      [정규식, [en, zh, ja, vi, id]] · $1… 은 잡은 부분 (사전에 있으면 그것도 번역) */
   const P = [
+    [/^PC에 저장됨 ✓ · 서버 전송 대기 (\d+)건$/, ["Saved on this PC ✓ · $1 waiting for server", "已保存在本机 ✓ · 等待发送 $1 条", "PCに保存済み ✓ · サーバー送信待ち $1件", "Đã lưu trên máy ✓ · $1 mục chờ gửi", "Tersimpan di PC ✓ · $1 menunggu dikirim"]],
+    [/^오프라인 · PC에 저장됨 ✓ · 대기 (\d+)건$/, ["Offline · Saved on this PC ✓ · $1 waiting", "离线 · 已保存在本机 ✓ · 等待 $1 条", "オフライン · PCに保存済み ✓ · $1件待ち", "Ngoại tuyến · Đã lưu trên máy ✓ · $1 mục chờ", "Offline · Tersimpan di PC ✓ · $1 menunggu"]],
+    [/^동기화 오류 · PC에 저장됨 ✓ · 대기 (\d+)건$/, ["Sync error · Saved on this PC ✓ · $1 waiting", "同步错误 · 已保存在本机 ✓ · 等待 $1 条", "同期エラー · PCに保存済み ✓ · $1件待ち", "Lỗi đồng bộ · Đã lưu trên máy ✓ · $1 mục chờ", "Galat sinkron · Tersimpan di PC ✓ · $1 menunggu"]],
+    [/^(\d+)월 (\d+)일 (\d+)시 (\d+)분에 작성하던 내용이 있습니다$/, ["You have unsaved writing from $1/$2 $3:$4", "有 $1月$2日 $3:$4 正在写的内容", "$1月$2日 $3時$4分に書いていた内容があります", "Có nội dung đang viết lúc $3:$4 ngày $2/$1", "Ada tulisan yang belum disimpan dari $2/$1 $3:$4"]],
+    [/^(\d+)월 (\d+)일 (\d+)시 (\d+)분에 작성하던 내용을 복원했습니다$/, ["Restored what you were writing on $1/$2 at $3:$4", "已恢复 $1月$2日 $3:$4 正在写的内容", "$1月$2日 $3時$4分に書いていた内容を復元しました", "Đã khôi phục nội dung đang viết lúc $3:$4 ngày $2/$1", "Tulisan dari $2/$1 $3:$4 dipulihkan"]],
     [/^🗑 삭제 요청 (\d+)건$/, ["🗑 $1 deletion requests", "🗑 删除申请 $1 条", "🗑 削除依頼 $1件", "🗑 $1 yêu cầu xóa", "🗑 $1 permintaan hapus"]],
     [/^「(.+)」의 계정과 업무일지 자료를 모두 지웁니다\. 되돌릴 수 없습니다\.\n\n계속할까요\?$/s, ["This deletes the account and all journal data of \"$1\". It can't be undone.\n\nContinue?", "将删除「$1」的账号和全部工作日志资料，无法恢复。\n\n要继续吗？", "「$1」のアカウントと業務日誌のデータをすべて削除します。元に戻せません。\n\n続けますか？", "Sẽ xóa tài khoản và mọi dữ liệu nhật ký của \"$1\". Không thể khôi phục.\n\nTiếp tục?", "Akun dan semua data jurnal \"$1\" akan dihapus. Tidak bisa dibatalkan.\n\nLanjutkan?"]],
     [/^되돌리지 못했습니다: (.+)$/s, ["Couldn't reset: $1", "未能恢复：$1", "戻せませんでした: $1", "Không thể đặt lại: $1", "Gagal mengembalikan: $1"]],

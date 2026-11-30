@@ -166,12 +166,12 @@
   function renderPill() {
     const el = $("#pill"); if (!el) return;
     const n = pending(), c = state.conflicts.length;
-    let cls = "ok", txt = "동기화됨";
+    let cls = "ok", txt = "서버 저장 완료 ✓";
     if (c) { cls = "warn"; txt = `충돌 ${c}건 · 눌러서 고르기`; }
     else if (state.syncing) { cls = "busy"; txt = "동기화 중…"; }
-    else if (!state.online || state.error === "offline") { cls = "off"; txt = n ? `오프라인 · 대기 ${n}건` : "오프라인"; }
-    else if (state.error) { cls = "err"; txt = n ? `동기화 오류 · 대기 ${n}건` : "동기화 오류"; }
-    else if (n) { cls = "busy"; txt = `대기 ${n}건`; }
+    else if (!state.online || state.error === "offline") { cls = "off"; txt = n ? `오프라인 · PC에 저장됨 ✓ · 대기 ${n}건` : "오프라인"; }
+    else if (state.error) { cls = "err"; txt = n ? `동기화 오류 · PC에 저장됨 ✓ · 대기 ${n}건` : "동기화 오류"; }
+    else if (n) { cls = "busy"; txt = `PC에 저장됨 ✓ · 서버 전송 대기 ${n}건`; }
     el.className = "pill " + cls; el.textContent = txt;
     el.title = state.error && state.error !== "offline" ? state.error : (state.lastSync ? "마지막 동기화 " + new Date(state.lastSync).toLocaleString() : "");
   }
@@ -644,7 +644,7 @@
     try { for (const k of Object.keys(localStorage)) if ((k.startsWith("wl-") && !keep.includes(k.slice(3))) || k.startsWith("worklog-")) localStorage.removeItem(k); } catch { }
     try { if (dbp) { const d = await dbp; d.close(); dbp = null; } } catch { dbp = null; }
     const del = n => new Promise(res => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
-    await del("worklog-sb"); await del("worklog-app");
+    await del("worklog-sb"); await del("worklog-app"); await del("worklog-drafts");
     files.clear(); dirs.clear(); drive.tok = null; drive.q.clear(); drive.del.clear();
     profile = null; state.lastSync = 0;
   }
@@ -667,11 +667,23 @@
     await start();
     if (pluginCode) showPluginCode();
   }
+  async function draftCount() {
+    try { const d = $("#app") && $("#app").contentWindow && $("#app").contentWindow.__worklogDrafts; if (d) { d.saveAll(); return (await d.all()).length; } } catch { }
+    return 0;
+  }
   async function logout() {
-    const n = pending();
-    if (!confirm((n ? `아직 올리지 못한 변경이 ${n}건 있습니다. 로그아웃하면 이 기기에서 사라집니다.\n\n` : "") + "이 기기에서 로그아웃하고 저장된 사본을 지울까요?")) return;
+    $("#menu").hidden = true;
+    try { await sync(); } catch { }
+    const n = pending(), dn = await draftCount();
+    let keep = false;
+    if (n || dn) {
+      if (!confirm("서버에 아직 못 보낸 변경이나 작성하던 내용이 이 기기에 있습니다.\n\n확인: 이 기기에서 모두 지우고 로그아웃 (공용 PC라면 이쪽)\n취소: 다음 질문으로")) {
+        if (!confirm("이 기기에 남겨 두고 로그아웃할까요?\n같은 계정으로 다시 로그인하면 이어서 보냅니다. 다른 사람이 로그인하면 그때 지워집니다.")) return;
+        keep = true;
+      }
+    } else if (!confirm("이 기기에서 로그아웃하고 저장된 사본을 지울까요?")) return;
     try { await fetch(`${SB_URL}/auth/v1/logout`, { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + (sess && sess.access_token) } }); } catch { }
-    sess = null; await wipeLocal(["cfg"]);
+    if (keep) { LS.del("sess"); sess = null; } else { sess = null; await wipeLocal(["cfg"]); }
     location.reload();
   }
   /* 처음 상태로 되돌리기: 내 글 파일을 모두 지운 표시(30일 동안 「지운 내용 살리기」에 남음) → 이 기기 사본 비우기 → 다시 열기 */
@@ -1068,6 +1080,7 @@
     window.__worklogHost = {
       web: true,
       isManager: () => isManager(),
+      uid: () => (sess && sess.uid) || "",
       isRoot: () => !!(profile && profile.is_root),
       tabChanged,
       get lang() { return (profile && profile.lang) || "ko"; },
@@ -1363,6 +1376,8 @@
   const curLang = () => profile && (state.ready || profile.is_root || (profile.lang || "ko") !== "ko") ? profile.lang || "ko" : navLang();
   const I18N = window.WLI18N ? WLI18N.start(document, window, curLang) : { refresh() { } };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+  /* 브라우저가 저장 공간을 임의로 비우지 않게 요청 (정전·공간 부족 대비) */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); }).catch(() => { }); } catch { }
   if (!sess) showLogin(); else gate();
   window.__wl = { files, vfs, sync, state, profile: () => profile };
 })();

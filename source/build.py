@@ -32,7 +32,7 @@ PATCHES = [
     ('function addCollab(name, text){',
      'function addCollabPerson(){\n  const n = (prompt("누구에게 답할 일인가요? 이름을 넣어 주세요") || "").trim();\n  if (!n) return;\n  if (/[\\n#\\[\\]]/.test(n)){ toast("이름에 # [ ] 는 쓸 수 없습니다"); return; }\n  if (data.collab && !data.collab.missing && parseCollab(data.collab.lines).sections.some(s => s.name === n)){ toast("같은 이름이 이미 있습니다"); return; }\n  return mutate("collab", lines => { insertAfterContent(lines, fmEnd(lines), bodyEnd(lines), ["", `## ${n}`]); });\n}\nfunction addCollab(name, text){'),
     # 자료 탭 「📂 폴더 허락」 (folders.js)
-    ('</body>', '<script src="folders.js"></script>\n</body>'),
+    ('</body>', '<script src="folders.js"></script>\n<script src="drafts.js"></script>\n</body>'),
     # 화면 번역 (i18n.js) · 언어는 바깥 화면(HOST.lang)에서 받는다
     ('<head>\n<meta charset="utf-8">',
      '<head>\n<meta charset="utf-8">\n<script src="i18n.js"></script>\n<script>window.WLI18N && WLI18N.start(document, window, () => { try { return (window.parent !== window && window.parent.__worklogHost && window.parent.__worklogHost.lang) || "ko"; } catch { return "ko"; } });</script>'),

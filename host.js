@@ -576,7 +576,7 @@
   }
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
-  function hideLayers() { if (!$("#team").classList.contains("page")) $("#team").hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; }
+  function hideLayers() { for (const id of ["#team", "#notice"]) if (!$(id).classList.contains("page")) $(id).hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; }
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
@@ -746,9 +746,99 @@
   /* 관리 탭: 앱의 탭 줄 아래를 팀 관리 화면으로 덮는다 */
   function teamTop() { try { const f = $("#app"), n = f.contentDocument.querySelector(".tabs"); return Math.max(0, f.getBoundingClientRect().top + n.getBoundingClientRect().bottom + 4); } catch { return 56; } }
   function tabChanged(t) {
-    const el = $("#team");
+    const el = $("#team"), nl = $("#notice");
     if (t === "admin" && isManager()) openTeam(true);
     else if (el.classList.contains("page")) { el.classList.remove("page"); el.hidden = true; }
+    if (t === "notice") openNotice();
+    else if (nl.classList.contains("page")) { nl.classList.remove("page"); nl.hidden = true; }
+  }
+  /* ---------------- 공지 탭 ----------------
+     공지는 Supabase의 notices 표에만 있다 (옵시디언·파일 동기화와 무관).
+     받는 사람: 전체 공지 · 내가 쓴 공지 · 내가 속한 팀이나 그 위 팀이 받는 공지 */
+  let notices = [], noticeSeen = new Set();
+  const pickL = o => { if (!o || typeof o !== "object") return String(o || ""); const l = curLang(); return o[l] || o.ko || o["*"] || Object.values(o)[0] || ""; };
+  const nDate = t => { try { const l = curLang(); return new Date(t).toLocaleString(l === "zh" ? "zh-CN" : l, { dateStyle: "medium", timeStyle: "short" }); } catch { return String(t).slice(0, 16); } };
+  const nUnread = () => notices.filter(n => !n.is_read).length;
+  function noticeBadge() {
+    try {
+      const b = $("#app").contentDocument.querySelector('.tabs button[data-tab="notice"]'); if (!b) return;
+      let s = b.querySelector(".nbadge");
+      if (!s) { s = b.ownerDocument.createElement("span"); s.className = "nbadge"; s.style.cssText = "display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:16px;text-align:center"; b.appendChild(s); }
+      const n = nUnread(); s.textContent = n > 99 ? "99+" : String(n); s.hidden = !n;
+    } catch { }
+  }
+  const noticeErr = e => /my_notices|post_notice|delete_notice|read_notices|Could not find the function/.test(e.message) ? "Supabase에 6번 SQL(공지)을 먼저 실행해 주세요."
+    : /no target/.test(e.message) ? "받는 팀을 하나 이상 골라 주세요." : /empty/.test(e.message) ? "제목과 내용을 넣어 주세요."
+    : /no permission/.test(e.message) ? "이 팀에는 공지를 보낼 권한이 없습니다." : e.message;
+  async function loadNotices() {
+    if (!sess || !profile || profile.status !== "active") return;
+    try { notices = (await rpc("my_notices")) || []; }
+    catch (e) { if (!$("#notice").hidden) $("#nList").innerHTML = `<p class="err">${esc(noticeErr(e))}</p>`; return; }
+    noticeBadge();
+    if (!$("#notice").hidden) { drawNotices(); markNoticesRead(); }
+  }
+  loadNotices.at = 0;
+  function drawNotices() {
+    const box = $("#nList");
+    if (!notices.length) { box.innerHTML = '<p class="muted">아직 공지가 없습니다.</p>'; return; }
+    box.innerHTML = notices.map(n => {
+      const isNew = !n.is_read || noticeSeen.has(n.id);
+      const to = n.to_all ? '<span>전체</span>' : `<span class="utext">${esc((n.group_names || []).join(", "))}</span>`;
+      return `<div class="ncard${isNew ? " unread" : ""}">
+        <div class="nhead"><b class="utext">${esc(pickL(n.title))}</b>${isNew ? '<span class="ndot">새 공지</span>' : ""}</div>
+        <div class="nmeta"><span class="utext">${esc(n.author_name || "")}</span> · <span class="utext">${esc(nDate(n.created_at))}</span> · <span>받는 곳:</span> ${to}</div>
+        <div class="nbody utext">${esc(pickL(n.body))}</div>
+        ${n.can_delete ? `<div class="btns" style="margin-top:8px"><button type="button" class="danger" data-a="ndel" data-id="${esc(n.id)}">삭제</button></div>` : ""}
+      </div>`;
+    }).join("");
+  }
+  async function markNoticesRead() {
+    const ids = notices.filter(n => !n.is_read).map(n => n.id); if (!ids.length) return;
+    try { await rpc("read_notices", { p_ids: ids }); for (const n of notices) if (ids.includes(n.id)) { n.is_read = true; noticeSeen.add(n.id); } noticeBadge(); } catch { }
+  }
+  async function openNotice() {
+    hideLayers(); const el = $("#notice"); el.classList.add("page"); el.style.setProperty("--tt", teamTop() + "px"); el.hidden = false;
+    $("#nNew").hidden = !isManager() || !$("#nForm").hidden;
+    if (!notices.length) $("#nList").innerHTML = '<p class="muted">불러오는 중…</p>'; else drawNotices();
+    await loadNotices();
+    if (notices.length) { drawNotices(); markNoticesRead(); }
+  }
+  function closeNotice() {
+    const el = $("#notice");
+    if (el.classList.contains("page")) { try { $("#app").contentWindow.showTab("journal"); } catch { } }
+    el.classList.remove("page"); el.hidden = true;
+  }
+  async function noticeCompose() {
+    $("#nForm").hidden = false; $("#nNew").hidden = true; $("#nMsg").textContent = "";
+    const d = LS.get("noticeDraft", null); if (d) { $("#nTitle").value = d.t || ""; $("#nBody").value = d.b || ""; }
+    const box = $("#nTo"); box.innerHTML = '<p class="muted">불러오는 중…</p>';
+    let gs = []; try { gs = (await rpc("my_groups")) || []; } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    const root = !!profile.is_root, byId = new Map(gs.map(g => [g.id, g]));
+    const depth = g => { let n = 0, c = g; while (c && c.parent_id && byId.has(c.parent_id) && n < 20) { c = byId.get(c.parent_id); n++; } return n; };
+    const order = []; const walk = (pid, lv) => gs.filter(g => (g.parent_id && byId.has(g.parent_id) ? g.parent_id : null) === pid).forEach(g => { order.push([g, lv]); walk(g.id, lv + 1); }); walk(null, 0);
+    for (const g of gs) if (!order.some(o => o[0] === g)) order.push([g, depth(g)]);
+    const sel = new Set((d && d.g) || []);
+    box.innerHTML = (root ? `<label><input type="checkbox" id="nAll"${d && d.all ? " checked" : ""}> <b>전체</b></label><br>` : "")
+      + (order.length ? order.map(([g, lv]) => `<label style="margin-left:${lv * 14}px"><input type="checkbox" class="nG" value="${esc(g.id)}"${sel.has(g.id) ? " checked" : ""}> <span class="utext">${esc(g.name)}</span></label>`).join("") : '<p class="muted">내가 맡은 팀이 없습니다.</p>');
+  }
+  function noticeKeep() {
+    const g = [...document.querySelectorAll("#nTo .nG:checked")].map(i => i.value), all = !!($("#nAll") && $("#nAll").checked);
+    LS.set("noticeDraft", { t: $("#nTitle").value, b: $("#nBody").value, g, all });
+  }
+  function noticeCancel(ask = true) {
+    if (ask && ($("#nTitle").value.trim() || $("#nBody").value.trim()) && !confirm("쓰던 공지를 지울까요?")) return;
+    LS.del("noticeDraft"); $("#nTitle").value = ""; $("#nBody").value = ""; $("#nForm").hidden = true; $("#nNew").hidden = !isManager();
+  }
+  async function noticeSend() {
+    const title = $("#nTitle").value.trim(), body = $("#nBody").value.replace(/\s+$/, "");
+    const all = !!($("#nAll") && $("#nAll").checked), g = [...document.querySelectorAll("#nTo .nG:checked")].map(i => i.value);
+    const msg = $("#nMsg"); msg.textContent = "";
+    if (!title || !body.trim()) { msg.textContent = "제목과 내용을 넣어 주세요."; return; }
+    if (!all && !g.length) { msg.textContent = "받는 팀을 하나 이상 골라 주세요."; return; }
+    const btn = $("#nSend"); btn.disabled = true;
+    try { await rpc("post_notice", { p_title: title, p_body: body, p_groups: all ? [] : g, p_all: all }); noticeCancel(false); toast("공지를 보냈습니다"); await loadNotices(); drawNotices(); }
+    catch (e) { msg.textContent = noticeErr(e); }
+    finally { btn.disabled = false; }
   }
   function closeTeam() {
     const el = $("#team");
@@ -1107,6 +1197,7 @@
     const f = $("#app");
     const iosApp = (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
     if (iosApp) f.addEventListener("load", () => { try { f.contentDocument.documentElement.classList.add("ios-app"); } catch { } });
+    if (!f.__nl) { f.__nl = 1; f.addEventListener("load", () => { setTimeout(() => { loadNotices.at = Date.now(); loadNotices(); }, 800); }); }
     f.src = "app.html?v=" + (window.WL_VERSION || "");
     f.hidden = false;
     state.ready = true;
@@ -1336,6 +1427,19 @@
     $("#tInvite").onclick = () => makeInvite();
     $("#tList").addEventListener("click", teamAction);
     $("#tClose").onclick = closeTeam;
+    $("#nClose").onclick = closeNotice;
+    $("#nNew").onclick = noticeCompose;
+    $("#nCancel").onclick = () => noticeCancel();
+    $("#nSend").onclick = noticeSend;
+    $("#nForm").addEventListener("input", noticeKeep);
+    $("#nForm").addEventListener("change", noticeKeep);
+    $("#nList").addEventListener("click", async e => {
+      const b = e.target.closest('button[data-a="ndel"]'); if (!b) return;
+      if (!confirm("이 공지를 삭제할까요? 받은 사람 모두에게서 사라집니다.")) return;
+      try { await rpc("delete_notice", { p_id: b.dataset.id }); notices = notices.filter(n => n.id !== b.dataset.id); drawNotices(); noticeBadge(); toast("삭제했습니다"); } catch (er) { toast(noticeErr(er)); }
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - loadNotices.at > 120000) { loadNotices.at = Date.now(); loadNotices(); } });
+    setInterval(() => { if (!document.hidden) loadNotices(); }, 300000);
     $("#tGuide").onclick = () => openTutorial("admin");
     window.addEventListener("resize", () => { const el = $("#team"); if (el.classList.contains("page")) el.style.setProperty("--tt", teamTop() + "px"); });
     $("#tCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#tLinkUrl").value); toast("복사했습니다"); } catch { $("#tLinkUrl").select(); } };

@@ -45,7 +45,7 @@ PATCHES = [
     ('applyCatSettings(); applyLayoutSettings();',
      'applyCatSettings(); applyLayoutSettings(); applyTabSettings();'),
     ('function colCount(){',
-     '/* 앱 설정의 「탭:」 줄 (예: 탭: memo,pdf) · 없으면 모든 탭을 보인다. 업무일지 탭은 늘 보인다 */\nfunction applyTabSettings(){\n  const v = (SETTINGS["탭"] || "").trim();\n  const on = v ? new Set(["journal", ...v.split(",").map(s => s.trim())]) : null;\n  const adm = (() => { try{ const H = window.__worklogHost || (parent && parent.__worklogHost); return !!(H && H.isManager && H.isManager()); }catch{ return false; } })();\n  document.querySelectorAll(".tabs button").forEach(b => { b.hidden = b.dataset.tab === "admin" ? !adm : !!on && !on.has(b.dataset.tab); });\n  if ((curTab === "admin" && !adm) || (on && curTab !== "admin" && !on.has(curTab))) showTab("journal");\n}\nfunction colCount(){'),
+     '/* 앱 설정의 「탭:」 줄 (예: 탭: memo,pdf) · 없으면 모든 탭을 보인다. 업무일지 탭은 늘 보인다 */\nfunction applyTabSettings(){\n  const v = (SETTINGS["탭"] || "").trim();\n  const on = v ? new Set(["journal", ...v.split(",").map(s => s.trim())]) : null;\n  const adm = (() => { try{ const H = window.__worklogHost || (parent && parent.__worklogHost); return !!(H && H.isManager && H.isManager()); }catch{ return false; } })();\n  document.querySelectorAll(".tabs button").forEach(b => { b.hidden = b.dataset.tab === "admin" ? !adm : b.dataset.tab === "notice" ? false : !!on && !on.has(b.dataset.tab); });\n  if ((curTab === "admin" && !adm) || (on && curTab !== "admin" && curTab !== "notice" && !on.has(curTab))) showTab("journal");\n}\nfunction colCount(){'),
     # 기본 일정 카테고리(휴일·개인 일정·생일)도 뺄 수 있게: 앱 설정에 {"id":"holi","off":true} 로 저장
     ('  const out = [];\n  for (const s of saved){\n    if (!s || !s.id || out.some(x => x.id === s.id)) continue;',
      '  const out = [], off = new Set(saved.filter(s => s && s.off && s.id !== "sched").map(s => s.id));\n  for (const s of saved){\n    if (!s || !s.id || s.off || out.some(x => x.id === s.id)) continue;'),
@@ -59,7 +59,7 @@ PATCHES = [
      '      if (catOf("birth")) u.push({ key: "bday", title: "생일 목록", col: 1 });\n      for (const k of Object.keys(DLISTS)) if (DLISTS[k].user || catOf(k)) u.push('),
     # 「관리」 탭: 관리자에게만 보이고, 누르면 바깥 화면(웹앱)이 팀 관리를 탭 자리에 보여 준다
     ('<button data-tab="pdf">자료</button></nav>',
-     '<button data-tab="pdf">자료</button><button data-tab="admin" hidden>관리</button></nav>'),
+     '<button data-tab="pdf">자료</button><button data-tab="notice">공지</button><button data-tab="admin" hidden>관리</button></nav>'),
     ('  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));\n  if (t === "meal") renderMeal();',
      '  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));\n  try{ const H = window.__worklogHost || (parent && parent.__worklogHost); if (H && H.tabChanged) H.tabChanged(t); }catch{}\n  if (t === "meal") renderMeal();'),
     # 자료 추가 「위치」 목록: 앱이 쓰는 내부 파일(업무일지 구성품·설정·달력)은 빼고 내 자료만

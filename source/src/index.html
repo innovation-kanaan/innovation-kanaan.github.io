@@ -29,7 +29,7 @@ html,body{min-height:100vh;min-height:100dvh}
 .layer[hidden]{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto}
 .card.wide{max-width:720px}
-#team.page{top:var(--tt,56px);z-index:40;background:var(--bg);align-items:flex-start;overflow:auto;padding:8px 12px 70px}
+#notice.page,#team.page{top:var(--tt,56px);z-index:40;background:var(--bg);align-items:flex-start;overflow:auto;padding:8px 12px 70px}
 .tnode{margin:0}
 .tkids{margin-left:9px;padding-left:12px;border-left:1px solid var(--line)}
 .trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0}
@@ -43,7 +43,16 @@ html,body{min-height:100vh;min-height:100dvh}
 .tacts{margin:0 0 8px 20px}
 .treq{border-color:var(--err)}
 button.danger{color:var(--err)}
-#team.page .card{max-width:900px;max-height:none;overflow:visible;border:none;background:transparent;padding:4px}
+#notice.page .card,#team.page .card{max-width:900px;max-height:none;overflow:visible;border:none;background:transparent;padding:4px}
+.nform{margin-top:10px;padding:10px;border:1px solid var(--line,#444);border-radius:10px}
+.nform input,.nform textarea{width:100%;box-sizing:border-box}.nform textarea{margin-top:6px;resize:vertical}
+#nTo label{display:inline-flex;gap:4px;align-items:center;margin:0 12px 6px 0}
+.ncard{border:1px solid var(--line,#444);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.ncard.unread{border-color:#8b7cf6}
+.nhead{display:flex;gap:8px;align-items:center;font-size:16px}
+.ndot{font-size:11px;background:#e5484d;color:#fff;border-radius:9px;padding:1px 7px}
+.nmeta{font-size:12px;opacity:.7;margin:4px 0 8px}
+.nbody{white-space:pre-wrap;line-height:1.55}
 h2{margin:0 0 6px;font-size:18px}h3{margin:16px 0 8px;font-size:15px}
 p.note,.muted{color:var(--mut);font-size:13px;margin:4px 0 12px}
 label.f{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
@@ -132,6 +141,23 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
     <button id="mLogout" type="button">로그아웃</button>
     <button id="mReset" type="button" style="color:#e5484d">처음 상태로 되돌리기</button>
     <button id="mClose" type="button">닫기</button>
+  </div>
+</div>
+
+<div id="notice" class="layer" hidden>
+  <div class="card wide">
+    <h2>공지</h2>
+    <div class="btns" style="margin-top:0"><button class="pri" type="button" id="nNew" hidden>+ 공지 쓰기</button></div>
+    <div id="nForm" hidden class="nform">
+      <input type="text" id="nTitle" placeholder="제목" maxlength="200">
+      <textarea id="nBody" rows="8" placeholder="내용"></textarea>
+      <p class="muted" style="margin:8px 0 4px">받는 팀 (그 아래 팀 사람도 함께 받습니다)</p>
+      <div id="nTo"></div>
+      <div class="btns"><button class="pri" type="button" id="nSend">보내기</button><button type="button" id="nCancel">취소</button></div>
+      <p class="err" id="nMsg"></p>
+    </div>
+    <div id="nList" style="margin-top:12px"></div>
+    <div class="btns"><button type="button" id="nClose">닫기</button></div>
   </div>
 </div>
 

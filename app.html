@@ -432,7 +432,7 @@ pre.out{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
 <div id="app" hidden>
 <header>
   <div class="toprow">
-    <nav class="tabs"><button data-tab="journal" class="on">업무일지</button><button data-tab="memo">메모</button><button data-tab="meal">식수인원관리</button><button data-tab="pdf">자료</button><button data-tab="admin" hidden>관리</button></nav>
+    <nav class="tabs"><button data-tab="journal" class="on">업무일지</button><button data-tab="memo">메모</button><button data-tab="meal">식수인원관리</button><button data-tab="pdf">자료</button><button data-tab="notice">공지</button><button data-tab="admin" hidden>관리</button></nav>
     <div class="today" id="today"></div>
     <div class="next" id="next"></div>
     <div class="spacer"></div>
@@ -1961,8 +1961,8 @@ function applyTabSettings(){
   const v = (SETTINGS["탭"] || "").trim();
   const on = v ? new Set(["journal", ...v.split(",").map(s => s.trim())]) : null;
   const adm = (() => { try{ const H = window.__worklogHost || (parent && parent.__worklogHost); return !!(H && H.isManager && H.isManager()); }catch{ return false; } })();
-  document.querySelectorAll(".tabs button").forEach(b => { b.hidden = b.dataset.tab === "admin" ? !adm : !!on && !on.has(b.dataset.tab); });
-  if ((curTab === "admin" && !adm) || (on && curTab !== "admin" && !on.has(curTab))) showTab("journal");
+  document.querySelectorAll(".tabs button").forEach(b => { b.hidden = b.dataset.tab === "admin" ? !adm : b.dataset.tab === "notice" ? false : !!on && !on.has(b.dataset.tab); });
+  if ((curTab === "admin" && !adm) || (on && curTab !== "admin" && curTab !== "notice" && !on.has(curTab))) showTab("journal");
 }
 function colCount(){ const n = +((LAYOUT.cols || {})[DEV_GROUP]); return n >= 1 && n <= 3 ? n : (DEV_GROUP === "mobile" ? 1 : 3); }
 function applyColCount(){

@@ -193,7 +193,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(sb.users.get(staffId).lang === "en", "고른 언어가 프로필에 저장됨");
   check(/^탭: pdf$/m.test(sb.content(staffId)["0. 메인/설정/앱 설정.md"] || ""), "고른 탭이 내 설정 파일에 저장되어 올라감");
   const tabs = await appFrame(S).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).map(b => b.dataset.tab).join());
-  check(tabs === "journal,pdf", "앱 탭: 업무일지·자료만 보임: " + tabs);
+  check(tabs === "journal,pdf,notice", "앱 탭: 업무일지·자료(+ 늘 보이는 공지)만 보임: " + tabs);
   const siri = await appFrame(S).evaluate(() => document.body.innerText.includes("Siri"));
   check(!siri, "직원 화면에 Siri 칸 없음");
   const cats = await appFrame(S).evaluate(() => CATS.map(c => c.id).join() + "|" + !!document.getElementById("p-bday") + "|" + !!document.getElementById("p-holi"));
@@ -216,7 +216,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(/staff/.test(teamTxt) && !/To-Do/.test(teamTxt), "팀 관리에는 이름·상태만 (내용 없음)");
 
   const rootTabs = await appFrame(A).evaluate(() => [...document.querySelectorAll(".tabs button")].filter(b => !b.hidden).length);
-  check(rootTabs === 5, "대표 화면 탭: 원래 4개 + 「관리」");
+  check(rootTabs === 6, "시스템 관리자 화면 탭: 원래 4개 + 「공지」「관리」");
 
   // 9-0) 홈 화면 앱(초대 링크 모름)에서는 로그인 뒤 초대 링크를 붙여 넣어 들어감
   if (!(await A.isHidden("#team"))) await A.click("#tClose");
@@ -296,6 +296,37 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   A.off("dialog", dl);
   check(!sb.users.has(gone) && !/삭제 요청/.test(await A.textContent("#tList")), "시스템 관리자가 이름을 입력해 삭제");
   await A.click("#tClose");
+
+  // 9-1c) 공지 탭: 첫 공지(전체·여러 언어) → 안 읽은 수 → 읽음 · 팀 관리자가 자기 팀에 공지 → 다른 팀은 못 고름
+  sb.notices.push({ id: "n-first", author: rootId, title: { ko: "정전·강제 종료가 나도 쓰던 내용은 남습니다", en: "Your writing survives power cuts" }, body: { ko: "업무일지는 쓰는 내용을 두 단계로 지킵니다.\n\n1. 먼저 이 기기에 저장", en: "Two steps" }, to_all: true, group_ids: [], created_at: sb.now() });
+  await S.reload(); await S.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(3000);
+  const badge = () => appFrame(S).evaluate(() => { const s = document.querySelector('.tabs button[data-tab="notice"] .nbadge'); return s && !s.hidden ? s.textContent : ""; });
+  check(await badge() === "1", "공지 탭에 안 읽은 공지 수 (1)");
+  await appFrame(S).click('.tabs button[data-tab="notice"]'); await S.waitForSelector("#notice:not([hidden])"); await sleep(1500);
+  const nl = await S.evaluate(() => document.querySelector("#nList").innerText);
+  check(/survives power cuts/.test(nl) && /Two steps/.test(nl) && /New/.test(nl) && /All/.test(nl), "첫 공지가 직원 언어(영어)로 보임");
+  check(sb.reads.has("n-first" + staffId) && await badge() === "", "열어 보면 읽음 표시 → 숫자 사라짐");
+  check(!(await S.isHidden("#nNew")), "팀 관리자는 「+ 공지 쓰기」");
+  await S.click("#nNew"); await sleep(1200);
+  check(!(await S.$("#nAll")) && (await S.$$("#nTo .nG")).length === 1 && /현장 1조/.test(await S.textContent("#nTo")), "받는 팀은 내가 맡은 팀만 (전체는 시스템 관리자만)");
+  await S.fill("#nTitle", "1조 안전 교육"); await S.fill("#nBody", "내일 9시에 모입니다.");
+  await S.reload(); await S.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500);
+  await appFrame(S).click('.tabs button[data-tab="notice"]'); await S.waitForSelector("#notice:not([hidden])"); await S.click("#nNew"); await sleep(1200);
+  check(await S.inputValue("#nTitle") === "1조 안전 교육", "쓰던 공지는 새로고침해도 남음");
+  await S.click("#nSend"); await sleep(800);
+  const nm = await S.textContent("#nMsg"); check(/받는 팀을|Choose at least one team/.test(nm), "받는 팀을 안 고르면 안내: " + nm);
+  await S.check("#nTo .nG"); await S.click("#nSend"); await sleep(1500);
+  const sent = sb.notices.find(n => n.title["*"] === "1조 안전 교육");
+  check(!!sent && sent.group_ids.join() === subG && await S.isHidden("#nForm"), "팀 관리자가 자기 팀에 공지를 보냄");
+  await S.screenshot({ path: OUT + "/sb-12-notice.png" });
+  await S.click("#nClose");
+  check(await S.isHidden("#notice"), "닫기 → 업무일지로");
+  await appFrame(A).click('.tabs button[data-tab="notice"]'); await A.waitForSelector("#notice:not([hidden])"); await sleep(1500);
+  check(/1조 안전 교육/.test(await A.textContent("#nList")) && !!(await A.$("#nAll")) === false, "시스템 관리자는 아래 팀 공지도 봄");
+  A.once("dialog", d => d.accept());
+  await A.evaluate(() => document.querySelector('#nList button[data-a="ndel"]').click()); await sleep(1200);
+  check(!sb.notices.some(n => n.title["*"] === "1조 안전 교육"), "시스템 관리자가 공지 삭제");
+  await A.click("#nClose");
 
   // 9-2) 처음 상태로 되돌리기 (직원, 영어): 확인 → 「reset」 입력 → 언어 고르기부터
   const nBefore = Object.keys(sb.content(staffId)).length, hBefore = sb.hist.filter(h => h.owner === staffId && h.deleted).length;

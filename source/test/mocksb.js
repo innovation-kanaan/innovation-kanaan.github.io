@@ -2,7 +2,7 @@
 const crypto = require("crypto");
 const b64u = o => Buffer.from(JSON.stringify(o)).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 class MockSB {
-  constructor() { this.users = new Map(); this.files = new Map(); this.invites = new Map(); this.groups = []; this.gm = []; this.hist = []; this.down = false; this.calls = []; this.nextLogin = null; this.t = Date.parse("2026-11-28T00:00:00Z"); }
+  constructor() { this.users = new Map(); this.files = new Map(); this.invites = new Map(); this.groups = []; this.gm = []; this.hist = []; this.notices = []; this.reads = new Set(); this.down = false; this.calls = []; this.nextLogin = null; this.t = Date.parse("2026-11-28T00:00:00Z"); }
   now() { this.t += 1000; return new Date(this.t).toISOString(); }
   addUser(email, extra = {}) { const id = crypto.randomUUID(); this.users.set(id, { id, email, name: email.split("@")[0], status: "pending", manager_id: null, can_invite: false, is_root: false, ...extra }); return id; }
   byEmail(e) { return [...this.users.values()].find(u => u.email === e); }
@@ -115,6 +115,21 @@ class MockSB {
       case "set_member_name": { if (!(a.p_name || "").trim()) return err("bad name"); if (!(this.active(uid) && (this.isUnder(a.member, uid) || me.is_root))) return err("no permission"); this.users.get(a.member).name = a.p_name.trim(); return j(200, null); }
       case "request_delete": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); const t = this.users.get(a.member); if (a.p_on && t.status !== "disabled") return err("stop first"); t.del_req = a.p_on ? this.now() : null; t.del_by = a.p_on ? uid : null; return j(200, null); }
       case "delete_member": { if (!(this.active(uid) && me.is_root) || a.member === uid) return err("no permission"); const t = this.users.get(a.member); if (!t || t.status !== "disabled") return err("stop first"); this.users.delete(a.member); this.gm = this.gm.filter(x => x.user_id !== a.member); for (const [k, f] of this.files) if (f.owner === a.member) this.files.delete(k); this.hist = this.hist.filter(h => h.owner !== a.member); return j(200, null); }
+      case "my_notices": {
+        if (!this.active(uid)) return j(200, []);
+        const ups = new Set(); for (const x of this.gm.filter(x => x.user_id === uid)) { let c = this.grp(x.group_id), n = 0; while (c && n++ < 50) { ups.add(c.id); c = this.grp(c.parent_id); } }
+        return j(200, this.notices.filter(n => n.to_all || n.author === uid || n.group_ids.some(g => ups.has(g) || this.manages(g, uid))).slice().reverse().map(n => ({ id: n.id, author_name: (this.users.get(n.author) || {}).name || "", title: n.title, body: n.body, to_all: n.to_all, group_names: n.group_ids.map(g => (this.grp(g) || {}).name).filter(Boolean), created_at: n.created_at, is_read: this.reads.has(n.id + uid), can_delete: n.author === uid || me.is_root })));
+      }
+      case "post_notice": {
+        if (!this.active(uid)) return err("no permission");
+        if (!(a.p_title || "").trim() || !(a.p_body || "").trim()) return err("empty");
+        if (a.p_all && !me.is_root) return err("no permission");
+        const gs = a.p_groups || []; if (!a.p_all && !gs.length) return err("no target");
+        if (gs.some(g => !this.manages(g, uid))) return err("no permission");
+        const id = crypto.randomUUID(); this.notices.push({ id, author: uid, title: { "*": a.p_title.trim() }, body: { "*": a.p_body }, to_all: !!a.p_all, group_ids: a.p_all ? [] : gs, created_at: this.now() }); this.reads.add(id + uid); return j(200, id);
+      }
+      case "delete_notice": { const n = this.notices.find(n => n.id === a.p_id); if (!this.active(uid) || !n || !(me.is_root || n.author === uid)) return err("no permission"); this.notices = this.notices.filter(x => x !== n); return j(200, null); }
+      case "read_notices": { for (const id of a.p_ids || []) this.reads.add(id + uid); return j(200, null); }
       case "loose_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => u.id !== uid && !this.gm.some(x => x.user_id === u.id) && !this.uninvited(u.id)).map(u => ({ id: u.id, name: u.name, status: u.status, del_req: u.del_req || null }))); }
       case "set_can_invite": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); this.users.get(a.member).can_invite = a.allow; return j(200, null); }
       case "move_member": {

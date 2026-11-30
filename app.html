@@ -3404,7 +3404,7 @@ function dOpenDlg(it, cat){
   document.getElementById("dDel").hidden = !it;
   dLocHint();
   d.showModal();
-  vaultAllPaths().then(list => { document.getElementById("dLocList").innerHTML = list.slice(0, 5000).map(p => `<option value="${esc(p)}">`).join(""); });
+  vaultAllPaths().then(list => { document.getElementById("dLocList").innerHTML = list.filter(p => !/^0\. 메인\/(업무일지 구성품|설정|달력)\/|^0\. 메인\/- 0 업무일지\.md$/.test(p)).slice(0, 5000).map(p => `<option value="${esc(p)}">`).join(""); });
 }
 function dLocHint(){
   const v = document.getElementById("dLoc").value.trim(), k = v ? locKind(v) : "";

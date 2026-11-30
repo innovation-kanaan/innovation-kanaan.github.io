@@ -639,8 +639,18 @@
     const gi = $("#gateInvGo"); if (gi) gi.onclick = pasteInvite;
     $("#gate").hidden = false;
   }
+  /* 이 브라우저에 남은 다른 사람의 기록 지우기: 사본·폴더 허락·드라이브 연결·화면 상태 (기기 이름과 지금 로그인은 남김) */
+  async function wipeLocal(keep = ["sess", "cfg", "invite", "owner"]) {
+    try { for (const k of Object.keys(localStorage)) if ((k.startsWith("wl-") && !keep.includes(k.slice(3))) || k.startsWith("worklog-")) localStorage.removeItem(k); } catch { }
+    try { if (dbp) { const d = await dbp; d.close(); dbp = null; } } catch { dbp = null; }
+    const del = n => new Promise(res => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
+    await del("worklog-sb"); await del("worklog-app");
+    files.clear(); dirs.clear(); drive.tok = null; drive.q.clear(); drive.del.clear();
+    profile = null; state.lastSync = 0;
+  }
   async function gate() {
     $("#boot").hidden = false; $("#bootMsg").textContent = "로그인 확인 중…";
+    if (sess) { const o = LS.get("owner", null); if (o && o !== sess.uid) await wipeLocal(); LS.set("owner", sess.uid); }
     try {
       await loadProfile();
       const inv = LS.get("invite", "");
@@ -661,8 +671,7 @@
     const n = pending();
     if (!confirm((n ? `아직 올리지 못한 변경이 ${n}건 있습니다. 로그아웃하면 이 기기에서 사라집니다.\n\n` : "") + "이 기기에서 로그아웃하고 저장된 사본을 지울까요?")) return;
     try { await fetch(`${SB_URL}/auth/v1/logout`, { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + (sess && sess.access_token) } }); } catch { }
-    LS.del("sess"); LS.del("profile"); LS.del("lastSync"); sess = null; profile = null;
-    indexedDB.deleteDatabase("worklog-sb");
+    sess = null; await wipeLocal(["cfg"]);
     location.reload();
   }
   /* 처음 상태로 되돌리기: 내 글 파일을 모두 지운 표시(30일 동안 「지운 내용 살리기」에 남음) → 이 기기 사본 비우기 → 다시 열기 */

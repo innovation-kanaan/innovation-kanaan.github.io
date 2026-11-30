@@ -213,6 +213,15 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
   await S2.fill("#gateInv", "초대: " + link2); await S2.click("#gateInvGo"); await sleep(1500);
   check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "붙여 넣은 초대 링크로 들어가 승인 대기");
+  // 같은 브라우저에 앞 사람(다른 계정)의 기록이 남아 있으면 로그인할 때 지움
+  await S2.evaluate(async () => {
+    localStorage.setItem("wl-owner", JSON.stringify("someone-else")); localStorage.setItem("wl-dtok", JSON.stringify({ t: "x", exp: 9e15 }));
+    localStorage.setItem("worklog-dfold", "[1]");
+    await new Promise(r => { const q = indexedDB.open("worklog-app", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => { const t = q.result.transaction("kv", "readwrite"); t.objectStore("kv").put([{ name: "남의 폴더" }], "pcGrants"); t.oncomplete = () => { q.result.close(); r(); }; }; });
+  });
+  await S2.reload(); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 }); await sleep(500);
+  const left2 = await S2.evaluate(async () => ({ ls: Object.keys(localStorage).filter(k => /^wl-dtok$|^worklog-/.test(k)).length, owner: JSON.parse(localStorage.getItem("wl-owner")), dbs: (await indexedDB.databases()).map(d => d.name).filter(n => n === "worklog-app").length }));
+  check(left2.ls === 0 && left2.dbs === 0 && left2.owner === s2, "다른 계정이 쓰던 브라우저: 폴더 허락·드라이브 연결·화면 기록을 지움 " + JSON.stringify(left2));
 
   // 9-1) 옵시디언 연결 코드: 새 로그인을 코드로 보여 주고, 이 브라우저 로그인은 그대로
   const before = await A.evaluate(() => JSON.parse(localStorage.getItem("wl-sess")).refresh_token);

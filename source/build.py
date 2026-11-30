@@ -62,6 +62,9 @@ PATCHES = [
      '<button data-tab="pdf">자료</button><button data-tab="admin" hidden>관리</button></nav>'),
     ('  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));\n  if (t === "meal") renderMeal();',
      '  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));\n  try{ const H = window.__worklogHost || (parent && parent.__worklogHost); if (H && H.tabChanged) H.tabChanged(t); }catch{}\n  if (t === "meal") renderMeal();'),
+    # 자료 추가 「위치」 목록: 앱이 쓰는 내부 파일(업무일지 구성품·설정·달력)은 빼고 내 자료만
+    ('vaultAllPaths().then(list => { document.getElementById("dLocList").innerHTML = list.slice(0, 5000)',
+     'vaultAllPaths().then(list => { document.getElementById("dLocList").innerHTML = list.filter(p => !/^0\\. 메인\\/(업무일지 구성품|설정|달력)\\/|^0\\. 메인\\/- 0 업무일지\\.md$/.test(p)).slice(0, 5000)'),
 ]
 
 def main():

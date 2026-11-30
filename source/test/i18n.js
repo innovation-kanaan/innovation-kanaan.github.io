@@ -104,7 +104,7 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); const e = [...document.querySelectorAll(".acts button")][1]; if (e) e.click(); }); await sleep(600); await app("편집 창");
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("memo"); const b = document.getElementById("memoDirBtn"); if (b) b.click(); }); await sleep(800); await app("메모 폴더 창");
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("pdf"); const b = document.getElementById("dAddBtn"); if (b) b.click(); }); await sleep(800); await app("자료 추가 창");
-        check(await f.evaluate(() => [...document.querySelectorAll("#dLocList option")].every(o => !/업무일지 구성품|설정\/|달력\/|- 0 업무일지/.test(o.value))), `${L}: 자료 추가 「위치」 목록에 앱 내부 파일 없음`);
+        check(await f.evaluate(() => [...document.querySelectorAll("#dLocList option")].every(o => !o.value.endsWith("/") && !/업무일지 구성품|설정\/|달력\/|- 0 업무일지/.test(o.value))), `${L}: 자료 추가 「위치」 목록에 앱 내부 파일 없음`);
         await f.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); showTab("journal"); const c = document.querySelector(".item .acts button.danger"); if (c) c.click(); }); await sleep(500);
         // 협업 「+ 사람 추가」 (확인 창에 이름 넣기)
         p.removeAllListeners("dialog"); p.once("dialog", d => { dlg.push(d.message()); d.accept("이 과장"); });

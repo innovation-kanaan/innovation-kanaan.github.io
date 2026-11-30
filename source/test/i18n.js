@@ -131,7 +131,7 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
         await p.click("#pill"); await sleep(300); await host(); await p.click("#mClose");
         check(!(await f.evaluate(() => document.querySelector('.tabs button[data-tab="admin"]').hidden)), `${L}: 초대 권한이 있으면 「관리」 탭 보임`);
         await f.click('.tabs button[data-tab="admin"]'); await p.waitForSelector("#team:not([hidden])"); await sleep(1200); await host(); await app("관리 탭");
-        check((await p.$$("#tList .hunk")).length === 2, `${L}: 팀 관리에 내가 맡은 그룹 2개 (영업 1팀, 그 아래 A조)`);
+        check((await p.$$("#tList .tnode")).length === 2, `${L}: 팀 관리에 내가 맡은 그룹 2개 (영업 1팀, 그 아래 A조)`);
         for (const a of ["mmove", "gadd", "gmove"]) { await p.evaluate(a => { const b = document.querySelector(`#tList button[data-a="${a}"]`); if (b) b.click(); }, a); await sleep(300); await host(); }
         check((await p.$$('#tList button[data-a="gmove"]')).length === 1, `${L}: 윗그룹을 맡은 곳(A조)만 「그룹 옮기기」`);
         await p.click("#tClose"); await p.click("#pill"); await p.click("#mHist"); await p.waitForSelector("#hist:not([hidden])"); await sleep(800); await host();

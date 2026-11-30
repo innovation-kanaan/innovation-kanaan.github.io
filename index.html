@@ -30,6 +30,19 @@ html,body{min-height:100vh;min-height:100dvh}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto}
 .card.wide{max-width:720px}
 #team.page{top:var(--tt,56px);z-index:40;background:var(--bg);align-items:flex-start;overflow:auto;padding:8px 12px 70px}
+.tnode{margin:0}
+.tkids{margin-left:9px;padding-left:12px;border-left:1px solid var(--line)}
+.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0}
+.trow.tg{padding-top:8px}
+.trow .tw{background:none;border:none;color:var(--mut);padding:0 2px;width:20px;cursor:pointer;font-size:13px}
+.trow .tmore{margin-left:auto;padding:2px 10px}
+.tdot{color:var(--mut);width:14px;text-align:center}
+.tdual{font-size:12px;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:0 6px}
+.tsub{margin:-4px 0 4px 20px;font-size:12px}
+.tsub:empty{display:none}
+.tacts{margin:0 0 8px 20px}
+.treq{border-color:var(--err)}
+button.danger{color:var(--err)}
 #team.page .card{max-width:900px;max-height:none;overflow:visible;border:none;background:transparent;padding:4px}
 h2{margin:0 0 6px;font-size:18px}h3{margin:16px 0 8px;font-size:15px}
 p.note,.muted{color:var(--mut);font-size:13px;margin:4px 0 12px}
@@ -124,7 +137,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 <div id="team" class="layer" hidden>
   <div class="card wide">
     <h2>팀 관리</h2>
-    <p class="note">내가 맡은 그룹과 그 아래 그룹만 보입니다. 한 사람이 여러 그룹에 들어갈 수 있습니다(겸직). 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.</p>
+    <p class="note">내가 맡은 팀과 그 아래 팀만 보입니다. 한 사람이 여러 팀에 들어갈 수 있습니다(겸직). 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.</p>
     <div class="btns" style="margin-top:0"><button class="pri" type="button" id="tInvite">초대 링크 만들기</button></div>
     <div id="tLink" hidden style="margin-top:10px"><p class="muted" id="tLinkG" style="margin:0 0 6px"></p><input type="text" id="tLinkUrl" readonly><div class="btns" style="margin-top:8px"><button type="button" id="tCopy">복사</button></div><p class="muted">14일 동안, 한 사람만 쓸 수 있습니다. 들어온 사람은 여기서 승인해 주세요.</p></div>
     <div id="tList" style="margin-top:12px"></div>

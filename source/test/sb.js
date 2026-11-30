@@ -147,7 +147,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(await A.evaluate(() => document.getElementById("team").classList.contains("page")), "팀 관리는 「관리」 탭 자리에 열림");
   await A.screenshot({ path: OUT + "/sb-10-admin.png" });
   await A.screenshot({ path: OUT + "/sb-03-team.png" });
-  await A.click('#tList button[data-a="approve"]'); await sleep(1500);
+  await A.evaluate(() => document.querySelector('#tList button[data-a="approve"]').click()); await sleep(1500);
   check(sb.users.get(staffId).status === "active", "관리자가 승인");
   await S.click("#gateRetry");
   await S.waitForSelector("#onb:not([hidden])", { timeout: 15000 });
@@ -224,6 +224,46 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(await A.evaluate(b => JSON.parse(localStorage.getItem("wl-sess")).refresh_token === b, before), "이 브라우저 로그인은 그대로");
   await A.click("#plugClose");
   await S.click("#pill"); check(await S.isHidden("#mPlug"), "직원 메뉴에는 연결 코드 없음"); await S.click("#mClose");
+
+  // 9-1b) 관리 탭 트리: 시스템 관리자는 전체 · 이름 바꾸기 · 겸직 표시 · 삭제 요청 → 시스템 관리자 삭제
+  const rootG = sb.gm.find(m => m.user_id === rootId && m.role === "manager").group_id;
+  const subG = "g-sub-test"; sb.groups.push({ id: subG, name: "현장 1조", parent_id: rootG });
+  sb.gm.push({ group_id: subG, user_id: staffId, role: "manager" });
+  const gone = sb.addUser("gone@x.com", { status: "disabled", manager_id: staffId }); sb.gm.push({ group_id: subG, user_id: gone, role: "member" });
+  const loner = sb.addUser("loner@x.com", { status: "active" });
+  if (!(await A.isHidden("#team"))) await A.click("#tClose");
+  await teamTab(A); await sleep(1200);
+  let tl = await A.textContent("#tList");
+  check(/전체/.test(tl) && /현장 1조/.test(tl) && (await A.$$("#tList .tkids .tkids .tnode")).length >= 1, "시스템 관리자: 「전체」 아래 트리로 팀·아래 팀이 보임");
+  check(/어느 팀에도 없는 사람/.test(tl) && /loner/.test(tl), "시스템 관리자: 어느 팀에도 없는 사람도 보임");
+  check((await A.$$("#tList .tdual")).length >= 1 && /다른 팀/.test(tl), "겸직인 사람에 ⧉ 겸직 · 다른 팀 표시");
+  A.once("dialog", d => d.accept("현장 직원"));
+  await A.evaluate(id => document.querySelector(`#tList button[data-a="mren"][data-id="${id}"]`).click(), loner); await sleep(1200);
+  check(sb.users.get(loner).name === "현장 직원", "관리자가 팀원 이름을 바꿈");
+  await A.evaluate(() => document.querySelector('#tList button[data-a="fold"]').click()); await sleep(800);
+  check(!/현장 1조/.test(await A.textContent("#tList")), "▾ 누르면 팀이 접힘");
+  await A.evaluate(() => document.querySelector('#tList button[data-a="fold"]').click()); await sleep(800);
+  // 팀 관리자(직원을 관리자로): 자기 팀만 보이고, 중지된 사람은 「삭제 요청」만
+  sb.users.get(staffId).can_invite = true;
+  await S.reload(); await S.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500);
+  await teamTab(S); await sleep(1200);
+  tl = await S.textContent("#tList");
+  const sTeams = await S.$$eval("#tList .trow.tg b", a => a.map(x => x.textContent).join());
+  check(sTeams === "현장 1조" && !(await S.$$('#tList button[data-a="gtop"]')).length, "팀 관리자: 맡은 팀만 보임 (전체·다른 팀 없음)");
+  check((await S.$$('#tList button[data-a="mdel"]')).length === 0 && (await S.$$('#tList button[data-a="dreq"]')).length === 1, "팀 관리자는 삭제 대신 「삭제 요청」");
+  S.once("dialog", d => d.accept());
+  await S.evaluate(() => document.querySelector('#tList button[data-a="dreq"]').click()); await sleep(1200);
+  check(!!sb.users.get(gone).del_req && (await S.$$('#tList button[data-a="dreqx"]')).length === 1, "삭제 요청이 기록됨");
+  await S.click("#tClose");
+  await A.click("#tClose"); await teamTab(A); await sleep(1200);
+  check(/삭제 요청 1건/.test(await A.textContent("#tList")), "시스템 관리자 화면 맨 위에 삭제 요청");
+  await A.evaluate(() => document.querySelectorAll("#tList .tacts").forEach((x, i) => { if (i === 2) x.hidden = false; })); await A.screenshot({ path: OUT + "/sb-11-tree.png" });
+  const dl = d => d.type() === "prompt" ? d.accept("gone") : d.accept();
+  A.on("dialog", dl);
+  await A.evaluate(() => document.querySelector('#tList .treq button[data-a="mdel"]').click()); await sleep(1500);
+  A.off("dialog", dl);
+  check(!sb.users.has(gone) && !/삭제 요청/.test(await A.textContent("#tList")), "시스템 관리자가 이름을 입력해 삭제");
+  await A.click("#tClose");
 
   // 9-2) 처음 상태로 되돌리기 (직원, 영어): 확인 → 「reset」 입력 → 언어 고르기부터
   const nBefore = Object.keys(sb.content(staffId)).length, hBefore = sb.hist.filter(h => h.owner === staffId && h.deleted).length;

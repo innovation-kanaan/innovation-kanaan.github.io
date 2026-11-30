@@ -726,47 +726,82 @@
     if (el.classList.contains("page")) { try { $("#app").contentWindow.showTab("journal"); } catch { } }
     el.classList.remove("page"); el.hidden = true;
   }
-  async function openTeam(page) {
+  /* 관리 탭: 접고 펴는 트리. 시스템 관리자는 전체(+ 소속 없는 사람·삭제 요청), 팀 관리자는 맡은 팀과 그 아래만 */
+  const teamClosed = new Set(LS.get("teamClosed", []));
+  let loose = [];
+  async function openTeam(page = $("#team").classList.contains("page")) {
     hideLayers(); const el = $("#team"); el.classList.toggle("page", !!page);
     if (page) el.style.setProperty("--tt", teamTop() + "px");
     el.hidden = false;
     $("#tInvite").hidden = !isManager(); $("#tLink").hidden = true;
-    const box = $("#tList"); box.innerHTML = '<p class="muted">불러오는 중…</p>';
+    const box = $("#tList"); if (!box.children.length) box.innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
-      const [gs, ts] = await Promise.all([rpc("my_groups"), rpc("team_status")]);
-      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled");
-      const me = sess.uid, root = !!profile.is_root;
+      const root = !!profile.is_root;
+      const [gs, ts, ls] = await Promise.all([rpc("my_groups"), rpc("team_status"), root ? rpc("loose_people").catch(() => []) : []]);
+      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled"); loose = ls || [];
+      const me = sess.uid;
       const st = { pending: "승인 대기", active: "사용 중", disabled: "중지됨" };
       const count = new Map(); for (const g of groups) for (const m of g.members) count.set(m.id, (count.get(m.id) || 0) + 1);
       const kids = new Map();
       for (const g of groups) { const k = gById(g.parent_id) ? g.parent_id : "top"; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(g); }
-      const html = [];
-      const draw = (g, depth) => {
-        const sub = kids.get(g.id) || [];
-        const gb = [`<button data-a="ginv" data-g="${g.id}">초대 링크</button>`, `<button data-a="gadd" data-g="${g.id}">사람 넣기</button>`, `<button data-a="gsub" data-g="${g.id}">아래 그룹 만들기</button>`, `<button data-a="gren" data-g="${g.id}">이름 바꾸기</button>`];
-        if (g.can_admin) gb.push(`<button data-a="gmove" data-g="${g.id}">그룹 옮기기</button>`);
-        if (g.can_admin && !g.members.length && !sub.length) gb.push(`<button data-a="gdel" data-g="${g.id}">그룹 지우기</button>`);
-        const ms = g.members.map(m => {
-          const tag = [m.role === "manager" ? "관리자" : "팀원", st[m.status] || m.status];
-          if ((count.get(m.id) || 0) > 1) tag.push("겸직");
-          const last = m.last_saved ? new Date(m.last_saved).toLocaleString() : "기록 없음";
-          const b = [];
-          if (m.id !== me) {
-            if (m.status === "pending") b.push(`<button class="pri" data-a="approve" data-id="${m.id}">승인</button>`);
-            if (m.role === "member") b.push(`<button data-a="mmove" data-g="${g.id}" data-id="${m.id}">옮기기</button>`);
-            if (g.can_admin) b.push(m.role === "member" ? `<button data-a="role" data-v="manager" data-g="${g.id}" data-id="${m.id}">관리자로</button>` : `<button data-a="role" data-v="member" data-g="${g.id}" data-id="${m.id}">팀원으로</button>`);
-            if ((count.get(m.id) || 0) > 1 && (m.role === "member" || g.can_admin)) b.push(`<button data-a="role" data-v="" data-g="${g.id}" data-id="${m.id}">이 그룹에서 빼기</button>`);
-            if (m.status === "active") b.push(`<button data-a="disable" data-id="${m.id}">중지</button>`);
-            if (m.status === "disabled") b.push(`<button data-a="enable" data-id="${m.id}">다시 열기</button>`);
-          }
-          return `<div style="padding:6px 0;border-top:1px solid var(--line)"><div><b class="utext">${esc(m.name || "")}</b> <span class="muted">${tag.map(esc).join(" · ")}</span></div><div class="muted" style="margin:0">마지막 저장 ${esc(last)}</div>${b.length ? `<div class="btns" style="margin-top:4px">${b.join("")}</div>` : ""}<div class="mv" data-for="${g.id}:${m.id}"></div></div>`;
-        }).join("");
-        html.push(`<div class="hunk" style="margin-left:${Math.min(depth, 6) * 18}px${depth ? ";border-left:3px solid #8b7cf6" : ""}"><div>👥 <b class="utext">${esc(g.name)}</b> <span class="muted">· ${g.members.length}명</span></div><div class="btns" style="margin-top:6px">${gb.join("")}</div><div class="mv" data-for="${g.id}"></div>${ms || '<p class="muted">아직 아무도 없습니다.</p>'}</div>`);
-        for (const c of sub) draw(c, depth + 1);
+      const acts = (key, b) => b.length ? `<div class="tacts btns" data-for="${key}" hidden>${b.join("")}</div>` : "";
+      const more = (key, b) => b.length ? `<button class="tmore" data-a="more" data-k="${key}" title="할 일 보기">⋯</button>` : "";
+      const personActs = (m, g) => {
+        const b = [], gid = g ? g.id : "";
+        if (m.id === me) return b;
+        if (m.status === "pending") b.push(`<button class="pri" data-a="approve" data-id="${m.id}">승인</button>`);
+        b.push(`<button data-a="mren" data-id="${m.id}">이름 바꾸기</button>`);
+        if (g && m.role === "member") b.push(`<button data-a="mmove" data-g="${gid}" data-id="${m.id}">옮기기</button>`);
+        if (!g && root && groups.length) b.push(`<button data-a="lput" data-id="${m.id}">팀에 넣기</button>`);
+        if (g && g.can_admin) b.push(m.role === "member" ? `<button data-a="role" data-v="manager" data-g="${gid}" data-id="${m.id}">관리자로</button>` : `<button data-a="role" data-v="member" data-g="${gid}" data-id="${m.id}">팀원으로</button>`);
+        if (g && (count.get(m.id) || 0) > 1 && (m.role === "member" || g.can_admin)) b.push(`<button data-a="role" data-v="" data-g="${gid}" data-id="${m.id}">이 팀에서 빼기</button>`);
+        if (m.status === "active") b.push(`<button data-a="disable" data-id="${m.id}">중지</button>`);
+        if (m.status === "disabled") {
+          b.push(`<button data-a="enable" data-id="${m.id}">다시 열기</button>`);
+          if (root) b.push(`<button class="danger" data-a="mdel" data-id="${m.id}">삭제</button>`);
+          else b.push(m.del_req ? `<button data-a="dreqx" data-id="${m.id}">삭제 요청 취소</button>` : `<button data-a="dreq" data-id="${m.id}">삭제 요청</button>`);
+        }
+        return b;
       };
-      for (const g of kids.get("top") || []) draw(g, 0);
-      if (root) html.push(`<div class="btns"><button data-a="gtop">맨 위 그룹 만들기</button></div>`);
-      box.innerHTML = groups.length ? html.join("") : `<p class="muted">아직 맡은 그룹이 없습니다.</p>${html.join("")}`;
+      const personRow = (m, g) => {
+        const key = (g ? g.id : "loose") + ":" + m.id;
+        const tag = [g ? (m.role === "manager" ? "관리자" : "팀원") : "", st[m.status] || m.status].filter(Boolean);
+        if (m.del_req) tag.push("삭제 요청됨");
+        const others = (m.others || []).map(o => o.name + (o.role === "manager" ? " ★" : ""));
+        const dual = others.length || (count.get(m.id) || 0) > 1;
+        const last = g ? (m.last_saved ? "마지막 저장 " + new Date(m.last_saved).toLocaleString() : "마지막 저장 기록 없음") : "";
+        const b = personActs(m, g);
+        return `<div class="trow"><span class="tdot">${m.role === "manager" ? "★" : "•"}</span><b class="utext">${esc(m.name || "")}</b><span class="muted">${tag.map(esc).join(" · ")}</span>${dual ? `<span class="tdual" title="${esc(others.join(", "))}">⧉ 겸직</span>` : ""}${more(key, b)}</div>`
+          + `<div class="tsub muted">${last ? `<span>${esc(last)}</span>` : ""}${others.length ? `${last ? " · " : ""}<span>다른 팀:</span> <span class="utext">${esc(others.join(", "))}</span>` : ""}</div>`
+          + acts(key, b) + `<div class="mv" data-for="${key}"></div>`;
+      };
+      const html = [];
+      const draw = g => {
+        const sub = kids.get(g.id) || [], open = !teamClosed.has(g.id);
+        const gb = [`<button data-a="ginv" data-g="${g.id}">초대 링크</button>`, `<button data-a="gadd" data-g="${g.id}">사람 넣기</button>`, `<button data-a="gsub" data-g="${g.id}">아래 팀 만들기</button>`, `<button data-a="gren" data-g="${g.id}">팀 이름 바꾸기</button>`];
+        if (g.can_admin) gb.push(`<button data-a="gmove" data-g="${g.id}">팀 옮기기</button>`);
+        if (g.can_admin && !g.members.length && !sub.length) gb.push(`<button data-a="gdel" data-g="${g.id}">팀 지우기</button>`);
+        const mgr = g.members.filter(m => m.role === "manager").map(m => m.name);
+        html.push(`<div class="tnode"><div class="trow tg"><button class="tw" data-a="fold" data-g="${g.id}">${open ? "▾" : "▸"}</button><span>👥</span><b class="utext">${esc(g.name)}</b><span class="muted">· ${g.members.length}명</span>${mgr.length ? `<span class="muted">·</span><span class="muted">관리자:</span><span class="muted utext">${esc(mgr.join(", "))}</span>` : ""}${more(g.id, gb)}</div>${acts(g.id, gb)}<div class="mv" data-for="${g.id}"></div>`);
+        if (open) {
+          html.push(`<div class="tkids">`);
+          html.push(g.members.map(m => personRow(m, g)).join("") || '<p class="muted tsub">아직 아무도 없습니다.</p>');
+          for (const c of sub) draw(c);
+          html.push(`</div>`);
+        }
+        html.push(`</div>`);
+      };
+      if (root) {
+        const seen = new Set(), reqs = [];
+        for (const g of groups) for (const m of g.members) if (m.del_req && !seen.has(m.id)) { seen.add(m.id); reqs.push(m); }
+        for (const m of loose) if (m.del_req && !seen.has(m.id)) { seen.add(m.id); reqs.push(m); }
+        if (reqs.length) html.push(`<div class="hunk treq"><b>🗑 삭제 요청 ${reqs.length}건</b>${reqs.map(m => `<div class="trow"><b class="utext">${esc(m.name || "")}</b><span class="muted">${esc(st[m.status] || m.status)}</span><button class="danger tmore" data-a="mdel" data-id="${m.id}">삭제</button></div>`).join("")}</div>`);
+        html.push(`<div class="trow tg"><span>🏢</span><b>전체</b><span class="muted">시스템 관리자만 보입니다</span><button class="tmore" data-a="gtop">+ 맨 위 팀</button></div><div class="tkids">`);
+      }
+      for (const g of kids.get("top") || []) draw(g);
+      if (root && loose.length) html.push(`<div class="tnode"><div class="trow tg"><span>❔</span><b>어느 팀에도 없는 사람</b><span class="muted">· ${loose.length}명</span></div><div class="tkids">${loose.map(m => personRow(m, null)).join("")}</div></div>`);
+      if (root) html.push(`</div>`);
+      box.innerHTML = groups.length || root ? html.join("") : `<p class="muted">아직 맡은 팀이 없습니다.</p>`;
     } catch (e) { box.innerHTML = `<p class="err">${esc(/my_groups/.test(e.message) ? "Supabase에 4번 SQL(소그룹)을 먼저 실행해 주세요." : e.message)}</p>`; }
   }
   async function teamAction(ev) {
@@ -775,6 +810,8 @@
     const sel = () => document.querySelector(`#tList .mv[data-for="${k}"] select`);
     const name = p => (p.name || "").trim();
     try {
+      if (a === "more") { const x = document.querySelector(`#tList .tacts[data-for="${k}"]`); if (x) x.hidden = !x.hidden; return; }
+      if (a === "fold") { if (teamClosed.has(g)) teamClosed.delete(g); else teamClosed.add(g); LS.set("teamClosed", [...teamClosed]); return openTeam(); }
       if (a === "close") { const m = document.querySelector(`#tList .mv[data-for="${k}"]`); if (m) m.innerHTML = ""; return; }
       if (a === "ginv") return makeInvite(g);
       if (a === "gadd") {
@@ -801,11 +838,27 @@
         await rpc("create_group", { p_name: n, p_parent: a === "gsub" ? g : null });
         toast("그룹을 만들었습니다. 「사람 넣기」로 관리자를 정해 주세요", 5000);
       }
-      if (a === "gren") { const n = (prompt("그룹 이름", gById(g).name) || "").trim(); if (!n) return; await rpc("rename_group", { g, p_name: n }); }
+      if (a === "mren") {
+        const cur = [...groups.flatMap(x => x.members), ...loose].find(m => m.id === id);
+        const n = (prompt("관리 화면에 보일 이름", cur ? cur.name : "") || "").trim(); if (!n) return;
+        await rpc("set_member_name", { member: id, p_name: n }); toast("이름을 바꿨습니다");
+      }
+      if (a === "lput") return inline("loose:" + id, pick("어느 팀에 넣을까요?", groups.map(x => [x.id, x.name]), "lputGo", "loose:" + id));
+      if (a === "lputGo") { await rpc("set_group_role", { g: sel().value, member: k.split(":")[1], p_role: "member" }); toast("넣었습니다"); }
+      if (a === "dreq") { if (!confirm("시스템 관리자에게 이 사람의 삭제를 요청할까요?\n삭제되면 계정과 업무일지 자료가 모두 지워집니다.")) return; await rpc("request_delete", { member: id, p_on: true }); toast("삭제를 요청했습니다"); }
+      if (a === "dreqx") await rpc("request_delete", { member: id, p_on: false });
+      if (a === "mdel") {
+        const cur = [...groups.flatMap(x => x.members), ...loose].find(m => m.id === id), nm = (cur && cur.name || "").trim();
+        if (!confirm(`「${nm}」의 계정과 업무일지 자료를 모두 지웁니다. 되돌릴 수 없습니다.\n\n계속할까요?`)) return;
+        const w = (prompt("정말 지우려면 이 사람의 이름을 그대로 입력해 주세요", "") || "").trim();
+        if (w !== nm) { toast("이름이 맞지 않아 취소했습니다"); return; }
+        await rpc("delete_member", { member: id }); toast("삭제했습니다");
+      }
+      if (a === "gren") { const n = (prompt("팀 이름", gById(g).name) || "").trim(); if (!n) return; await rpc("rename_group", { g, p_name: n }); }
       if (a === "gdel") { if (!confirm("빈 그룹을 지울까요?")) return; await rpc("delete_group", { g }); }
       if (a === "role") {
         const v = b.dataset.v || null;
-        if (!v && !confirm("이 그룹에서만 뺄까요? 다른 그룹에는 그대로 남습니다.")) return;
+        if (!v && !confirm("이 팀에서만 뺄까요? 다른 팀에는 그대로 남습니다.")) return;
         await rpc("set_group_role", { g, member: id, p_role: v });
       }
       if (a === "approve") await rpc("approve_member", { member: id });
@@ -814,7 +867,7 @@
       openTeam();
     } catch (e) {
       const m = e.message || "";
-      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 그룹이 있으면 지울 수 없습니다" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
+      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 팀이 있으면 지울 수 없습니다" : /stop first/.test(m) ? "먼저 「중지」해 주세요" : /Could not find the function|does not exist/.test(m) ? "Supabase에 5번 SQL(관리 탭 트리)을 먼저 실행해 주세요" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
     }
   }
   async function makeInvite(g) {

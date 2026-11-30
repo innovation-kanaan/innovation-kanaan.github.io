@@ -655,6 +655,9 @@
     "이 팀에는 공지를 보낼 권한이 없습니다.": ["You can't send notices to this team.", "你无权向这个团队发送公告。", "このチームにはお知らせを送る権限がありません。", "Bạn không có quyền gửi thông báo cho nhóm này.", "Anda tidak berhak mengirim pengumuman ke tim ini."],
     "Supabase에 6번 SQL(공지)을 먼저 실행해 주세요.": ["Please run SQL 6 (notices) in Supabase first.", "请先在 Supabase 运行第 6 个 SQL（公告）。", "先に Supabase で 6番の SQL（お知らせ）を実行してください。", "Hãy chạy SQL số 6 (thông báo) trên Supabase trước.", "Jalankan dulu SQL nomor 6 (pengumuman) di Supabase."],
     "[시스템 공지]": ["[System notice]", "[系统公告]", "[システムのお知らせ]", "[Thông báo hệ thống]", "[Pengumuman sistem]"],
+    "목록": ["List", "列表", "一覧", "Danh sách", "Daftar"],
+    "열기": ["Open", "打开", "開く", "Mở", "Buka"],
+    "이 창은 자동으로 열지 못했습니다. 같은 창을 직접 열면 채워집니다.": ["This window couldn't be opened automatically. Open the same window yourself and it will be filled in.", "无法自动打开这个窗口。自己打开同一个窗口，内容就会填入。", "このウィンドウは自動で開けませんでした。同じウィンドウを自分で開くと入ります。", "Không thể tự mở cửa sổ này. Hãy tự mở đúng cửa sổ đó, nội dung sẽ được điền vào.", "Jendela ini tidak bisa dibuka otomatis. Buka sendiri jendela yang sama, isinya akan terisi."],
     "한국어": ["한국어", "한국어", "한국어", "한국어", "한국어"],
   };
   // 달력 머리의 한 글자 요일

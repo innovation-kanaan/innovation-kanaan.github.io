@@ -93,6 +93,21 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await appFrame(A).fill("#npBody", "닫으면 지워짐"); await sleep(800);
   await appFrame(A).evaluate(() => document.getElementById("newPgDlg").close()); await sleep(1600);
   check((await appFrame(A).evaluate(async () => (await window.__worklogDrafts.all()).length)) === 0 && !(await appFrame(A).evaluate(() => document.getElementById("draftBar"))), "창을 닫으면(저장·취소) 임시저장본 정리");
+  // [보기]: 버튼으로 연 창은 다시 열어 줌 (탭도)
+  await appFrame(A).evaluate(() => { showTab("memo"); }); await sleep(800);
+  await appFrame(A).click("#memoNew"); await sleep(900);
+  const memoDlg = await appFrame(A).evaluate(() => [...document.querySelectorAll("dialog")].filter(d => d.open).map(d => d.id).join());
+  const mf = await appFrame(A).evaluate(id => [...document.getElementById(id).querySelectorAll("textarea, input:not([type=checkbox]):not([type=hidden])")].filter(e => e.id && e.offsetParent).map(e => e.id), memoDlg);
+  await appFrame(A).fill("#" + mf[mf.length - 1], "메모 창에서 쓰던 글"); await sleep(900);
+  await A.reload(); await A.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(3000);
+  if (!(await A.isHidden("#tut"))) await A.click("#tutSkip");
+  await appFrame(A).evaluate(() => showTab("journal")); await sleep(500);
+  await appFrame(A).evaluate(() => document.querySelector('#draftBar button[data-k="show"]').click()); await sleep(2500);
+  const rs = await appFrame(A).evaluate(id => ({ open: document.getElementById(id).open, tab: (document.querySelector(".tabs button.on") || {}).dataset.tab, bar: !document.getElementById("draftBar") || document.getElementById("draftBar").hidden }), memoDlg);
+  check(rs.open && rs.tab === "memo" && rs.bar && await appFrame(A).inputValue("#" + mf[mf.length - 1]) === "메모 창에서 쓰던 글", "[보기] → 메모 탭으로 가서 쓰던 창을 다시 열고 내용을 채움: " + memoDlg + " " + JSON.stringify(rs));
+  await appFrame(A).evaluate(id => document.getElementById(id).close(), memoDlg); await sleep(1600);
+  check((await appFrame(A).evaluate(async () => (await window.__worklogDrafts.all()).length)) === 0, "다시 연 창을 닫으면 임시저장본 정리");
+  await appFrame(A).evaluate(() => showTab("journal")); await sleep(500);
 
   // 4) 쓰기 → 올리기
   await appFrame(A).evaluate(() => addTodo("Supabase 시험 할 일"));

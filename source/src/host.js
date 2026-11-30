@@ -1068,6 +1068,7 @@
     window.__worklogHost = {
       web: true,
       isManager: () => isManager(),
+      isRoot: () => !!(profile && profile.is_root),
       tabChanged,
       get lang() { return (profile && profile.lang) || "ko"; },
       root: new DirH("", cfg.vault || "IOS"),

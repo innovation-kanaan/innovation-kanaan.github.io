@@ -747,7 +747,7 @@
   function teamTop() { try { const f = $("#app"), n = f.contentDocument.querySelector(".tabs"); return Math.max(0, f.getBoundingClientRect().top + n.getBoundingClientRect().bottom + 4); } catch { return 56; } }
   function tabChanged(t) {
     const el = $("#team"), nl = $("#notice");
-    if (t === "admin" && isManager()) openTeam(true);
+    if (t === "admin" && isManager()) { const first = document.querySelector("#admNav button"); document.querySelectorAll("#admNav button").forEach(x => x.classList.toggle("on", x === first)); document.querySelectorAll("#team [data-admpane]").forEach(x => x.hidden = x.dataset.admpane !== first.dataset.adm); openTeam(true); }
     else if (el.classList.contains("page")) { el.classList.remove("page"); el.hidden = true; }
     if (t === "notice") openNotice();
     else if (nl.classList.contains("page")) { nl.classList.remove("page"); nl.hidden = true; }
@@ -1429,6 +1429,13 @@
     $("#tInvite").onclick = () => makeInvite();
     $("#tList").addEventListener("click", teamAction);
     $("#tClose").onclick = closeTeam;
+    /* 관리 탭 메뉴 버튼: 누른 버튼의 칸만 보임 (기본은 팀 관리) */
+    $("#admNav").addEventListener("click", e => {
+      const b = e.target.closest("button[data-adm]"); if (!b) return;
+      document.querySelectorAll("#admNav button").forEach(x => x.classList.toggle("on", x === b));
+      document.querySelectorAll("#team [data-admpane]").forEach(x => x.hidden = x.dataset.admpane !== b.dataset.adm);
+      if (b.dataset.adm === "team") openTeam();
+    });
     $("#nClose").onclick = closeNotice;
     $("#nNew").onclick = noticeCompose;
     $("#nCancel").onclick = () => noticeCancel();

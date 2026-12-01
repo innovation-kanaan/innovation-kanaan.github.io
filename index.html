@@ -44,6 +44,11 @@ html,body{min-height:100vh;min-height:100dvh}
 .treq{border-color:var(--err)}
 button.danger{color:var(--err)}
 #notice.page .card,#team.page .card{max-width:900px;max-height:none;overflow:visible;border:none;background:transparent;padding:4px}
+.admnav{display:none;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line,#444)}
+#team.page .admnav{display:flex}
+.admnav button{border-radius:999px;padding:5px 14px}
+.admnav button.on{background:#8b7cf6;border-color:#8b7cf6;color:#fff}
+#team.page [data-admpane] > h2{display:none}
 .nform{margin-top:10px;padding:10px;border:1px solid var(--line,#444);border-radius:10px}
 .nform input,.nform textarea{width:100%;box-sizing:border-box}.nform textarea{margin-top:6px;resize:vertical}
 #nTo label{display:inline-flex;gap:4px;align-items:center;margin:0 12px 6px 0}
@@ -163,12 +168,16 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 
 <div id="team" class="layer" hidden>
   <div class="card wide">
+    <!-- 관리 탭 메뉴: 지금은 「팀 관리」 하나. 메뉴를 늘릴 때는 버튼과 data-admpane 칸을 하나씩 더 넣으면 됩니다 -->
+    <div id="admNav" class="admnav"><button type="button" class="on" data-adm="team">팀 관리</button></div>
+    <div data-admpane="team">
     <h2>팀 관리</h2>
     <p class="note">내가 맡은 팀과 그 아래 팀만 보입니다. 한 사람이 여러 팀에 들어갈 수 있습니다(겸직). 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.</p>
     <div class="btns" style="margin-top:0"><button class="pri" type="button" id="tInvite">초대 링크 만들기</button></div>
     <div id="tLink" hidden style="margin-top:10px"><p class="muted" id="tLinkG" style="margin:0 0 6px"></p><input type="text" id="tLinkUrl" readonly><div class="btns" style="margin-top:8px"><button type="button" id="tCopy">복사</button></div><p class="muted">14일 동안, 한 사람만 쓸 수 있습니다. 들어온 사람은 여기서 승인해 주세요.</p></div>
     <div id="tList" style="margin-top:12px"></div>
     <div class="btns"><button type="button" id="tGuide">관리 설명 보기</button><button type="button" id="tClose">닫기</button></div>
+    </div>
   </div>
 </div>
 

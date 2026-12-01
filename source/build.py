@@ -65,6 +65,13 @@ PATCHES = [
     # 자료 추가 「위치」 목록: 앱이 쓰는 내부 파일(업무일지 구성품·설정·달력)은 빼고 내 자료만
     ('vaultAllPaths().then(list => { document.getElementById("dLocList").innerHTML = list.slice(0, 5000)',
      'vaultAllPaths().then(list => { document.getElementById("dLocList").innerHTML = (((window.__worklogHost || parent.__worklogHost || {}).isRoot || (() => true))() ? list : []).filter(p => !p.endsWith("/") && !/^0\\. 메인\\/(업무일지 구성품|설정|달력)\\/|^0\\. 메인\\/- 0 업무일지\\.md$/.test(p)).slice(0, 5000)'),
+    # 자료: 「새 탭에서 열기」 왼쪽 「경로 열기 명령 복사」 (맥 터미널 / 윈도우 실행 창 → 파일이 있는 폴더 열기)
+    ('<div class="spacer" style="flex:1"></div><button id="pdfNewTab" hidden>새 탭에서 열기</button></div>',
+     '<div class="spacer" style="flex:1"></div><button id="pdfPathCmd" hidden title="복사한 명령을 붙여 넣으면 이 파일이 있는 폴더가 열립니다">경로 열기 명령 복사</button><button id="pdfNewTab" hidden>새 탭에서 열기</button></div>'),
+    ('async function dOpen(it){\n  dCur = "i:" + it.loc; renderData();',
+     'async function dOpen(it){\n  dCur = "i:" + it.loc; renderData();\n  { const pc = document.getElementById("pdfPathCmd"); pc.hidden = it.kind !== "pc"; pc.dataset.loc = it.kind === "pc" ? it.loc : ""; pc.textContent = "경로 열기 명령 복사"; }'),
+    ('document.getElementById("pdfNewTab").onclick = e =>',
+     '/* 「경로 열기 명령 복사」: 시스템 관리자(맥)는 터미널용 open -R, 다른 사람(윈도우)은 실행 창(윈도우 키 + R)용 explorer /select\n   붙여 넣고 Enter → 그 파일이 있는 폴더가 열리고 파일이 선택된 상태 */\ndocument.getElementById("pdfPathCmd").onclick = async e => {\n  const b = e.currentTarget, p = (b.dataset.loc || "").trim(); if (!p) return;\n  let mac = false; try{ const H = window.__worklogHost || (parent && parent.__worklogHost); mac = !!(H && H.isRoot && H.isRoot()); }catch{}\n  const q = s => "\'" + s.replace(/\'/g, "\'\\\\\'\'") + "\'";\n  const cmd = mac ? (p.startsWith("~/") ? "open -R ~/" + q(p.slice(2)) : "open -R " + q(p)) : \'explorer /select,"\' + p.replace(/\\//g, "\\\\") + \'"\';\n  try{ await navigator.clipboard.writeText(cmd); }catch{ prompt("복사하세요", cmd); return; }\n  b.textContent = "✓ 복사됨"; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "경로 열기 명령 복사"; }, 2500);\n  toast(mac ? "복사했습니다. 터미널에 붙여 넣고 Enter를 누르면 Finder에서 폴더가 열립니다" : "복사했습니다. 윈도우 키 + R을 누르고 붙여 넣은 뒤 Enter를 누르면 폴더가 열립니다");\n};\ndocument.getElementById("pdfNewTab").onclick = e =>'),
 ]
 
 def main():

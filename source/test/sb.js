@@ -279,6 +279,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   sb.addUser("nobody@x.com");   // 초대 링크 없이 로그인만 한 계정
   if (!(await A.isHidden("#team"))) await A.click("#tClose");
   await teamTab(A); await sleep(1200);
+  check(await A.evaluate(() => { const b = [...document.querySelectorAll("#admNav button")]; return b.length === 1 && b[0].classList.contains("on") && getComputedStyle(document.getElementById("admNav")).display !== "none" && !document.querySelector("#team [data-admpane=team]").hidden; }), "관리 탭: 「팀 관리」 버튼이 기본으로 눌린 상태");
   let tl = await A.textContent("#tList");
   check(/전체/.test(tl) && /현장 1조/.test(tl) && (await A.$$("#tList .tkids .tkids .tnode")).length >= 1, "시스템 관리자: 「전체」 아래 트리로 팀·아래 팀이 보임");
   check(/어느 팀에도 없는 사람/.test(tl) && /loner/.test(tl), "시스템 관리자: 어느 팀에도 없는 사람도 보임");
@@ -344,6 +345,22 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await A.evaluate(() => document.querySelector('#nList button[data-a="ndel"]').click()); await sleep(1200);
   check(!sb.notices.some(n => n.title["*"] === "1조 안전 교육"), "시스템 관리자가 공지 삭제");
   await A.click("#nClose");
+
+  // 9-1d) 자료: 「경로 열기 명령 복사」 — 시스템 관리자는 맥 터미널용, 다른 사람은 윈도우 실행 창용
+  const pathCmd = async (P, loc) => appFrame(P).evaluate(async loc => {
+    let got = null; navigator.clipboard.writeText = async s => { got = s; };
+    showTab("pdf"); await new Promise(r => setTimeout(r, 300));
+    await dOpen({ kind: "pc", loc, name: "그룹메일" }); await new Promise(r => setTimeout(r, 300));
+    const b = document.getElementById("pdfPathCmd"), shown = !b.hidden; b.click(); await new Promise(r => setTimeout(r, 200));
+    return { shown, got, label: b.textContent };
+  }, loc);
+  let pc = await pathCmd(A, "/Users/me/Documents/it's 메일.xlsx");
+  check(pc.shown && pc.got === "open -R '/Users/me/Documents/it'\\''s 메일.xlsx'" && /✓/.test(pc.label), "시스템 관리자: 맥 터미널용 「open -R …」 복사 + ✓ 복사됨: " + pc.got);
+  pc = await pathCmd(S, "C:/자료/메일.xlsx");
+  check(pc.shown && pc.got === 'explorer /select,"C:\\자료\\메일.xlsx"', "직원: 윈도우 실행 창용 「explorer /select,…」 복사: " + pc.got);
+  const vh = await appFrame(A).evaluate(async () => { await dOpen({ kind: "url", loc: "about:blank", name: "x" }).catch(() => { }); return document.getElementById("pdfPathCmd").hidden; });
+  check(vh, "PC 파일이 아닌 자료에는 버튼이 안 보임");
+  await appFrame(A).evaluate(() => showTab("journal")); await appFrame(S).evaluate(() => showTab("journal"));
 
   // 9-2) 처음 상태로 되돌리기 (직원, 영어): 확인 → 「reset」 입력 → 언어 고르기부터
   const nBefore = Object.keys(sb.content(staffId)).length, hBefore = sb.hist.filter(h => h.owner === staffId && h.deleted).length;

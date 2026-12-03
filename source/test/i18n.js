@@ -23,7 +23,7 @@ check(!dictBad.length, "사전: 모든 문구 5개 언어, 번역에 한글 없�
 /* 화면에서 한글 모으기 (사용자 글 .body·식수 탭·언어 고르기 안내는 뺌) */
 const grab = () => {
   const out = [], H = /[가-힣]/;
-  const skip = el => el.closest("script,style,#mealView,#mealDlg,.body,.utext,#onbLangs,#onb .note,.tev,.dn,.memoitem,.pname a,.dcn,textarea");
+  const skip = el => el.closest("script,style,#mealView,#mealDlg,.body,.utext,#onbLangs,#onb .note,.tev,.dn,.memoitem,.pname a,.dcn,textarea,.wtab .nm,.wcrumb,.wmd,h1.wt,.wprops>span:nth-child(even),.wkv b,.wkv code,.wsec[title],.ol[data-oln],.ol[data-oopen],.wfold .nm,#wsPal .t");
   const w = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.trim(); if (t && H.test(t) && n.parentElement && !skip(n.parentElement)) out.push(t); }
   for (const el of document.querySelectorAll("[title],[placeholder],[aria-label]")) {

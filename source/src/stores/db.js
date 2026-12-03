@@ -12,6 +12,8 @@
   const TABLES = ["wl_settings", "wl_schedules", "wl_tasks", "wl_done", "wl_collab_people", "wl_collab_items", "wl_categories", "wl_category_items", "wl_notes", "wl_links"];
   const LIST = { sched: { t: "wl_schedules", f: ["day", "text", "body", "rep", "until"] }, todo: { t: "wl_tasks", f: ["text", "body"], extra: { list: "todo" } }, done: { t: "wl_done", f: ["done_on", "text", "body"] } };
   const TABLE_KIND = { wl_schedules: "sched", wl_tasks: "todo", wl_done: "done", wl_collab_people: "collab", wl_collab_items: "collab" };
+  const LINK_F = ["kind", "category", "title", "url", "link", "tags", "note"];
+  const KIND_TABLES = { sched: ["wl_schedules"], todo: ["wl_tasks"], done: ["wl_done"], collab: ["wl_collab_people", "wl_collab_items"], note: ["wl_notes"], links: ["wl_links"], cat: ["wl_categories", "wl_category_items"], app: [], main: [] };
   window.WLStores = window.WLStores || {};
   window.WLStores.db = function (ctx) {
     const { files, persist, flushPersist, forget, metaGet, metaSet, mergeRemote, toast, sb, rpc, NFC, pMap, baseNameOf } = ctx;
@@ -27,16 +29,29 @@
     const saveCache = () => metaSet("wl_cache", cache);
     const settings = () => Object.values(cache.wl_settings)[0] || null;
     const mode = () => (settings() && settings().mode) || "files";
-    const asFile = () => new Set(((settings() || {}).data || {}).asFile || []);
-    const isTable = p => mode() === "tables" && !!C.kindOf(p) && !asFile().has(p);
+    const sdata = () => (settings() || {}).data || {};
+    const asFile = () => new Set(sdata().asFile || []);
+    const ver = () => mode() === "tables" ? (sdata().v || 1) : 0;      // 옮기기 판: 1 = 목록·메모, 2 = 설정·기준 노트·자료 목록·달력
+    const isTable = p => { const k = C.kindOf(p); return !!k && C.KIND_V[k] <= ver() && !asFile().has(p); };
     const bySort = (a, b) => a.sort - b.sort || (a.id < b.id ? -1 : 1);
     const rowsOf = (t, pred) => Object.values(cache[t]).filter(r => !r.deleted_at && (!pred || pred(r))).sort(bySort);
     const noteRow = p => { const k = C.noteKey(p); return rowsOf("wl_notes", r => r.folder === k.folder && r.title === k.title)[0] || null; };
+    const catRow = p => { const n = C.catName(p); return rowsOf("wl_categories", r => r.name === n)[0] || null; };
+    const linkEntry = r => r.kind === "head" ? { cat: r.category, head: true } : r.kind === "comment" ? { cat: r.category, comment: r.note } : { cat: r.category, title: r.title, url: r.url, link: r.link || "", tags: r.tags || [] };
+    const linkRow = e => e.head ? { kind: "head", category: e.cat, title: "", url: "", link: "", tags: [], note: "" } : e.comment ? { kind: "comment", category: e.cat, title: "", url: "", link: "", tags: [], note: e.comment } : { kind: "item", category: e.cat, title: e.title, url: e.url, link: e.link || "", tags: e.tags || [], note: "" };
     const pick = (o, f) => Object.fromEntries(f.map(k => [k, o[k] === undefined ? null : o[k]]));
 
     /* 표 → 항목 → md */
     function modelOf(kind, p) {
       if (kind === "note") { const r = noteRow(p); return r ? { body: r.body } : null; }
+      if (kind === "app") return sdata().app ? { pairs: sdata().app } : null;
+      if (kind === "main") return typeof sdata().main === "string" ? { body: sdata().main } : null;
+      if (kind === "links") { const rs = rowsOf("wl_links"); return rs.length ? { entries: rs.map(linkEntry) } : null; }
+      if (kind === "cat") {
+        const c = catRow(p); if (!c) return null;
+        const items = rowsOf("wl_category_items", i => i.category_id === c.id).map(i => ({ month: i.month, day: i.day, year: i.year, text: i.text }));
+        return { yearly: items.length ? c.yearly : null, items };
+      }
       if (kind === "collab") {
         return { people: rowsOf("wl_collab_people").map(pp => ({ name: pp.name, id: pp.id, items: rowsOf("wl_collab_items", i => i.person_id === pp.id).map(i => ({ text: i.text, body: i.body })) })) };
       }
@@ -64,7 +79,9 @@
     function tablePaths() {
       const s = new Set(Object.values(C.PATHS));
       for (const r of Object.values(cache.wl_notes)) if (!r.deleted_at) s.add(C.notePath(r.folder, r.title));
-      for (const p of files.keys()) if (C.kindOf(p) === "note") s.add(p);
+      for (const p of Object.values(C.PATHS2)) s.add(p);
+      for (const r of Object.values(cache.wl_categories)) if (!r.deleted_at) s.add(C.catPath(r.name));
+      for (const p of files.keys()) if (C.kindOf(p) === "note" || C.kindOf(p) === "cat") s.add(p);
       return [...s].filter(isTable);
     }
 
@@ -82,6 +99,9 @@
           if (t === "wl_settings") setChanged = true;
           else if (t === "wl_notes") { if (old) touched.add(C.notePath(old.folder, old.title)); touched.add(C.notePath(row.folder, row.title)); }
           else if (TABLE_KIND[t]) touched.add(C.PATHS[TABLE_KIND[t]]);
+          else if (t === "wl_links") touched.add(C.PATHS2.links);
+          else if (t === "wl_categories") { if (old) touched.add(C.catPath(old.name)); touched.add(C.catPath(row.name)); }
+          else if (t === "wl_category_items") { for (const ci of [old && old.category_id, row.category_id]) { const c = ci && cache.wl_categories[ci]; if (c) touched.add(C.catPath(c.name)); } }
           if (row.deleted_at) delete cache[t][row.id]; else cache[t][row.id] = row;
         }
       }
@@ -127,7 +147,7 @@
     async function pull() {
       const t = await pullTables();
       let changed = t.changed + await pullFiles();
-      if (mode() !== "tables") changed += await migrate();
+      if (ver() < C.LATEST) changed += await migrate();
       await flushPersist();
       return { changed };
     }
@@ -153,6 +173,25 @@
     }
     const keyOf = f => x => JSON.stringify(f.map(k => x[k] === undefined ? null : x[k]));
     async function writeModel(kind, p, m) {
+      if (kind === "app" || kind === "main") {
+        const s = settings(), v = kind === "app" ? m.pairs : m.body;
+        if (JSON.stringify(sdata()[kind]) !== JSON.stringify(v)) await patchRow("wl_settings", s, { data: { ...sdata(), [kind]: v } });
+        return;
+      }
+      if (kind === "links") {
+        const plan = C.planList(rowsOf("wl_links"), m.entries.map(linkRow), keyOf(LINK_F));
+        await runPlan("wl_links", plan, LINK_F);
+        return;
+      }
+      if (kind === "cat") {
+        let c = catRow(p);
+        const name = C.catName(p);
+        if (!c) { await insertRows("wl_categories", [{ id: uuid(), name, key: C.catKey(name), yearly: m.yearly === true }]); c = catRow(p); }
+        else if (m.yearly !== null && c.yearly !== m.yearly) { await patchRow("wl_categories", c, { yearly: m.yearly }); c = catRow(p); }
+        const f = ["month", "day", "year", "text"];
+        await runPlan("wl_category_items", C.planList(rowsOf("wl_category_items", i => i.category_id === c.id), m.items, keyOf(f)), f, { category_id: c.id });
+        return;
+      }
       if (kind === "note") {
         const k = C.noteKey(p), r = noteRow(p);
         if (!r) await insertRows("wl_notes", [{ id: uuid(), folder: k.folder, title: k.title, body: m.body }]);
@@ -183,6 +222,9 @@
     }
     async function removeAll(kind, p) {
       if (kind === "note") { const r = noteRow(p); if (r) await delRow("wl_notes", r); return; }
+      if (kind === "app" || kind === "main") { if (sdata()[kind] != null) await patchRow("wl_settings", settings(), { data: { ...sdata(), [kind]: null } }); return; }
+      if (kind === "links") { for (const r of rowsOf("wl_links")) await delRow("wl_links", r); return; }
+      if (kind === "cat") { const c = catRow(p); if (!c) return; for (const r of rowsOf("wl_category_items", i => i.category_id === c.id)) await delRow("wl_category_items", r); await delRow("wl_categories", c); return; }
       const tabs = kind === "collab" ? ["wl_collab_items", "wl_collab_people"] : [LIST[kind].t];
       for (const t of tabs) for (const r of rowsOf(t, r => kind !== "todo" || r.list === "todo")) await delRow(t, r);
     }
@@ -253,50 +295,54 @@
       return again;
     }
 
-    /* ── 옮기기: 처음 한 번, 이 사람의 브라우저에서 ── */
+    /* ── 옮기기: 이 사람의 브라우저에서. 처음엔 판 1(목록·메모)+2, 이미 판 1이면 판 2만 이어서 ── */
     async function migrate() {
       const me = ctx.device ? ctx.device() : "";
       const stamp = () => new Date().toISOString();
       let s = settings();
-      if (s && s.mode === "tables") return 0;
+      const cur = ver();
+      if (cur >= C.LATEST) return 0;
       const run = s && s.data && s.data.migrate;
       if (run && run.status === "running" && run.device !== me && Date.now() - Date.parse(run.at) < 10 * 60000) return 0;
       try {
         if (!s) await insertRows("wl_settings", [{ id: uuid(), mode: "files", data: { migrate: { status: "running", device: me, at: stamp() } } }]);
-        else await patchRow("wl_settings", s, { data: { ...(s.data || {}), migrate: { status: "running", device: me, at: stamp() } } });
+        else await patchRow("wl_settings", s, { data: { ...(s.data || {}), migrate: { ...((s.data || {}).migrate || {}), status: "running", device: me, at: stamp() } } });
       } catch (e) { if (e.conflict || e.status === 409) { await pullTables(); return 0; } throw e; }
-      s = settings();
-      // 전에 하다 멈춘 것이 있으면 치우고 다시
-      for (const t of TABLES) if (t !== "wl_settings") for (const r of rowsOf(t)) await delRow(t, r);
-      const keep = [], plans = [];
-      for (const kind of Object.keys(C.PATHS)) {
-        const p = C.PATHS[kind], r = files.get(p);
-        if (!r || r.deleted || r.local || typeof r.text !== "string") { keep.push(p); continue; }
+      const kinds = Object.keys(C.KIND_V).filter(k => C.KIND_V[k] > cur);
+      const tabs = [...new Set(kinds.flatMap(k => KIND_TABLES[k]))];
+      const wipe = async () => {
+        for (const t of tabs) for (const r of rowsOf(t)) await delRow(t, r);
+        if (kinds.includes("app") && (sdata().app != null || sdata().main != null)) await patchRow("wl_settings", settings(), { data: { ...sdata(), app: null, main: null } });
+      };
+      await wipe();                                   // 전에 하다 멈춘 것이 있으면 치우고 다시
+      const keep = [], plans = []; let bad = 0;
+      const tryOne = (kind, p, r) => {
+        if (!r || r.deleted || r.local || typeof r.text !== "string") { if (kind !== "links") keep.push(p); return; }
         const chk = C.check(kind, r.text);
-        if (chk.ok) plans.push([kind, p, chk]); else keep.push(p);
+        if (chk.ok) plans.push([kind, p, chk]); else { keep.push(p); bad++; }
+      };
+      for (const kind of kinds) {
+        if (C.PATHS[kind]) tryOne(kind, C.PATHS[kind], files.get(C.PATHS[kind]));
+        if (C.PATHS2[kind]) tryOne(kind, C.PATHS2[kind], files.get(C.PATHS2[kind]));
       }
-      for (const r of files.values()) {
-        if (C.kindOf(r.path) !== "note" || r.deleted || r.local || typeof r.text !== "string") continue;
-        const chk = C.check("note", r.text);
-        if (chk.ok) plans.push(["note", r.path, chk]); else keep.push(r.path);
-      }
-      const missing = Object.values(C.PATHS).filter(p => !files.get(p) || files.get(p).deleted).length;
-      let bad = 0;
+      for (const r of files.values()) { const k = C.kindOf(r.path); if ((k === "note" || k === "cat") && kinds.includes(k) && !r.deleted) tryOne(k, r.path, r); }
+      let diff = 0;
       try {
         for (const [kind, p, chk] of plans) await writeModel(kind, p, chk.model);
-        // 서버에서 다시 받아 한 번 더 맞춰 봄
-        for (const t of TABLES) if (t !== "wl_settings") cache[t] = {};
+        for (const t of tabs) cache[t] = {};          // 서버에서 다시 받아 한 번 더 맞춰 봄
         await pullTables(true);
-        for (const [, p, chk] of plans) if (textOf(p) !== chk.text) bad++;
-      } catch (e) { if (!e.conflict) throw e; bad = -1; }
-      s = settings();
-      if (bad) {
-        for (const t of TABLES) if (t !== "wl_settings") for (const r of rowsOf(t)) await delRow(t, r).catch(() => { });
-        await patchRow("wl_settings", s, { data: { ...(s.data || {}), migrate: { status: "failed", mismatches: Math.max(bad, 0), at: stamp() } } }).catch(() => { });
+        for (const [, p, chk] of plans) if ((textOf(p) || "") !== chk.text) diff++;
+      } catch (e) { if (!e.conflict) throw e; diff = -1; }
+      if (diff) {
+        await wipe().catch(() => { });
+        s = settings();
+        await patchRow("wl_settings", s, { data: { ...(s.data || {}), migrate: { ...((s.data || {}).migrate || {}), status: "failed", mismatches: Math.max(diff, 0), at: stamp() } } }).catch(() => { });
         await saveCache();
         return 0;
       }
-      await patchRow("wl_settings", s, { mode: "tables", data: { ...(s.data || {}), asFile: keep, migrate: { status: "done", mismatches: keep.length - missing, moved: plans.length, at: stamp() } } });
+      s = settings();
+      const prev = cur ? (sdata().asFile || []) : [], m0 = cur ? ((sdata().migrate || {})) : {};
+      await patchRow("wl_settings", s, { mode: "tables", data: { ...(s.data || {}), v: C.LATEST, asFile: [...new Set([...prev, ...keep])], migrate: { status: "done", mismatches: (cur ? m0.mismatches || 0 : 0) + bad, moved: (cur ? m0.moved || 0 : 0) + plans.length, at: stamp() } } });
       await saveCache();
       let changed = 0;
       for (const [, p, chk] of plans) {           // 이 기기 사본: 내용은 같고 빈 줄만 정리된 글
@@ -313,11 +359,18 @@
       for (const t of TABLES) if (t !== "wl_settings") await sb("PATCH", `/rest/v1/${t}?owner=eq.${uid}&deleted_at=is.null`, { deleted_at: at }, { Prefer: "return=minimal" });
       await sb("PATCH", `/rest/v1/files?owner=eq.${uid}&deleted_at=is.null`, { deleted_at: at, updated_at: at }, { Prefer: "return=minimal" });
       const s = settings();      // 다시 시작할 때 처음 글도 표로 가게: 파일로 둘 목록 비우기
-      if (s) await sb("PATCH", `/rest/v1/wl_settings?id=eq.${s.id}`, { data: { ...(s.data || {}), asFile: [] } }, { Prefer: "return=minimal" });
+      if (s) await sb("PATCH", `/rest/v1/wl_settings?id=eq.${s.id}`, { data: { ...(s.data || {}), asFile: [], app: null, main: null } }, { Prefer: "return=minimal" });
     }
 
     /* ── 지운 내용 살리기 ── */
-    const pathOfHist = h => h.tbl === "wl_notes" ? C.notePath(h.row.folder, h.row.title) : TABLE_KIND[h.tbl] ? C.PATHS[TABLE_KIND[h.tbl]] : null;
+    const pathOfHist = h => {
+      if (h.tbl === "wl_notes") return C.notePath(h.row.folder, h.row.title);
+      if (TABLE_KIND[h.tbl]) return C.PATHS[TABLE_KIND[h.tbl]];
+      if (h.tbl === "wl_links") return C.PATHS2.links;
+      if (h.tbl === "wl_categories") return C.catPath(h.row.name);
+      if (h.tbl === "wl_category_items") { const c = cache.wl_categories[h.row.category_id]; return c ? C.catPath(c.name) : null; }
+      return null;
+    };
     const hist = {
       async list() {
         await loadCache();

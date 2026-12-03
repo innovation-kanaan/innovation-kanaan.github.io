@@ -2925,6 +2925,8 @@ const PDF_DIR = "pdf";
 let dItems = [], dCats = [], dQuery = "", dTag = "", dCur = null, dChecks = {}, dLoaded = false;
 let pdfFiles = [], pdfDirName = PDF_DIR, pdfUrl = null, pdfQuery = "";
 let htmlFiles = [], htmlDirName = "html";
+let vaultIdx = [];   // 「자료 색인.md」: [{kind:"pdf"|"html", name, path}]
+const WEB_MOBILE = !!(HOST && HOST.web && HOST.isMobile);
 let dFold = {}; try{ dFold = JSON.parse(localStorage.getItem("worklog-dfold") || "{}"); }catch{}
 const extOf = p => ((p.match(/\.([A-Za-z0-9]+)$/) || [])[1] || "").toLowerCase();
 const baseOfLoc = loc => loc.replace(/^\[\[|\]\]$/g, "").replace(/[\\/]+$/, "").split(/[\\/]/).pop();
@@ -3108,6 +3110,7 @@ function dIcon(it){
   return "📄";
 }
 function dMatch(it){
+  if (WEB_MOBILE && locKind(it.loc) === "pc") return false;   // 아이패드·아이폰: 맥에만 있는 자료는 숨김
   if (dTag && !it.tags.includes(dTag)) return false;
   const q = dQuery.trim().toLowerCase(); if (!q) return true;
   return q.split(/\s+/).every(w => w.startsWith("#") ? it.tags.some(t => t.toLowerCase().includes(w.slice(1))) : (it.name + " " + it.loc + " " + it.cat + " " + it.tags.join(" ")).toLowerCase().includes(w));
@@ -3159,6 +3162,13 @@ function renderData(){
     h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0003" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📁 html 폴더 (자동)</span><span class="cnt">${hl.length}</span></div>`;
     if (!closed) h += hl.map(f => `<div class="ditem ${dCur === "h:" + f.path ? "on" : ""}" style="padding-left:14px"><button class="dn" data-dhtml="${esc(f.path)}">🌐 ${esc(f.name.replace(/\.html?$/i, ""))}${f.folder ? `<small>${esc(f.folder)}</small>` : ""}</button></div>`).join("");
   }
+  const shown = new Set([...pdfFiles.map(f => f.name), ...htmlFiles.map(f => f.name)]);
+  const vl = vaultIdx.filter(f => !shown.has(f.path.split("/").pop()) && (!q || (f.name + " " + f.path).toLowerCase().includes(q)));
+  if (vl.length){
+    const closed = !filtering && !!dFold["\u0004"];
+    h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0004" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📚 볼트 자료 (옵시디언에서 열기)</span><span class="cnt">${vl.length}</span></div>`;
+    if (!closed) h += vl.map(f => `<div class="ditem" style="padding-left:14px"><button class="dn" data-dvidx="${esc(f.path)}">${f.kind === "pdf" ? "📕" : "🌐"} ${esc(f.name)}<small>${esc(f.path.split("/").slice(-2, -1)[0] || "")}</small></button></div>`).join("");
+  }
   box.innerHTML = h || `<div class="empty">${filtering ? "찾는 자료가 없습니다." : dLoaded ? "「+ 자료」로 링크·볼트 파일·PC 경로를 등록하고, 「+ 카테고리」로 묶어 보세요." : "불러오는 중…"}</div>`;
 }
 async function loadHtmlDir(){
@@ -3179,7 +3189,28 @@ async function loadHtmlDir(){
     }
   }catch(e){ console.warn(e); }
   htmlFiles = out;
+  await loadVaultIdx();
   renderData();
+}
+async function loadVaultIdx(){
+  vaultIdx = [];
+  if (!(HOST && HOST.web)) return;
+  try{
+    const f = await findDataFile("자료 색인.md", "data"); if (!f) return;
+    const t = await (await (await f.dir.getFileHandle(f.name)).getFile()).text();
+    let kind = "";
+    for (const raw of t.split(/\r?\n/)){
+      const l = raw.trim().normalize("NFC"), hm = l.match(/^##\s+(\S+)/);
+      if (hm){ kind = hm[1].toLowerCase(); continue; }
+      const m = l.match(/^-\s+(.+?)\s+\|\s+(.+)$/);
+      if (m && (kind === "pdf" || kind === "html")) vaultIdx.push({ kind, name: m[1], path: m[2] });
+    }
+  }catch(e){ console.warn("자료 색인", e); }
+}
+function vaultIdxOpen(path){
+  const v = (HOST && HOST.vaultName) || "IOS";
+  const u = `obsidian://open?vault=${encodeURIComponent(v)}&file=${encodeURIComponent(path)}`;
+  try{ (window.top || window).location.href = u; }catch{ location.href = u; }
 }
 async function loadPdfList(){
   dLoaded = dLoaded && !!dItems;
@@ -3504,6 +3535,7 @@ document.getElementById("dList").addEventListener("click", e => {
   if ((x = g("[data-dloc]"))) return dLocate(dItems[+x.dataset.dloc]);
   if ((x = g("[data-dopen]"))) return dOpen(dItems[+x.dataset.dopen]);
   if ((x = g("[data-dpdf]"))){ const f = pdfFiles.find(p => p.path === x.dataset.dpdf); if (f){ dCur = "p:" + f.path; renderData(); f.h.getFile().then(file => dView(f.name, pdfDirName + "/" + f.path, file)); } return; }
+  if ((x = g("[data-dvidx]"))){ vaultIdxOpen(x.dataset.dvidx); return; }
   if ((x = g("[data-dhtml]"))){ const f = htmlFiles.find(p => p.path === x.dataset.dhtml); if (f){ dCur = "h:" + f.path; renderData(); document.getElementById("pdfPathCmd").hidden = true; f.h.getFile().then(file => dView(f.name, htmlDirName + "/" + f.path, file)); } return; }
   if ((x = g(".dcat"))){ const c = x.dataset.dcat || "\u0000"; dFold[c] = !dFold[c]; try{ localStorage.setItem("worklog-dfold", JSON.stringify(dFold)); }catch{} renderData(); }
 });

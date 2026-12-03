@@ -1,8 +1,9 @@
 // 가짜 Supabase: 구글 로그인 돌려보내기, 토큰 갱신, files·profiles 조회, rpc 함수들 (1-schema.sql·3-sync.sql과 같은 규칙)
 const crypto = require("crypto");
 const b64u = o => Buffer.from(JSON.stringify(o)).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+const WL = ["wl_settings", "wl_schedules", "wl_tasks", "wl_done", "wl_collab_people", "wl_collab_items", "wl_categories", "wl_category_items", "wl_notes", "wl_links"];
 class MockSB {
-  constructor() { this.users = new Map(); this.files = new Map(); this.invites = new Map(); this.groups = []; this.gm = []; this.hist = []; this.notices = []; this.reads = new Set(); this.down = false; this.calls = []; this.nextLogin = null; this.t = Date.parse("2026-11-28T00:00:00Z"); }
+  constructor() { this.users = new Map(); this.files = new Map(); this.invites = new Map(); this.groups = []; this.gm = []; this.hist = []; this.notices = []; this.reads = new Set(); this.wl = {}; this.wlh = []; this.down = false; this.calls = []; this.nextLogin = null; this.t = Date.parse("2026-11-28T00:00:00Z"); }
   now() { this.t += 1000; return new Date(this.t).toISOString(); }
   addUser(email, extra = {}) { const id = crypto.randomUUID(); this.users.set(id, { id, email, name: email.split("@")[0], status: "pending", manager_id: null, can_invite: false, is_root: false, ...extra }); return id; }
   byEmail(e) { return [...this.users.values()].find(u => u.email === e); }
@@ -57,6 +58,12 @@ class MockSB {
       rows.sort((a, b) => a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : a.path < b.path ? -1 : 1);
       const off = +u.searchParams.get("offset") || 0, lim = +u.searchParams.get("limit") || 1000;
       return j(200, rows.slice(off, off + lim).map(({ owner, ...r }) => r));
+    }
+    const wt = p.match(/^\/rest\/v1\/(wl_\w+)$/);
+    if (wt && wt[1] !== "wl_history") return this.wlRest(wt[1], method, u, uid, body, headers);
+    if (p === "/rest/v1/wl_history") {
+      if (!this.active(uid)) return j(200, []);
+      return j(200, this.wlh.filter(h => h.owner === uid).slice().reverse().map(({ owner, ...h }) => h));
     }
     if (p === "/rest/v1/file_history") {
       if (!this.active(uid)) return j(200, []);
@@ -150,7 +157,59 @@ class MockSB {
         return j(200, rows);
       }
     }
+    if (fn === "wl_pull") {
+      if (!this.active(uid)) return err("no permission");
+      const out = { now: this.now() };
+      for (const t of WL) out[t] = this.wlRows(t).filter(r => r.owner === uid && (a.p_since ? r.updated_at > a.p_since : !r.deleted_at)).sort((x, y) => x.updated_at < y.updated_at ? -1 : 1).map(r => ({ ...r }));
+      return j(200, out);
+    }
+    if (fn === "wl_restore") {
+      const h = this.wlh.find(x => x.id === a.p_id && x.owner === uid); if (!h) return err("not found");
+      const cur = this.wlRows(h.tbl).find(r => r.id === h.item_id);
+      if (cur && !cur.deleted_at) this.wlKeep(cur, h.tbl, false);
+      const row = { ...h.row, deleted_at: null, rev: cur ? cur.rev + 1 : 1, updated_at: this.now() };
+      this.wl[h.tbl].set(h.item_id, row);
+      return j(200, { ok: true });
+    }
     return j(404, { message: "unmocked rpc " + fn });
+  }
+  wlRows(t) { this.wl[t] = this.wl[t] || new Map(); return [...this.wl[t].values()]; }
+  wlKeep(old, t, deleted) { this.wlh.push({ id: this.wlh.length + 1, owner: old.owner, tbl: t, item_id: old.id, row: { ...old }, deleted, saved_at: this.now() }); }
+  /* 8-tables.sql 과 같은 규칙: 본인만, 판 번호, 지우기는 표시만, 예전 내용 보관 */
+  wlRest(t, method, u, uid, body, headers) {
+    const j = (status, data) => ({ status, body: JSON.stringify(data) });
+    this.wl[t] = this.wl[t] || new Map();
+    if (!this.active(uid)) return method === "GET" ? j(200, []) : j(403, { message: "new row violates row-level security policy" });
+    const q = k => { const v = u.searchParams.get(k); return v == null ? null : v.replace(/^(eq|is)\./, ""); };
+    if (method === "GET") return j(200, this.wlRows(t).filter(r => r.owner === uid));
+    if (method === "POST") {
+      const list = Array.isArray(body) ? body : [body], out = [];
+      for (const b of list) {
+        const row = { id: b.id || crypto.randomUUID(), ...b, owner: uid, rev: 1, updated_at: this.now(), deleted_at: null };
+        if (this.wl[t].has(row.id)) return j(409, { message: "duplicate key value violates unique constraint" });
+        if (t === "wl_settings" && this.wlRows(t).some(r => r.owner === uid)) return j(409, { message: "duplicate key value violates unique constraint \"wl_settings_owner_key\"" });
+        if (t === "wl_notes" && this.wlRows(t).some(r => r.owner === uid && !r.deleted_at && r.folder === row.folder && r.title === row.title)) return j(409, { message: "duplicate key value violates unique constraint \"wl_notes_title_uq\"" });
+        out.push(row);
+      }
+      for (const r of out) this.wl[t].set(r.id, r);
+      this.wlPosts = (this.wlPosts || 0) + out.length;
+      return j(201, out.map(r => ({ ...r })));
+    }
+    if (method === "PATCH") {
+      const id = q("id"), rev = q("rev"), own = q("owner"), del = u.searchParams.get("deleted_at");
+      const out = [];
+      for (const r of this.wlRows(t)) {
+        if (r.owner !== uid || (id && r.id !== id) || (rev && String(r.rev) !== rev) || (own && own !== uid) || (del === "is.null" && r.deleted_at)) continue;
+        if (!id && !own) continue;
+        const { id: _i, owner: _o, rev: _r, updated_at: _u, ...rest } = body;
+        if (!r.deleted_at) { if (rest.deleted_at) this.wlKeep(r, t, true); else if (Object.keys(rest).some(k => k !== "sort" && rest[k] !== r[k])) this.wlKeep(r, t, false); }
+        Object.assign(r, rest, { rev: r.rev + 1, updated_at: this.now() });
+        out.push({ ...r });
+      }
+      this.wlPatches = (this.wlPatches || 0) + out.length;
+      return (headers.prefer || "").includes("representation") ? j(200, out) : j(204, null);
+    }
+    return j(405, { message: "method" });
   }
   async route(ctx) {
     await ctx.route("https://tidzulhmfcsupzxoxicd.supabase.co/**", async route => {

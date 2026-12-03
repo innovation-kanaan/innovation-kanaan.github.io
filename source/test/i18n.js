@@ -2,6 +2,8 @@
    화면(숨은 창 포함)과 confirm/alert/prompt 에 한글이 남는지 본다. 사용자가 쓴 글은 한글 그대로여야 한다.
    실행: (ik-app 폴더를 8125번으로 띄운 뒤) node i18n.js */
 const { chromium } = require("playwright");
+/* 로그인 화면은 언어부터 고른다: 시험에서는 고른 뒤 「막 고름」 표시를 지워 직원 언어 고르기 화면도 그대로 보게 */
+const pickLang = async (p, l = "ko") => { if (await p.isVisible("#loginLangStep")) { await p.click(`#loginLangs button[data-lang="${l}"]`); await p.evaluate(() => localStorage.removeItem("wl-langFresh")); } };
 const MockSB = require("./mocksb.js");
 const I = require("../src/i18n.js");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -59,7 +61,7 @@ const clean = arr => [...new Set(arr)].filter(t => H.test(t.slice(t.indexOf(": "
       const host = async () => (await p.evaluate(grab)).forEach(x => left.add("바깥: " + x));
       await p.goto("http://localhost:8125/"); await p.waitForSelector("#login:not([hidden])");
       await host();
-      sb.nextLogin = id; await p.click("#loginGoogle");
+      sb.nextLogin = id; await pickLang(p, L); await p.click("#loginGoogle");
       if (vp.width > 1000) {
         await p.waitForSelector("#gate:not([hidden])"); await host();
         sb.users.get(id).status = "active";

@@ -544,7 +544,17 @@
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
     $("#loginMsg").textContent = msg || loginErr || "";
-    $("#loginInvite").hidden = !LS.get("invite", "");
+    const inv = !!LS.get("invite", "");
+    $("#loginInvite").hidden = !inv;
+    $("#loginOnly").hidden = inv;          // 초대 링크로 온 사람에게는 「소용없습니다」 대신 초대 안내
+    const picked = !!LS.get("lang", "");   // 언어를 먼저 고르고(이 기기에 기억) 그다음 안내·로그인 버튼
+    $("#loginLangStep").hidden = picked;
+    $("#loginStep").hidden = !picked;
+  }
+  function pickLoginLang(l) {
+    LS.set("lang", l); LS.set("langFresh", true);
+    try { I18N.refresh(); } catch { }
+    showLogin($("#loginMsg").textContent);
   }
   /* 언어를 고른 뒤: 홈 화면에 추가(PC는 앱 설치)를 권한다. 좋은 점·안 하면 불편한 점, PC는 브라우저 탭으로 쓸 때 좋은 점도 */
   const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
@@ -603,7 +613,7 @@
     $("#gate").hidden = false;
   }
   /* 이 브라우저에 남은 다른 사람의 기록 지우기: 사본·폴더 허락·드라이브 연결·화면 상태 (기기 이름과 지금 로그인은 남김) */
-  async function wipeLocal(keep = ["sess", "cfg", "invite", "owner"]) {
+  async function wipeLocal(keep = ["sess", "cfg", "invite", "owner", "lang", "langFresh"]) {
     try { for (const k of Object.keys(localStorage)) if ((k.startsWith("wl-") && !keep.includes(k.slice(3))) || k.startsWith("worklog-")) localStorage.removeItem(k); } catch { }
     try { if (dbp) { const d = await dbp; d.close(); dbp = null; } } catch { dbp = null; }
     const del = n => new Promise(res => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
@@ -1422,7 +1432,12 @@
     $("#boot").hidden = true;
     if (hasMain() && getSetting("처음 안내") === "아직") { loadApp(); openTutorial(); return; }
     if (!hasMain()) {
-      if (!profile.is_root) { $("#onb").hidden = false; return; }   // 직원: 빈 업무일지로 시작
+      if (!profile.is_root) {                                        // 직원: 빈 업무일지로 시작
+        const l = LS.get("langFresh", false) && LS.get("lang", "");   // 로그인 화면에서 막 고른 언어가 있으면 다시 묻지 않음
+        LS.del("langFresh");
+        if (l) { chooseLang(l); return; }
+        $("#onb").hidden = false; return;
+      }
       $("#empty").hidden = false;                                    // 최상위 관리자: 깃허브·볼트에서 복사
       $("#emptyUpload").hidden = !canVault;
       $("#emptyImport").hidden = store.id === "github";
@@ -1434,6 +1449,8 @@
 
   function bind() {
     $("#loginGoogle").onclick = googleLogin;
+    $("#loginLangs").addEventListener("click", ev => { const b = ev.target.closest("button[data-lang]"); if (b) pickLoginLang(b.dataset.lang); });
+    $("#loginLangBack").onclick = ev => { ev.preventDefault(); LS.del("lang"); showLogin($("#loginMsg").textContent); };
     $("#gateRetry").onclick = () => gate();
     $("#instNow").onclick = installNow;
     $("#instDone").onclick = installDone;
@@ -1527,7 +1544,7 @@
   bind();
   /* 화면 번역: 고른 언어(프로필) · 아직 고르기 전(로그인·승인 대기)에는 브라우저 언어 */
   const navLang = () => { const l = (navigator.language || "ko").slice(0, 2).toLowerCase(); return ["ko", "en", "zh", "ja", "vi", "id"].includes(l) ? l : "en"; };
-  const curLang = () => profile && (state.ready || profile.is_root || (profile.lang || "ko") !== "ko") ? profile.lang || "ko" : navLang();
+  const curLang = () => profile && (state.ready || profile.is_root || (profile.lang || "ko") !== "ko") ? profile.lang || "ko" : LS.get("lang", "") || navLang();
   const I18N = window.WLI18N ? WLI18N.start(document, window, curLang) : { refresh() { } };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
   /* 브라우저가 저장 공간을 임의로 비우지 않게 요청 (정전·공간 부족 대비) */

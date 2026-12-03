@@ -382,6 +382,8 @@
     "동기화됨": ["Synced", "已同步", "同期済み", "Đã đồng bộ", "Tersinkron"],
     "회사에서 쓰는 업무일지입니다. 구글 계정으로 로그인하세요.": ["This is the company work journal. Sign in with your Google account.", "这是公司使用的工作日志。请用 Google 账号登录。", "会社で使う業務日誌です。Google アカウントでログインしてください。", "Đây là nhật ký công việc của công ty. Hãy đăng nhập bằng tài khoản Google.", "Ini jurnal kerja perusahaan. Masuk dengan akun Google Anda."],
     "초대 링크로 들어오셨습니다. 로그인하면 초대한 관리자에게 승인 요청이 갑니다.": ["You came from an invite link. After you sign in, the manager who invited you will be asked to approve you.", "您通过邀请链接进入。登录后，会向邀请您的管理者发送批准请求。", "招待リンクから入りました。ログインすると、招待した管理者に承認依頼が届きます。", "Bạn vào từ liên kết mời. Sau khi đăng nhập, người quản lý đã mời bạn sẽ nhận yêu cầu duyệt.", "Anda masuk lewat tautan undangan. Setelah masuk, atasan yang mengundang akan diminta menyetujui."],
+    "초대받은 이용자만 사용 가능합니다. 로그인해도 소용없습니다.": ["Only invited users can use this. Signing in won't help otherwise.", "仅限受邀用户使用。未受邀请，登录也没有用。", "招待された人だけが使えます。招待がなければログインしても使えません。", "Chỉ người được mời mới dùng được. Không được mời thì đăng nhập cũng không dùng được.", "Hanya pengguna yang diundang yang bisa memakai ini. Tanpa undangan, login pun tidak ada gunanya."],
+    "🌐 언어": ["🌐 Language", "🌐 语言", "🌐 言語", "🌐 Ngôn ngữ", "🌐 Bahasa"],
     "구글 계정으로 로그인": ["Sign in with Google", "使用 Google 账号登录", "Google アカウントでログイン", "Đăng nhập bằng Google", "Masuk dengan Google"],
     "개인정보처리방침": ["Privacy policy", "隐私政策", "プライバシーポリシー", "Chính sách quyền riêng tư", "Kebijakan privasi"],
     "다시 확인": ["Check again", "再次确认", "もう一度確認", "Kiểm tra lại", "Cek lagi"],

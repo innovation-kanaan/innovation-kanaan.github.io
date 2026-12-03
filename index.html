@@ -112,12 +112,23 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 
 <div id="login" class="layer" hidden>
   <div class="card">
-    <h2>업무일지</h2>
-    <p class="note">회사에서 쓰는 업무일지입니다. 구글 계정으로 로그인하세요.</p>
-    <p class="note" id="loginInvite" hidden>초대 링크로 들어오셨습니다. 로그인하면 초대한 관리자에게 승인 요청이 갑니다.</p>
-    <div class="btns"><button class="pri" type="button" id="loginGoogle">구글 계정으로 로그인</button></div>
-    <div id="loginMsg" class="err" style="margin-top:10px"></div>
-    <p class="muted" style="margin-top:14px"><a href="privacy.html" style="color:inherit">개인정보처리방침</a></p>
+    <div id="loginLangStep" hidden>
+      <div class="menu" id="loginLangs" style="margin-top:0">
+        <button type="button" data-lang="ko">한국어</button>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="vi">Tiếng Việt</button>
+        <button type="button" data-lang="id">Bahasa Indonesia</button>
+        <button type="button" data-lang="zh">中文</button>
+        <button type="button" data-lang="ja">日本語</button>
+      </div>
+    </div>
+    <div id="loginStep" hidden>
+      <p class="note" id="loginOnly">초대받은 이용자만 사용 가능합니다. 로그인해도 소용없습니다.</p>
+      <p class="note" id="loginInvite" hidden>초대 링크로 들어오셨습니다. 로그인하면 초대한 관리자에게 승인 요청이 갑니다.</p>
+      <div class="btns"><button class="pri" type="button" id="loginGoogle">구글 계정으로 로그인</button></div>
+      <div id="loginMsg" class="err" style="margin-top:10px"></div>
+      <p class="muted" style="margin-top:14px"><a href="#" id="loginLangBack" style="color:inherit">🌐 언어</a> · <a href="privacy.html" style="color:inherit">개인정보처리방침</a></p>
+    </div>
   </div>
 </div>
 

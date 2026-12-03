@@ -171,6 +171,16 @@ async function pcGrants(){'''),
     # 「공지」는 웹앱(Supabase) 기능이라 옵시디언 플러그인에서는 숨긴다
     (r'''b.dataset.tab === "notice" ? false :''', r'''b.dataset.tab === "notice" ? !(HOST && HOST.web) :'''),
     (r'''  if ((curTab === "admin" && !adm) ||''', r'''  if ((curTab === "admin" && !adm) || (curTab === "notice" && !(HOST && HOST.web)) ||'''),
+    # 목록 숨기기: 한 열 화면(아이패드·폰)에서 보기 칸이 첫 줄(auto)로 밀려 작아지던 문제 → 화면 높이를 다 쓴다
+    (r'''#pdfFrameWrap iframe{width:100%;height:100%;border:0;background:#525659}''',
+     r'''#pdfFrameWrap iframe{width:100%;height:100%;border:0;background:#525659}
+#pdfView.noside{grid-template-rows:minmax(0,1fr)}
+.onecol #pdfView.noside{grid-template-rows:calc(100dvh - var(--pdftop, 120px));height:auto}
+@media (max-width:720px){#pdfView.noside{grid-template-rows:calc(100dvh - var(--pdftop, 120px));height:auto}}'''),
+    (r'''  document.getElementById("pdfView").classList.toggle("noside", !!st.side);''',
+     r'''  document.getElementById("pdfView").classList.toggle("noside", !!st.side);
+  { const hd = document.querySelector("header"); document.documentElement.style.setProperty("--pdftop", ((hd ? hd.offsetHeight : 90) + 28) + "px"); }
+  if (st.side && (document.documentElement.classList.contains("onecol") || innerWidth <= 720) && curTab === "pdf") setTimeout(() => document.querySelector(".pdfmain").scrollIntoView({ block: "start" }), 30);'''),
     # 플러그인 안에서는 폴더 허락이 없으니 안내 문구를 맞춘다
     (r'''    dPathBox(it, window.showDirectoryPicker ? "폴더를 허락하지 않아 열지 못했습니다.''',
      r'''    if (IN_PLUGIN) return dPathBox(it, HOST.readAbs ? "이 맥에서 파일을 찾지 못했습니다. 경로가 바뀌었는지 확인해 주세요." : "이 파일은 맥에만 있어서 이 기기에서는 열 수 없습니다. 볼트의 「0. 메인/자료」 아래 pdf·html 폴더에 넣으면 모든 기기에서 열립니다.");

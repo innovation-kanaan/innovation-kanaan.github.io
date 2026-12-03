@@ -190,6 +190,59 @@ async function pcGrants(){'''),
      r'''  const b = e.currentTarget, p = unescPath((b.dataset.loc || "").trim()); if (!p) return;'''),
 ]
 
+# 2026-12-03 볼트 자료 색인 (웹앱): 옵시디언 플러그인이 만드는 「자료 색인.md」(볼트 pdf·html 폴더 목록)를 보여 주고
+# 누르면 옵시디언에서 연다 (PDF·HTML은 깃허브·Supabase에 올리지 않음). 아이패드·아이폰 웹앱은 맥 경로 자료를 숨긴다.
+PATCHES += [
+    (r'''let htmlFiles = [], htmlDirName = "html";''',
+     r'''let htmlFiles = [], htmlDirName = "html";
+let vaultIdx = [];   // 「자료 색인.md」: [{kind:"pdf"|"html", name, path}]
+const WEB_MOBILE = !!(HOST && HOST.web && HOST.isMobile);'''),
+    (r'''function dMatch(it){
+  if (dTag && !it.tags.includes(dTag)) return false;''',
+     r'''function dMatch(it){
+  if (WEB_MOBILE && locKind(it.loc) === "pc") return false;   // 아이패드·아이폰: 맥에만 있는 자료는 숨김
+  if (dTag && !it.tags.includes(dTag)) return false;'''),
+    (r'''  htmlFiles = out;
+  renderData();
+}''',
+     r'''  htmlFiles = out;
+  await loadVaultIdx();
+  renderData();
+}
+async function loadVaultIdx(){
+  vaultIdx = [];
+  if (!(HOST && HOST.web)) return;
+  try{
+    const f = await findDataFile("자료 색인.md", "data"); if (!f) return;
+    const t = await (await (await f.dir.getFileHandle(f.name)).getFile()).text();
+    let kind = "";
+    for (const raw of t.split(/\r?\n/)){
+      const l = raw.trim().normalize("NFC"), hm = l.match(/^##\s+(\S+)/);
+      if (hm){ kind = hm[1].toLowerCase(); continue; }
+      const m = l.match(/^-\s+(.+?)\s+\|\s+(.+)$/);
+      if (m && (kind === "pdf" || kind === "html")) vaultIdx.push({ kind, name: m[1], path: m[2] });
+    }
+  }catch(e){ console.warn("자료 색인", e); }
+}
+function vaultIdxOpen(path){
+  const v = (HOST && HOST.vaultName) || "IOS";
+  const u = `obsidian://open?vault=${encodeURIComponent(v)}&file=${encodeURIComponent(path)}`;
+  try{ (window.top || window).location.href = u; }catch{ location.href = u; }
+}'''),
+    (r'''  box.innerHTML = h || `<div class="empty">${filtering ?''',
+     r'''  const shown = new Set([...pdfFiles.map(f => f.name), ...htmlFiles.map(f => f.name)]);
+  const vl = vaultIdx.filter(f => !shown.has(f.path.split("/").pop()) && (!q || (f.name + " " + f.path).toLowerCase().includes(q)));
+  if (vl.length){
+    const closed = !filtering && !!dFold["\u0004"];
+    h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0004" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📚 볼트 자료 (옵시디언에서 열기)</span><span class="cnt">${vl.length}</span></div>`;
+    if (!closed) h += vl.map(f => `<div class="ditem" style="padding-left:14px"><button class="dn" data-dvidx="${esc(f.path)}">${f.kind === "pdf" ? "📕" : "🌐"} ${esc(f.name)}<small>${esc(f.path.split("/").slice(-2, -1)[0] || "")}</small></button></div>`).join("");
+  }
+  box.innerHTML = h || `<div class="empty">${filtering ?'''),
+    (r'''  if ((x = g("[data-dhtml]"))){''',
+     r'''  if ((x = g("[data-dvidx]"))){ vaultIdxOpen(x.dataset.dvidx); return; }
+  if ((x = g("[data-dhtml]"))){'''),
+]
+
 def main():
     if DIST.exists():
         shutil.rmtree(DIST)

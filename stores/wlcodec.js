@@ -6,6 +6,13 @@
   "use strict";
   const DIR = "0. 메인/업무일지 구성품/";
   const PATHS = { sched: DIR + "일정 목록.md", todo: DIR + "To-Do.md", done: DIR + "완료 목록.md", collab: DIR + "협업.md" };
+  /* 두 번째로 표에 넣은 글 (옮기기 판 2): 앱 설정·기준 노트·자료 목록·달력 카테고리(생일·휴일·개인 일정·직접 만든 것) */
+  const PATHS2 = { app: "0. 메인/설정/앱 설정.md", main: "0. 메인/- 0 업무일지.md", links: "0. 메인/자료/자료 목록.md" };
+  const CAT_DIR = "0. 메인/달력";
+  const CAT_RE = /^0\. 메인\/달력\/([^/]+)\.md$/;
+  const CAT_KEYS = { "생일 목록": "birth", "휴일 목록": "holi", "개인 일정": "pers" };
+  const KIND_V = { sched: 1, todo: 1, done: 1, collab: 1, note: 1, app: 2, main: 2, links: 2, cat: 2 };
+  const LATEST = 2;
   const NOTE_RE = /^0\. 메인\/메모\/(?:(.+)\/)?([^/]+)\.md$/;
   const WD = ["일", "월", "화", "수", "목", "금", "토"];
   const SCHED_RE = /^(\d{4})-(\d{2})-(\d{2})\s*\((.)\)\s*(.*)$/;
@@ -29,10 +36,15 @@
   /* 어느 표에 들어가는 파일인가 */
   function kindOf(path) {
     for (const k in PATHS) if (PATHS[k] === path) return k;
+    for (const k in PATHS2) if (PATHS2[k] === path) return k;
+    if (CAT_RE.test(path) && !path.split("/").some(s => s.startsWith("."))) return "cat";
     const m = path.match(NOTE_RE);
     if (m && !path.split("/").some(s => s.startsWith("."))) return "note";
     return null;
   }
+  const catPath = name => CAT_DIR + "/" + name + ".md";
+  const catName = path => path.match(CAT_RE)[1];
+  const catKey = name => CAT_KEYS[name] || null;
   function notePath(folder, title) { return (folder ? folder + "/" : "") + title + ".md"; }
   function noteKey(path) { const i = path.lastIndexOf("/"); return { folder: path.slice(0, i), title: path.slice(i + 1).replace(/\.md$/, "") }; }
 
@@ -72,8 +84,11 @@
   /* md → 항목 (못 바꾸면 null) */
   function parse(kind, text) {
     if (typeof text !== "string") return null;
-    if (kind === "note") return { body: text };
+    if (kind === "note" || kind === "main") return { body: text };
     if (text.includes("\r")) return null;
+    if (kind === "app") return parseApp(text);
+    if (kind === "cat") return parseCat(text);
+    if (kind === "links") return parseLinks(text);
     const lines = text.split("\n");
     if (lines[0] === "---") return null;                       // 머리말(frontmatter)은 파일로 둠
     if (kind === "todo" || kind === "sched") {
@@ -116,9 +131,82 @@
     return null;
   }
 
+  /* 앱 설정: "키: 값" 한 줄씩 */
+  function parseApp(text) {
+    const pairs = [];
+    for (const l of text.split("\n")) {
+      if (isBlank(l)) continue;
+      if (/^%%.*%%$/.test(l)) { pairs.push(["", l]); continue; }      // 설명 줄
+      const m = l.match(/^([^:#%]+?): (.*)$/);
+      if (!m || l !== `${m[1]}: ${m[2]}`) return null;
+      pairs.push([m[1], m[2]]);
+    }
+    return { pairs };
+  }
+  /* 달력 카테고리: 매년 반복 "MM-DD 내용 (YYYY)" 또는 날짜 지정 "YYYY-MM-DD(요일) 내용" — 한 파일에 한 가지 */
+  const pad2 = n => String(n).padStart(2, "0");
+  function catLine(it, yearly) {
+    if (yearly) return `${pad2(it.month)}-${pad2(it.day)} ${it.text}${it.year ? ` (${it.year})` : ""}`;
+    const ds = `${String(it.year).padStart(4, "0")}-${pad2(it.month)}-${pad2(it.day)}`;
+    return `${ds}(${wdOf(ds)}) ${it.text}`.trimEnd();
+  }
+  function parseCat(text) {
+    const items = []; let yearly = null;
+    for (const l of text.split("\n")) {
+      if (isBlank(l)) continue;
+      let it = null, y = null, m;
+      if ((m = l.match(/^(\d{4})-(\d{2})-(\d{2})\((.)\)(?: (.*))?$/)) && validDate(`${m[1]}-${m[2]}-${m[3]}`)) { it = { month: +m[2], day: +m[3], year: +m[1], text: m[5] || "" }; y = false; }
+      else if ((m = l.match(/^(\d{2})-(\d{2}) (.+)$/)) && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) {
+        const ym = m[3].match(/^(.*) \((\d{4})\)$/);
+        it = ym && +ym[2] >= 1 ? { month: +m[1], day: +m[2], year: +ym[2], text: ym[1] } : { month: +m[1], day: +m[2], year: null, text: m[3] };
+        y = true;
+      }
+      if (!it || (yearly !== null && yearly !== y) || catLine(it, y) !== l) return null;
+      yearly = y; items.push(it);
+    }
+    return { yearly, items };
+  }
+  /* 자료 목록: "## 카테고리/하위" 제목 아래 "- 이름 | 위치 | 공유링크 #태그" (앱이 쓰는 모양 그대로일 때만) */
+  const normCat = c => (c || "").split("/").map(s => s.trim()).filter(Boolean).join("/");
+  const linkLine = it => `- ${it.title} | ${it.url}${it.link ? " | " + it.link : ""}${(it.tags || []).map(t => " #" + t).join("")}`;
+  function parseLinks(text) {
+    const entries = []; let cat = "";
+    for (const l of text.split("\n")) {
+      if (isBlank(l)) continue;
+      if (l !== l.normalize("NFC")) return null;
+      if (/^%%.*%%$/.test(l)) { entries.push({ cat, comment: l }); continue; }   // 설명 줄
+      if (isHeading(l)) {
+        const m = l.match(/^## (.+)$/); if (!m) return null;
+        cat = normCat(m[1]);
+        if (!cat || l !== "## " + cat) return null;
+        entries.push({ cat, head: true });
+        continue;
+      }
+      if (!l.startsWith("- ")) return null;
+      const tags = [];
+      let t = l.slice(2).replace(/(^|\s)#([^\s#|]+)/g, (_, p, g) => { tags.push(g); return p; }).trim();
+      const k = t.indexOf(" | "); if (k < 0) return null;
+      let rest = t.slice(k + 3).trim(), link = "";
+      const k2 = rest.lastIndexOf(" | ");
+      if (k2 >= 0 && /^https?:\/\/\S+$/i.test(rest.slice(k2 + 3).trim())) { link = rest.slice(k2 + 3).trim(); rest = rest.slice(0, k2).trim(); }
+      const it = { cat, title: t.slice(0, k).trim(), url: rest, link, tags };
+      if (!it.title || !it.url || /^["']|["']$/.test(it.url) || linkLine(it) !== l) return null;
+      entries.push(it);
+    }
+    return { entries };
+  }
+
   /* 항목 → md (앱이 쓰는 모양과 같게) */
   function build(kind, m) {
-    if (kind === "note") return m.body;
+    if (kind === "note" || kind === "main") return m.body;
+    if (kind === "app") return m.pairs.length ? m.pairs.map(([k, v]) => k ? `${k}: ${v}` : v).join("\n") + "\n" : "";
+    if (kind === "cat") return m.items.length ? m.items.map(it => catLine(it, m.yearly)).join("\n") + "\n" : "";
+    if (kind === "links") {
+      if (!m.entries.length) return "";
+      const L = [];
+      for (const e of m.entries) { if (e.head) { if (L.length) L.push(""); L.push("## " + e.cat); } else if (e.comment) { L.push(e.comment, ""); } else L.push(linkLine(e)); }
+      return L.join("\n") + "\n";
+    }
     if (kind === "todo" || kind === "sched") {
       if (!m.items.length) return "";
       const L = [];
@@ -208,6 +296,6 @@
     return { keep, updates, inserts, deletes };
   }
 
-  const API = { PATHS, kindOf, notePath, noteKey, parse, build, check, planList, wdOf, validDate };
+  const API = { PATHS, PATHS2, CAT_DIR, KIND_V, LATEST, catPath, catName, catKey, kindOf, notePath, noteKey, parse, build, check, planList, wdOf, validDate };
   if (typeof module === "object" && module.exports) module.exports = API; else root.WLCodec = API;
 })(typeof window !== "undefined" ? window : globalThis);

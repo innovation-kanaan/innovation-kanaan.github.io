@@ -10,7 +10,7 @@ const P = C.PATHS;
 
 check(C.kindOf(P.todo) === "todo" && C.kindOf(P.sched) === "sched" && C.kindOf(P.done) === "done" && C.kindOf(P.collab) === "collab", "목록 파일 종류");
 check(C.kindOf("0. 메인/메모/회의.md") === "note" && C.kindOf("0. 메인/메모/팀/회의.md") === "note", "메모 폴더 글은 note");
-check(C.kindOf("0. 메인/설정/앱 설정.md") === null && C.kindOf("0. 메인/- 0 업무일지.md") === null && C.kindOf("0. 메인/메모/사진.jpg") === null, "설정·기준 노트·사진은 파일로");
+check(C.kindOf("0. 메인/메모/사진.jpg") === null && C.kindOf("0. 메인/자료/html/a.html") === null && C.kindOf("0. 메인/식수/식수 계획.md") === null, "사진·html·식수는 파일로");
 check(JSON.stringify(C.noteKey("0. 메인/메모/팀/회의.md")) === JSON.stringify({ folder: "0. 메인/메모/팀", title: "회의" }) && C.notePath("0. 메인/메모/팀", "회의") === "0. 메인/메모/팀/회의.md", "메모 경로 ↔ 폴더·제목");
 
 const same = (kind, text, msg) => { const r = C.check(kind, text); check(r.ok && r.text === text, msg + (r.ok ? "" : " (" + r.why + ")")); return r; };
@@ -35,6 +35,23 @@ same("collab", "\n## 김 과장\n", "협업 사람만");
 same("collab", "\n## 김 과장\n답할 일\n\t자세히\n\n## Rudy\n", "협업 두 사람");
 same("note", "---\ntags: x\n---\n# 아무 글\r\n", "메모는 글 그대로");
 
+// 판 2: 앱 설정 · 기준 노트 · 자료 목록 · 달력 카테고리
+check(C.kindOf("0. 메인/설정/앱 설정.md") === "app" && C.kindOf("0. 메인/- 0 업무일지.md") === "main" && C.kindOf("0. 메인/자료/자료 목록.md") === "links" && C.kindOf("0. 메인/달력/생일 목록.md") === "cat" && C.kindOf("0. 메인/달력/Ulang Tahun Saya.md") === "cat", "판 2 종류");
+check(C.KIND_V.app === 2 && C.KIND_V.todo === 1 && C.LATEST === 2, "종류별 옮기기 판");
+same("app", '탭: memo,pdf\n레이아웃: {"hide":["siri"]}\n일정 카테고리: [{"id":"sched"},{"id":"holi","off":true}]\n처음 안내: 아직\n', "앱 설정 (직원 시작 모양)");
+same("app", "%% 업무일지 앱 설정 · 설명 %%\n탭: \n", "앱 설정 설명 줄·빈 값");
+check(JSON.stringify(C.check("app", "탭: memo\n").model.pairs) === '[["탭","memo"]]', "앱 설정은 키·값으로");
+same("main", "![[일정 목록|Schedule]]\n\n---\n\n![[To-Do|To-Do]]\n", "기준 노트는 글 그대로");
+same("cat", "", "빈 생일 목록");
+const b1 = same("cat", "01-05 김 과장 (1990)\n12-30 박 대리\n", "생일 목록");
+check(b1.model.yearly === true && b1.model.items[0].year === 1990 && b1.model.items[0].text === "김 과장" && b1.model.items[1].year === null, "생일: 월·일·태어난 해·이름 칸");
+const h1 = same("cat", "2026-12-25(금) 성탄절\n2027-01-01(금) 신정 🔁매년\n", "휴일 목록 (날짜 지정)");
+check(h1.model.yearly === false && h1.model.items[0].year === 2026 && h1.model.items[1].text === "신정 🔁매년", "휴일: 연·월·일·내용 칸");
+const L1 = "\n%% 자료 탭 목록 · 설명 %%\n\n## HTML\n- 주말근무 | 0. 메인/자료/html/주말근무.html #근무\n- 회사 | https://x.com | https://y.com/s #a #b\n\n## 회사/문서\n- 규정 | /Users/a/규정.pdf\n\n## 빈 칸\n";
+const lk = C.check("links", L1);
+check(lk.ok && lk.model.entries.length === 7 && lk.model.entries[2].tags.join() === "근무" && lk.model.entries[3].link === "https://y.com/s", "자료 목록: 제목·설명 줄·자료(이름·위치·공유링크·태그)" + (lk.ok ? "" : " " + lk.why));
+check(lk.ok && C.check("links", lk.text).text === lk.text, "자료 목록 다시 만들어도 같음");
+
 // 모르는 모양은 파일로 (ok:false)
 for (const [k, t, why] of [
   ["todo", "---\nnoteID: x\n---\n할 일\n", "머리말 있는 To-Do"],
@@ -48,6 +65,14 @@ for (const [k, t, why] of [
   ["collab", "\n## 김\n일\n---\n뒤\n", "협업 구분선"],
   ["collab", "\n## 김\n\n## 김\n", "같은 이름 두 번"],
   ["collab", "\n### 김\n", "### 제목"],
+  ["app", "탭:memo\n", "앱 설정 띄어쓰기 다름"],
+  ["app", "---\nnoteID: x\n---\n탭: memo\n", "앱 설정 머리말"],
+  ["cat", "01-05 김\n2026-12-25(금) 성탄절\n", "카테고리 두 모양 섞임"],
+  ["cat", "1-5 김\n", "생일 모양 다름"],
+  ["cat", "2026-12-25 (금) 성탄절\n", "휴일 띄어 쓴 날짜"],
+  ["links", "## 회사\n회사 | https://x\n", "자료 줄에 - 없음"],
+  ["links", "# 회사\n", "자료 # 제목"],
+  ["links", "## 회사\n- https://x\n", "자료 이름 없음"],
 ]) check(!C.check(k, t).ok, "파일로 둠: " + why);
 
 // planList

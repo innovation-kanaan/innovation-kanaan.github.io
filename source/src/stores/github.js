@@ -5,12 +5,13 @@
    - 토큰은 이 기기 브라우저에만 저장한다 (Supabase에 올리지 않음). */
 (function () {
   "use strict";
-  const TEXT_EXT = /\.(md|txt|csv|json|css|js|svg|log|canvas|base)$/i;   // html 은 볼트에만
+  const TEXT_EXT = /\.(md|txt|csv|json|css|js|svg|log|canvas|base)$/i;
+  const HTML_EXT = /\.html?$/i;   // html 은 깃허브에 이미 있는 것만 받아서 보여 주고, 새로 올리지는 않는다 (볼트에만)
   const MAX_TEXT = 3 * 1024 * 1024;
   window.WLStores = window.WLStores || {};
   window.WLStores.github = function (ctx) {
     const { files, persist, flushPersist, forget, metaGet, metaSet, mergeRemote, addConflict, toast, NFC, pMap, baseNameOf, LS, Offline } = ctx;
-    const isLocalOnly = p => p.split("/").some(s => s.startsWith(".")) || !TEXT_EXT.test(p);
+    const isLocalOnly = p => p.split("/").some(s => s.startsWith(".")) || !(TEXT_EXT.test(p) || HTML_EXT.test(p));
     const cfg = () => LS.get("gh", null);
     const token = () => LS.get("ghtok", "");
     const utf8 = new TextDecoder("utf-8");
@@ -98,6 +99,8 @@
 
     /* 바뀐 파일을 커밋 하나로 올린다. 그 사이 다른 기기가 올렸으면 받아서 합친 뒤 다시 */
     async function push() {
+      /* HTML 은 올리지 않는다: 새로 만든 것은 이 기기에만 두고, 이미 깃허브에 있던 것은 올릴 변경으로 치지 않는다 */
+      for (const r of files.values()) if (r.dirty && !r.local && HTML_EXT.test(r.path)) { if (r.sha) r.dirty = false; else r.local = true; persist(r); }
       for (let attempt = 0; attempt < 3; attempt++) {
         const cur = [...files.values()].filter(r => r.dirty && !r.local && !r.conflict);
         if (!cur.length) return false;

@@ -36,7 +36,7 @@
 
   /* ---------------- IndexedDB ---------------- */
   let dbp = null, IDB = "worklog-sb";   // 저장소를 고르면 그 저장소의 이름으로 (섞이지 않게)
-  const IDB_ALL = ["worklog-sb", "worklog-gh"];
+  const IDB_ALL = ["worklog-sb", "worklog-gh", "worklog-db"];
   function db() {
     if (!dbp) dbp = new Promise((res, rej) => {
       const r = indexedDB.open(IDB, 1);
@@ -1044,7 +1044,7 @@
     hideLayers(); $("#hist").hidden = false; $("#hQ").value = "";
     $("#hList").innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
-      histRows = await sb("GET", "/rest/v1/file_history?select=id,path,size,deleted,saved_at&order=saved_at.desc&limit=1000"); histRows = (histRows || []).filter(r => !/(^|\/)앱 설정\.md$/.test(r.path)); // 앱 설정은 안 보여 줌
+      histRows = store && store.hist ? await store.hist.list() : await sb("GET", "/rest/v1/file_history?select=id,path,size,deleted,saved_at&order=saved_at.desc&limit=1000"); histRows = (histRows || []).filter(r => !/(^|\/)앱 설정\.md$/.test(r.path)); // 앱 설정은 안 보여 줌
       drawHist();
     } catch (e) { $("#hList").innerHTML = `<p class="err">${esc(e.offline ? "인터넷에 연결된 뒤 다시 열어 주세요." : /file_history/.test(e.message) ? "Supabase에 4번 SQL을 먼저 실행해 주세요." : e.message)}</p>`; }
   }
@@ -1067,8 +1067,9 @@
     try {
       if (b.dataset.h) {
         const r = histRows.find(x => String(x.id) === b.dataset.h);
-        const [row] = await sb("GET", `/rest/v1/file_history?id=eq.${r.id}&select=content`);
-        const old = (row && row.content) || "";
+        let old;
+        if (store && store.hist) old = await store.hist.content(r);
+        else { const [row] = await sb("GET", `/rest/v1/file_history?id=eq.${r.id}&select=content`); old = (row && row.content) || ""; }
         const cur = files.get(r.path); let now = "";
         try { if (cur && !cur.deleted) now = await vfs.readText(r.path); } catch { }
         const have = new Set(now.split("\n"));
@@ -1084,7 +1085,8 @@
       if (b.dataset.r) {
         if (!confirm("이 때 내용으로 되돌릴까요?\n지금 내용도 이 목록에 남아서 다시 되돌릴 수 있습니다.")) return;
         if (pending()) await sync();
-        await rpc("restore_file", { p_id: +box.dataset.id });
+        if (store && store.hist) await store.hist.restore(histRows.find(x => String(x.id) === box.dataset.id));
+        else await rpc("restore_file", { p_id: +box.dataset.id });
         await sync(); refreshApp();
         toast("되돌렸습니다"); openHist();
       }

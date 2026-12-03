@@ -6,6 +6,8 @@
   "use strict";
   const list = {
     journal: { name: "업무일지", app: "app.html", store: "supabase" },
+    /* 같은 화면, 저장만 표(wl_ 표)로. 처음 열 때 그 사람 브라우저가 자기 글을 표로 옮긴다 */
+    "journal-db": { name: "업무일지 (DB)", app: "app.html", store: "db" },
     "journal-mine": { name: "업무일지 (시스템 관리자 본인 · 깃허브)", app: "app.html", store: "github", rootOnly: true },
   };
   window.WLScreens = {

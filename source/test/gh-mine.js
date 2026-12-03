@@ -91,7 +91,7 @@ const MAIN = "0. 메인/- 0 업무일지.md", TODO = "0. 메인/업무일지 구
   check(!!(await A.$(`#tList button[data-a="gscr"][data-g="${g1}"]`)), "그룹 할 일에 「보여질 화면」");
   await A.click(`#tList button[data-a="gscr"][data-g="${g1}"]`);
   const opts = await A.$$eval(`#tList .mv[data-for="${g1}"] option`, os => os.map(o => o.value));
-  check(opts.join() === "journal", "고를 수 있는 화면: " + opts.join() + " (본인 전용 화면은 안 나옴)");
+  check(opts.join() === "journal,journal-db", "고를 수 있는 화면: " + opts.join() + " (본인 전용 화면은 안 나옴)");
   await A.click(`#tList .mv[data-for="${g1}"] button[data-a="gscrGo"]`); await sleep(1200);
   check((sb.grp(g1).screen || "") === "journal", "그룹 화면이 저장됨");
   sb.grp(g1).screen = "no-such-screen";

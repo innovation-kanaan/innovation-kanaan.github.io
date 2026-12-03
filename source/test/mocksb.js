@@ -92,6 +92,10 @@ class MockSB {
         if (!this.active(uid)) return j(200, []);
         return j(200, this.groups.filter(g => this.manages(g.id, uid)).map(g => ({ ...g, can_admin: this.admins(g.id, uid), members: this.gm.filter(m => m.group_id === g.id).map(m => { const p = this.users.get(m.user_id); const fs = this.ownFiles(p.id).map(f => f.updated_at).sort(); return { id: p.id, name: p.name, role: m.role, status: p.status, can_invite: p.can_invite, last_saved: fs.length ? fs[fs.length - 1] : null, del_req: p.del_req || null, others: this.gm.filter(x => x.user_id === p.id && x.group_id !== g.id).map(x => ({ name: this.grp(x.group_id).name, role: x.role })) }; }) })));
       }
+      /* 그룹별 화면 (screens 기능 SQL): this.screens=false 면 아직 SQL 전 */
+      case "group_screens": { if (this.screens === false) break; if (!me.is_root) return err("no permission"); return j(200, this.groups.map(g => ({ id: g.id, screen: g.screen || "journal" }))); }
+      case "set_group_screen": { if (this.screens === false) break; if (!me.is_root) return err("no permission"); if (!/^[a-z0-9-]{1,40}$/.test(a.p_screen)) return err("bad screen"); this.grp(a.g).screen = a.p_screen; return j(200, null); }
+      case "my_screen": { if (this.screens === false) break; const gs = this.gm.filter(m => m.user_id === uid).map(m => this.grp(m.group_id).screen || "journal"); return j(200, !gs.length || gs.includes("journal") ? "journal" : gs.sort()[0]); }
       case "create_group": { if (a.p_parent ? !this.manages(a.p_parent, uid) : !me.is_root) return err("no permission"); const id = crypto.randomUUID(); this.groups.push({ id, name: a.p_name, parent_id: a.p_parent || null }); return j(200, id); }
       case "rename_group": { if (!this.manages(a.g, uid)) return err("no permission"); this.grp(a.g).name = a.p_name; return j(200, null); }
       case "move_group": { if (!this.admins(a.g, uid) || (a.new_parent ? !this.manages(a.new_parent, uid) : !me.is_root)) return err("no permission"); let c = this.grp(a.new_parent); while (c) { if (c.id === a.g) return err("loop"); c = this.grp(c.parent_id); } this.grp(a.g).parent_id = a.new_parent || null; return j(200, null); }

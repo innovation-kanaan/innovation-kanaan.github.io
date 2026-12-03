@@ -74,6 +74,122 @@ PATCHES = [
      '/* 「경로 열기 명령 복사」: 시스템 관리자(맥)는 터미널용 open -R, 다른 사람(윈도우)은 실행 창(윈도우 키 + R)용 explorer /select\n   붙여 넣고 Enter → 그 파일이 있는 폴더가 열리고 파일이 선택된 상태 */\ndocument.getElementById("pdfPathCmd").onclick = async e => {\n  const b = e.currentTarget, p = (b.dataset.loc || "").trim(); if (!p) return;\n  let mac = false; try{ const H = window.__worklogHost || (parent && parent.__worklogHost); mac = !!(H && H.isRoot && H.isRoot()); }catch{}\n  const q = s => "\'" + s.replace(/\'/g, "\'\\\\\'\'") + "\'";\n  const cmd = mac ? (p.startsWith("~/") ? "open -R ~/" + q(p.slice(2)) : "open -R " + q(p)) : \'explorer /select,"\' + p.replace(/\\//g, "\\\\") + \'"\';\n  try{ await navigator.clipboard.writeText(cmd); }catch{ prompt("복사하세요", cmd); return; }\n  b.textContent = "✓ 복사됨"; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "경로 열기 명령 복사"; }, 2500);\n  toast(mac ? "복사했습니다. 터미널에 붙여 넣고 Enter를 누르면 Finder에서 폴더가 열립니다" : "복사했습니다. 윈도우 키 + R을 누르고 붙여 넣은 뒤 Enter를 누르면 폴더가 열립니다");\n};\ndocument.getElementById("pdfNewTab").onclick = e =>'),
 ]
 
+# 자료 탭: 볼트 「html」 폴더 자동 목록, 옵시디언 플러그인 안에서 PDF·맥 경로 열기 (2026-12-03)
+PATCHES += [
+    # html 폴더 목록 변수
+    (r'''let pdfFiles = [], pdfDirName = PDF_DIR, pdfUrl = null, pdfQuery = "";''',
+     r'''let pdfFiles = [], pdfDirName = PDF_DIR, pdfUrl = null, pdfQuery = "";
+let htmlFiles = [], htmlDirName = "html";'''),
+    # 0. 메인 아래 「html」 폴더(예: 0. 메인/자료/html)의 HTML을 자동으로 읽는다
+    (r'''async function loadPdfList(){
+  dLoaded = dLoaded && !!dItems;
+  loadDataList();
+  pdfFiles = [];
+  if (rootPrefix) return;''',
+     r'''async function loadHtmlDir(){
+  const out = [];
+  try{
+    const f = await findSubDir(mainDir, "html");
+    if (f){
+      htmlDirName = mainPrefix() + f.path;
+      async function walk(d, p, depth){
+        for await (const [n, h] of d.entries()){
+          if (n.startsWith(".")) continue;
+          if (h.kind === "directory"){ if (depth < 6) await walk(h, p + n + "/", depth + 1); }
+          else if (/\.html?$/i.test(n)) out.push({ h, name: n.normalize("NFC"), folder: p.replace(/\/$/, "").normalize("NFC"), path: (p + n).normalize("NFC") });
+        }
+      }
+      await walk(f.dir, "", 0);
+      out.sort((a, b) => a.folder.localeCompare(b.folder, "ko") || a.name.localeCompare(b.name, "ko", { numeric: true }));
+    }
+  }catch(e){ console.warn(e); }
+  htmlFiles = out;
+  renderData();
+}
+async function loadPdfList(){
+  dLoaded = dLoaded && !!dItems;
+  loadDataList();
+  pdfFiles = [];
+  if (rootPrefix) return;
+  await loadHtmlDir();'''),
+    # 목록에 「📁 html 폴더 (자동)」
+    (r'''  box.innerHTML = h || `<div class="empty">${filtering ?''',
+     r'''  const hl = htmlFiles.filter(f => !q || f.path.toLowerCase().includes(q));
+  if (hl.length){
+    const closed = !filtering && !!dFold["\u0003"];
+    h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0003" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📁 html 폴더 (자동)</span><span class="cnt">${hl.length}</span></div>`;
+    if (!closed) h += hl.map(f => `<div class="ditem ${dCur === "h:" + f.path ? "on" : ""}" style="padding-left:14px"><button class="dn" data-dhtml="${esc(f.path)}">🌐 ${esc(f.name.replace(/\.html?$/i, ""))}${f.folder ? `<small>${esc(f.folder)}</small>` : ""}</button></div>`).join("");
+  }
+  box.innerHTML = h || `<div class="empty">${filtering ?'''),
+    (r'''  if ((x = g(".dcat"))){ const c = x.dataset.dcat || "\u0000";''',
+     r'''  if ((x = g("[data-dhtml]"))){ const f = htmlFiles.find(p => p.path === x.dataset.dhtml); if (f){ dCur = "h:" + f.path; renderData(); document.getElementById("pdfPathCmd").hidden = true; f.h.getFile().then(file => dView(f.name, htmlDirName + "/" + f.path, file)); } return; }
+  if ((x = g(".dcat"))){ const c = x.dataset.dcat || "\u0000";'''),
+    # 옵시디언 플러그인 · 아이폰/아이패드: 볼트 PDF는 옵시디언 PDF 화면으로 연다 (앱 안 미리보기는 1쪽만 보일 때가 있음)
+    (r'''async function dView(title, path, file){
+  const e = extOf(path), type = D_MIME[e] || "application/octet-stream";''',
+     r'''const IN_PLUGIN = !!(HOST && !HOST.web);
+async function dView(title, path, file){
+  const e = extOf(path), type = D_MIME[e] || "application/octet-stream";
+  if (e === "pdf" && IN_PLUGIN && HOST.isMobile && HOST.openFile && locKind(path) === "vault"){
+    const wrap = dShowWrap(title, path);
+    wrap.innerHTML = `<div class="dpath"><div class="note">PDF는 옵시디언 PDF 화면(새 탭)에서 열었습니다. 여러 쪽을 넘기며 볼 수 있습니다.</div><div><button data-obspdf="1">다시 열기</button></div></div>`;
+    wrap.querySelector("[data-obspdf]").onclick = () => HOST.openFile(path);
+    document.getElementById("pdfNewTab").hidden = true;
+    HOST.openFile(path);
+    return;
+  }'''),
+    # 맥에서 볼트 안 파일을 맥 경로(/Users/…/iCloud~md~obsidian/Documents/볼트/…)로 적은 자료 → 플러그인에서는 볼트 파일로 연다 (아이패드·아이폰에서도 열림)
+    (r'''    // PC 경로: 맥이 아니면 링크로, 맥에서는 파일 먼저''',
+     r'''    if (IN_PLUGIN){ const v = vaultLocOfMacPath(it.loc); if (v) return await dOpenVault(v, it.name); }
+    // PC 경로: 맥이 아니면 링크로, 맥에서는 파일 먼저'''),
+    (r'''async function pcGrants(){''',
+     r'''/* 터미널에서 복사한 경로의 「\ 」 같은 이스케이프를 푼다 */
+const unescPath = p => /^(\/|~\/)/.test(String(p)) ? String(p).replace(/\\(.)/g, "$1") : String(p);
+function vaultLocOfMacPath(loc){
+  const m = unescPath(loc).match(/\/iCloud~md~obsidian\/Documents\/([^\/]+)\/(.+)$/);
+  if (!m) return null;
+  const vn = HOST && HOST.vaultName;
+  return !vn || m[1].normalize("NFC") === String(vn).normalize("NFC") ? m[2].normalize("NFC") : null;
+}
+async function pcGrants(){'''),
+    # 플러그인(맥 옵시디언)은 폴더 허락 없이 맥 파일을 바로 읽는다
+    (r'''async function pcFile(path, ask){''',
+     r'''async function pcFile(path, ask){
+  if (HOST && HOST.readAbs){
+    const ap = unescPath(path);
+    try{
+      const b = await HOST.readAbs(ap);
+      return { name: ap.split(/[\\/]/).pop(), size: b.byteLength, type: "", lastModified: 0, arrayBuffer: async () => b, text: async () => new TextDecoder().decode(b) };
+    }catch(e){ console.warn(e); }
+  }'''),
+    # 「경로 열기 명령 복사」: 플러그인을 맥에서 쓰면 터미널 명령
+    (r'''mac = !!(H && H.isRoot && H.isRoot()); }catch{}''',
+     r'''mac = !!(H && (H.web ? H.isRoot && H.isRoot() : D_MAC)); }catch{}'''),
+    # 플러그인이 볼트에 PDF·HTML이 생기거나 지워졌다고 알려 주면 자료 탭 자동 목록을 다시 읽는다
+    (r'''window.__worklogRefresh = o => { if (o && o.index) vIndex = null; if (!mutating) refreshIfIdle(); };''',
+     r'''window.__worklogRefresh = o => { if (o && o.files){ if (curTab === "pdf") loadPdfList(); return; } if (o && o.index) vIndex = null; if (!mutating) refreshIfIdle(); };'''),
+    # 「공지」는 웹앱(Supabase) 기능이라 옵시디언 플러그인에서는 숨긴다
+    (r'''b.dataset.tab === "notice" ? false :''', r'''b.dataset.tab === "notice" ? !(HOST && HOST.web) :'''),
+    (r'''  if ((curTab === "admin" && !adm) ||''', r'''  if ((curTab === "admin" && !adm) || (curTab === "notice" && !(HOST && HOST.web)) ||'''),
+    # 목록 숨기기: 한 열 화면(아이패드·폰)에서 보기 칸이 첫 줄(auto)로 밀려 작아지던 문제 → 화면 높이를 다 쓴다
+    (r'''#pdfFrameWrap iframe{width:100%;height:100%;border:0;background:#525659}''',
+     r'''#pdfFrameWrap iframe{width:100%;height:100%;border:0;background:#525659}
+#pdfView.noside{grid-template-rows:minmax(0,1fr)}
+.onecol #pdfView.noside{grid-template-rows:calc(100dvh - var(--pdftop, 120px));height:auto}
+@media (max-width:720px){#pdfView.noside{grid-template-rows:calc(100dvh - var(--pdftop, 120px));height:auto}}'''),
+    (r'''  document.getElementById("pdfView").classList.toggle("noside", !!st.side);''',
+     r'''  document.getElementById("pdfView").classList.toggle("noside", !!st.side);
+  { const hd = document.querySelector("header"); document.documentElement.style.setProperty("--pdftop", ((hd ? hd.offsetHeight : 90) + 28) + "px"); }
+  if (st.side && (document.documentElement.classList.contains("onecol") || innerWidth <= 720) && curTab === "pdf") setTimeout(() => document.querySelector(".pdfmain").scrollIntoView({ block: "start" }), 30);'''),
+    # 플러그인 안에서는 폴더 허락이 없으니 안내 문구를 맞춘다
+    (r'''    dPathBox(it, window.showDirectoryPicker ? "폴더를 허락하지 않아 열지 못했습니다.''',
+     r'''    if (IN_PLUGIN) return dPathBox(it, HOST.readAbs ? "이 맥에서 파일을 찾지 못했습니다. 경로가 바뀌었는지 확인해 주세요." : "이 파일은 맥에만 있어서 이 기기에서는 열 수 없습니다. 볼트의 「0. 메인/자료」 아래 pdf·html 폴더에 넣으면 모든 기기에서 열립니다.");
+    dPathBox(it, window.showDirectoryPicker ? "폴더를 허락하지 않아 열지 못했습니다.'''),
+    # 터미널에서 복사한 「\ 」가 든 경로도 명령에서는 풀어서 쓴다 (작은따옴표 안에서는 \ 가 그대로 남아 실패)
+    (r'''  const b = e.currentTarget, p = (b.dataset.loc || "").trim(); if (!p) return;''',
+     r'''  const b = e.currentTarget, p = unescPath((b.dataset.loc || "").trim()); if (!p) return;'''),
+]
+
 def main():
     if DIST.exists():
         shutil.rmtree(DIST)

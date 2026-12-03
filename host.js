@@ -1,5 +1,6 @@
-/* 업무일지 웹앱 — Supabase 저장판
-   - 기기 안(IndexedDB)에 사본을 두고, 고친 내용은 먼저 기기에 저장한 뒤 Supabase로 올린다.
+/* 업무일지 웹앱 — 입구 (로그인·관리·공지·사진은 여기, 글 저장은 stores/ 폴더, 화면 목록은 screens.js)
+   - 기기 안(IndexedDB)에 사본을 두고, 고친 내용은 먼저 기기에 저장한 뒤 저장소로 올린다.
+   - 저장소: 직원 = Supabase(stores/supabase.js), 시스템 관리자 본인 = 깃허브(stores/github.js). 이 기기 사본도 따로 둔다.
    - 업무일지 앱(app.html)은 옵시디언 플러그인 때와 같은 방식(window.__worklogHost)으로 파일을 읽고 쓴다.
    - 로그인은 구글 계정만. 승인은 바로 위 관리자가 한다. 글만 올리고, 사진·파일은 이 기기에만 둔다. */
 (function () {
@@ -10,8 +11,9 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const NFC = p => String(p).normalize("NFC");
   const TEXT_EXT = /\.(md|txt|csv|json|css|js|html?|svg|log|canvas|base)$/i;
-  /* 점으로 시작하는 경로와 글이 아닌 파일(사진·PDF 등)은 이 기기에만 둔다 */
-  const isLocalOnly = p => p.split("/").some(s => s.startsWith(".")) || !TEXT_EXT.test(p);
+  /* 이 기기에만 두는 파일은 저장소마다 다르다 (stores/*.js). 저장소를 고르기 전에는 Supabase 규칙 */
+  let store = null, screenId = "journal";
+  const isLocalOnly = p => store ? store.isLocalOnly(p) : (p.split("/").some(s => s.startsWith(".")) || !TEXT_EXT.test(p));
   const MAX_TEXT = 3 * 1024 * 1024;
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const deviceDefault = /iPhone/.test(navigator.userAgent) ? "아이폰" : isIOS ? "아이패드" : /Mac/.test(navigator.platform) ? "맥" : "PC";
@@ -33,10 +35,11 @@
   })();
 
   /* ---------------- IndexedDB ---------------- */
-  let dbp = null;
+  let dbp = null, IDB = "worklog-sb";   // 저장소를 고르면 그 저장소의 이름으로 (섞이지 않게)
+  const IDB_ALL = ["worklog-sb", "worklog-gh"];
   function db() {
     if (!dbp) dbp = new Promise((res, rej) => {
-      const r = indexedDB.open("worklog-sb", 1);
+      const r = indexedDB.open(IDB, 1);
       r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("files"); d.createObjectStore("meta"); d.createObjectStore("bin"); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
@@ -155,6 +158,8 @@
   async function loadProfile() {
     const rows = await sb("GET", `/rest/v1/profiles?id=eq.${sess.uid}&select=*`);
     profile = rows && rows[0] || null;
+    /* 직원은 속한 그룹의 화면 (관리 탭에서 고름). 아직 화면 기능 SQL 전이면 기본 화면 */
+    if (profile && !profile.is_root && profile.status === "active") { try { profile.screen = await rpc("my_screen"); } catch (e) { if (e.offline) throw e; } }
     LS.set("profile", profile);
     try { I18N.refresh(); } catch { }
     return profile;
@@ -166,12 +171,13 @@
   function renderPill() {
     const el = $("#pill"); if (!el) return;
     const n = pending(), c = state.conflicts.length;
-    let cls = "ok", txt = "서버 저장 완료 ✓";
+    const W = store ? store.where : "서버";
+    let cls = "ok", txt = `${W} 저장 완료 ✓`;
     if (c) { cls = "warn"; txt = `충돌 ${c}건 · 눌러서 고르기`; }
     else if (state.syncing) { cls = "busy"; txt = "동기화 중…"; }
     else if (!state.online || state.error === "offline") { cls = "off"; txt = n ? `오프라인 · PC에 저장됨 ✓ · 대기 ${n}건` : "오프라인"; }
     else if (state.error) { cls = "err"; txt = n ? `동기화 오류 · PC에 저장됨 ✓ · 대기 ${n}건` : "동기화 오류"; }
-    else if (n) { cls = "busy"; txt = `PC에 저장됨 ✓ · 서버 전송 대기 ${n}건`; }
+    else if (n) { cls = "busy"; txt = `PC에 저장됨 ✓ · ${W} 전송 대기 ${n}건`; }
     el.className = "pill " + cls; el.textContent = txt;
     el.title = state.error && state.error !== "offline" ? state.error : (state.lastSync ? "마지막 동기화 " + new Date(state.lastSync).toLocaleString() : "");
   }
@@ -353,80 +359,37 @@
   }
 
   let progressCb = null;
-  async function pull() {
-    const cursor = (await metaGet("cursor")) || "";
-    /* 거의 같은 때 저장된 줄을 놓치지 않도록 2분 겹쳐서 받는다 (같은 판은 건너뜀) */
-    const since = cursor ? new Date(new Date(cursor).getTime() - 120000).toISOString() : "";
-    let changed = 0, max = cursor, offset = 0, got = 0;
-    for (; ;) {
-      const q = `/rest/v1/files?select=path,content,sha,updated_at,deleted_at${since ? `&updated_at=gt.${encodeURIComponent(since)}` : "&deleted_at=is.null"}&order=updated_at.asc,path.asc&limit=500&offset=${offset}`;
-      const rows = await sb("GET", q);
-      for (const row of rows) {
-        if (!max || row.updated_at > max) max = row.updated_at;
-        changed += applyRow(row);
-      }
-      got += rows.length; if (progressCb) progressCb(got);
-      if (rows.length < 500) break;
-      offset += 500;
-    }
-    await flushPersist();
-    if (max) await metaSet("cursor", max);
-    return { changed };
-  }
-  function applyRow(row) {
-    const p = NFC(row.path);
-    if (isLocalOnly(p)) return 0;
-    const r = files.get(p);
-    if (row.deleted_at) {
-      if (!r || r.local || !r.sha) return 0;
-      if (r.deleted || !r.dirty) { files.delete(p); saveQ.add(p); persist({ path: p }); return 1; }
-      r.sha = null; r.base = null; persist(r); toast(`다른 기기에서 지운 파일을 이 기기 내용으로 다시 만듭니다: ${baseNameOf(p)}`);
-      return 0;
-    }
-    const text = row.content || "";
-    if (!r) {
-      const n = { path: p, text, bin: false, sha: row.sha, base: text, dirty: false, deleted: false, size: text.length, mtime: Date.parse(row.updated_at) || Date.now(), loaded: true };
-      files.set(p, n); persist(n); return 1;
-    }
-    if (r.sha === row.sha || r.conflict) return 0;
-    if (!r.dirty) { Object.assign(r, { text, base: text, sha: row.sha, bin: false, deleted: false, size: text.length, mtime: Date.now(), loaded: true }); persist(r); return 1; }
-    mergeRemote(r, text, row.sha);
-    return 1;
-  }
   function addConflict(c) {
     const r = files.get(c.path); if (r) { r.conflict = true; persist(r); }
     state.conflicts = state.conflicts.filter(x => x.path !== c.path).concat(c);
     metaSet("conflicts", state.conflicts);
   }
 
-  async function push() {
-    let again = false;
-    const list = [...files.values()].filter(r => r.dirty && !r.local && !r.conflict);
-    await pMap(list, 4, async r => {
-      if (r.deleted) {
-        if (!r.sha) { files.delete(r.path); saveQ.add(r.path); persist({ path: r.path }); return; }
-        const res = await rpc("delete_file", { p_path: r.path, p_base: r.sha });
-        if (res && res.conflict) { mergeRemote(r, res.content || "", res.sha); return; }
-        if (files.get(r.path) === r && r.deleted) { files.delete(r.path); saveQ.add(r.path); persist({ path: r.path }); }
-        return;
-      }
-      const sent = r.text || "";
-      if (sent.length > MAX_TEXT) { r.local = true; persist(r); toast(`3MB가 넘는 파일은 이 기기에만 둡니다: ${baseNameOf(r.path)}`, 6000); return; }
-      const res = await rpc("put_file", { p_path: r.path, p_content: sent, p_base: r.sha });
-      if (res && res.conflict) { mergeRemote(r, res.content || "", res.sha); if (r.dirty && !r.conflict) again = true; return; }
-      r.sha = res.sha; r.base = sent; r.dirty = (r.text || "") !== sent || r.deleted; persist(r);
-    });
-    await flushPersist();
-    return again;
+  /* 저장소(stores/*.js)에 넘겨주는 도구 */
+  function forget(p) { files.delete(p); persist({ path: p }); }
+  const storeCtx = () => ({
+    files, persist, flushPersist, forget, metaGet, metaSet, mergeRemote, addConflict, toast, sb, rpc, NFC, pMap, baseNameOf, LS, Offline,
+    progress: (n, total) => { if (progressCb) progressCb(n, total); },
+    refreshApp: () => refreshApp(), device: () => cfg.device,
+  });
+  /* 프로필을 받은 뒤 화면과 저장소를 고른다. 이 기기 사본(IndexedDB)도 저장소마다 따로 */
+  function chooseScreen() {
+    const ghReady = !!(window.WLStores && WLStores.githubConfigured && WLStores.githubConfigured());
+    screenId = WLScreens.pick(profile, ghReady);
+    const sc = WLScreens.list[screenId];
+    const nextIdb = WLStores[sc.store](storeCtx());
+    if (store && store.idbName !== nextIdb.idbName) { try { if (dbp) dbp.then(d => d.close()); } catch { } dbp = null; }
+    store = nextIdb; IDB = store.idbName;
+    return sc;
   }
 
   async function sync(opts = {}) {
-    if (!sess || !profile || profile.status !== "active") return;
+    if (!sess || !profile || profile.status !== "active" || !store || !store.ready()) return;
     if (state.syncing) { syncAgain = true; return; }
     state.syncing = true; state.error = ""; renderPill();
     try {
-      const res = await pull();
-      for (let i = 0; i < 3 && await push(); i++);
+      const res = await store.pull();
+      for (let i = 0; i < 3 && await store.push(); i++);
       if (driveValid()) drivePump();
       state.online = true; state.lastSync = Date.now(); LS.set("lastSync", state.lastSync);
       if (res.changed && state.ready) refreshApp();
@@ -436,7 +399,7 @@
       console.warn("sync", e);
       if (e.offline) { state.error = "offline"; state.online = false; }
       else if (e.auth) { state.error = e.message; showLogin(e.message); }
-      else { state.error = e.message; if (opts.loud) toast(e.message, 6000); }
+      else { state.error = e.message; if (opts.loud || e.status === 401) toast(e.message, 6000); }
     } finally {
       state.syncing = false; renderPill();
       if (syncAgain) { syncAgain = false; scheduleSync(500); }
@@ -512,9 +475,9 @@
     const root = await pickVault();
     toast("볼트 파일 목록을 읽는 중…", 60000);
     const all = (await walkVault(root, "", [])).filter(([p]) => !isLocalOnly(p));
-    if (!confirm(`볼트 "${root.name}"의 글 파일 ${all.length}개를 Supabase로 복사합니다.\n같은 이름의 파일은 볼트 내용으로 바뀝니다. 사진·PDF는 복사하지 않습니다.\n\n계속할까요?`)) { $("#htoast").hidden = true; return; }
+    if (!confirm(`볼트 "${root.name}"의 글 파일 ${all.length}개를 ${store.label}(으)로 복사합니다.\n같은 이름의 파일은 볼트 내용으로 바뀝니다. 사진·PDF${store.id === "github" ? "·HTML" : ""}은 복사하지 않습니다.\n\n계속할까요?`)) { $("#htoast").hidden = true; return; }
     let n = 0, i = 0;
-    for (const [p, h] of all) { const f = await h.getFile(); if (f.size <= MAX_TEXT && importText(p, await f.text())) n++; if (++i % 25 === 0) toast(`읽는 중 ${i}/${all.length}`, 60000); }
+    for (const [p, h] of all) { const f = await h.getFile(); if (f.size <= store.maxText && importText(p, await f.text())) n++; if (++i % 25 === 0) toast(`읽는 중 ${i}/${all.length}`, 60000); }
     await flushPersist(); await sync();
     toast(`볼트에서 ${n}개를 복사했습니다`, 6000);
     reloadApp();
@@ -576,7 +539,7 @@
   }
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
-  function hideLayers() { for (const id of ["#team", "#notice"]) if (!$(id).classList.contains("page")) $(id).hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; }
+  function hideLayers() { for (const id of ["#team", "#notice"]) if (!$(id).classList.contains("page")) $(id).hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; if ($("#ghc")) $("#ghc").hidden = true; }
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
@@ -644,7 +607,8 @@
     try { for (const k of Object.keys(localStorage)) if ((k.startsWith("wl-") && !keep.includes(k.slice(3))) || k.startsWith("worklog-")) localStorage.removeItem(k); } catch { }
     try { if (dbp) { const d = await dbp; d.close(); dbp = null; } } catch { dbp = null; }
     const del = n => new Promise(res => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
-    await del("worklog-sb"); await del("worklog-app"); await del("worklog-drafts");
+    for (const n of IDB_ALL) await del(n);
+    await del("worklog-app"); await del("worklog-drafts");
     files.clear(); dirs.clear(); drive.tok = null; drive.q.clear(); drive.del.clear();
     profile = null; state.lastSync = 0;
   }
@@ -693,14 +657,13 @@
     const w = (prompt("정말 되돌리려면 「초기화」라고 입력해 주세요") || "").trim();
     if (w !== "초기화" && !(window.WLI18N && w === WLI18N.tr("초기화"))) { toast("입력이 맞지 않아 취소했습니다"); return; }
     try { await sync(); } catch { }
+    if (!store.resetRemote) { toast("이 저장소에서는 처음 상태로 되돌리기를 쓸 수 없습니다"); return; }
     try {
-      const cur = Date.parse((await metaGet("cursor")) || "") || 0;
-      const at = new Date(Math.max(Date.now(), cur + 1000)).toISOString();
-      await sb("PATCH", `/rest/v1/files?owner=eq.${sess.uid}&deleted_at=is.null`, { deleted_at: at, updated_at: at }, { Prefer: "return=minimal" });
+      await store.resetRemote(sess.uid);
     } catch (e) { toast(e.offline ? "인터넷이 연결된 뒤 다시 해 주세요" : "되돌리지 못했습니다: " + e.message, 8000); return; }
     for (const k of ["lastSync", "driveQ", "driveDel", "driveFolder"]) LS.del(k);
     try { const d = await db(); d.close(); } catch { }
-    await new Promise(res => { const r = indexedDB.deleteDatabase("worklog-sb"); r.onsuccess = r.onerror = r.onblocked = () => res(); });
+    await new Promise(res => { const r = indexedDB.deleteDatabase(store.idbName); r.onsuccess = r.onerror = r.onblocked = () => res(); });
     location.reload();
   }
   const isManager = () => profile && (profile.is_root || profile.can_invite);
@@ -711,7 +674,10 @@
       ${state.error && state.error !== "offline" ? `<div class="err">${esc(state.error)}</div>` : ""}`;
     const root = !!(profile && profile.is_root);
     $("#mPlug").hidden = !root;
-    $("#mVault").hidden = !(canVault && root); $("#mUpload").hidden = !(canVault && root); $("#mImport").hidden = !root;
+    const gh = store && store.id === "github";
+    $("#mVault").hidden = !(canVault && root); $("#mUpload").hidden = !(canVault && root); $("#mImport").hidden = !root || gh;
+    $("#mHist").hidden = !!(store && !store.hasHistory); $("#mReset").hidden = !!(store && !store.resetRemote);
+    addGhMenu();
     $("#mTeam").hidden = true;
     $("#mSettings").textContent = root ? "기기 이름·볼트 이름" : "기기 이름";
     $("#menu").hidden = false;
@@ -730,6 +696,64 @@
     if (profile && profile.is_root) { v = prompt("옵시디언 볼트 이름 (옵시디언에서 열기용)", cfg.vault); if (v == null) return; }
     cfg.device = d.trim() || deviceDefault; cfg.vault = String(v || "").trim() || "IOS"; LS.set("cfg", cfg);
     toast("저장했습니다");
+  }
+
+  /* ---------------- 깃허브 저장소 연결 (시스템 관리자 본인) ----------------
+     연결하면 이 기기는 깃허브 저장소를 쓰고, 이 기기의 Supabase 사본은 그대로 남는다(섞이지 않음).
+     내 글을 깃허브로 옮기는 일(2단계)이 끝나기 전에는 메뉴에 보이지 않는다. */
+  const GH_SETUP = !!LS.get("ghSetup", false);
+  /* 직원 화면에는 없어야 하므로(번역 대상도 아님) 시스템 관리자가 처음 열 때 만든다 */
+  function ghLayer() {
+    if ($("#ghc")) return;
+    document.body.insertAdjacentHTML("beforeend", `<div id="ghc" class="layer" hidden>
+  <div class="card">
+    <h2>깃허브 저장소 연결</h2>
+    <p class="note">내 업무일지 글을 깃허브 비공개 저장소에 저장합니다. 사진은 구글 드라이브, PDF·HTML은 옵시디언 볼트에 그대로 둡니다. 토큰은 이 기기에만 저장됩니다.</p>
+    <form id="ghcForm" autocomplete="off">
+      <label class="f" for="ghOwner">깃허브 아이디</label><input type="text" id="ghOwner">
+      <label class="f" for="ghRepo">저장소 이름</label><input type="text" id="ghRepo" placeholder="worklog-data">
+      <label class="f" for="ghTok">토큰 (이 저장소 Contents 읽기·쓰기, 기간 1년)</label><input type="password" id="ghTok">
+      <div id="ghMsg" class="err" style="margin-top:10px"></div>
+      <div class="btns"><button class="pri" type="submit" id="ghGo">연결</button><button type="button" id="ghOff" hidden>연결 끊기</button><button type="button" id="ghClose">닫기</button></div>
+    </form>
+  </div>
+</div>`);
+    $("#ghcForm").addEventListener("submit", ghConnect);
+    $("#ghOff").onclick = ghDisconnect;
+    $("#ghClose").onclick = () => $("#ghc").hidden = true;
+  }
+  function addGhMenu() {
+    if ($("#mGh") || !(profile && profile.is_root && GH_SETUP)) return;
+    $("#mImport").insertAdjacentHTML("afterend", '<button id="mGh" type="button">깃허브 저장소 연결</button>');
+    $("#mGh").onclick = openGh;
+  }
+  function openGh() {
+    hideLayers(); ghLayer();
+    const c = LS.get("gh", null) || {};
+    $("#ghOwner").value = c.owner || ""; $("#ghRepo").value = c.repo || "worklog-data"; $("#ghTok").value = "";
+    $("#ghMsg").textContent = ""; $("#ghOff").hidden = !(store && store.id === "github");
+    $("#ghc").hidden = false;
+  }
+  async function ghConnect(ev) {
+    ev.preventDefault();
+    const owner = $("#ghOwner").value.trim(), repo = $("#ghRepo").value.trim() || "worklog-data", tok = $("#ghTok").value.trim();
+    if (!owner || !tok) { $("#ghMsg").textContent = "깃허브 아이디와 토큰을 넣어 주세요."; return; }
+    if (owner.includes("@")) { $("#ghMsg").textContent = "메일 주소가 아니라 깃허브 아이디(github.com/ 뒤의 이름)를 넣어 주세요."; return; }
+    $("#ghGo").disabled = true; $("#ghMsg").textContent = "확인하는 중…";
+    try {
+      if (pending()) await sync();
+      const probe = WLStores.github(storeCtx());
+      await probe.check({ owner, repo, branch: "" }, tok);
+      $("#ghMsg").textContent = "";
+      if (!confirm(`이 기기를 깃허브 저장소 ${owner}/${repo} 로 바꿉니다.\n이 기기의 Supabase 사본은 지우지 않고 그대로 둡니다.\n\n계속할까요?`)) { LS.del("gh"); LS.del("ghtok"); return; }
+      location.reload();
+    } catch (e) { $("#ghMsg").textContent = e.offline ? "인터넷 연결을 확인해 주세요." : e.message; }
+    finally { $("#ghGo").disabled = false; $("#ghTok").value = ""; }
+  }
+  function ghDisconnect() {
+    if (pending() && !confirm("깃허브로 아직 못 보낸 변경이 있습니다. 그래도 연결을 끊을까요? (이 기기 깃허브 사본에는 남습니다)")) return;
+    if (!confirm("이 기기의 깃허브 연결을 끊고 Supabase 저장소로 돌아갈까요?")) return;
+    LS.del("gh"); LS.del("ghtok"); LS.del("ghtokExp"); location.reload();
   }
 
   /* ---------------- 팀 관리: 소그룹 (한 사람이 여러 그룹을 맡을 수 있음 = 겸직) ---------------- */
@@ -849,7 +873,8 @@
   }
   /* 관리 탭: 접고 펴는 트리. 시스템 관리자는 전체(+ 소속 없는 사람·삭제 요청), 팀 관리자는 맡은 팀과 그 아래만 */
   const teamClosed = new Set(LS.get("teamClosed", []));
-  let loose = [];
+  let loose = [], screensOk = false;
+  const screenName = id => (WLScreens.list[id] && WLScreens.list[id].name) || id;
   async function openTeam(page = $("#team").classList.contains("page")) {
     hideLayers(); const el = $("#team"); el.classList.toggle("page", !!page);
     if (page) el.style.setProperty("--tt", teamTop() + "px");
@@ -860,6 +885,9 @@
       const root = !!profile.is_root;
       const [gs, ts, ls] = await Promise.all([rpc("my_groups"), rpc("team_status"), root ? rpc("loose_people").catch(() => []) : []]);
       groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled"); loose = ls || [];
+      /* 그룹마다 보여질 화면 (시스템 관리자만 바꿈). 화면 기능 SQL 전이면 버튼을 숨긴다 */
+      screensOk = false;
+      if (root) { try { const sc = await rpc("group_screens"); for (const x of sc || []) { const g = gById(x.id); if (g) g.screen = x.screen; } screensOk = true; } catch (e) { if (e.offline) throw e; } }
       const me = sess.uid;
       const st = { pending: "승인 대기", active: "사용 중", disabled: "중지됨" };
       const count = new Map(); for (const g of groups) for (const m of g.members) count.set(m.id, (count.get(m.id) || 0) + 1);
@@ -902,8 +930,9 @@
         const gb = [`<button data-a="ginv" data-g="${g.id}">초대 링크</button>`, `<button data-a="gadd" data-g="${g.id}">사람 넣기</button>`, `<button data-a="gsub" data-g="${g.id}">아래 팀 만들기</button>`, `<button data-a="gren" data-g="${g.id}">팀 이름 바꾸기</button>`];
         if (g.can_admin) gb.push(`<button data-a="gmove" data-g="${g.id}">팀 옮기기</button>`);
         if (g.can_admin && !g.members.length && !sub.length) gb.push(`<button data-a="gdel" data-g="${g.id}">팀 지우기</button>`);
+        if (root && screensOk) gb.push(`<button data-a="gscr" data-g="${g.id}">보여질 화면</button>`);
         const mgr = g.members.filter(m => m.role === "manager").map(m => m.name);
-        html.push(`<div class="tnode"><div class="trow tg"><button class="tw" data-a="fold" data-g="${g.id}">${open ? "▾" : "▸"}</button><span>👥</span><b class="utext">${esc(g.name)}</b><span class="muted">· ${g.members.length}명</span>${mgr.length ? `<span class="muted">·</span><span class="muted">관리자:</span><span class="muted utext">${esc(mgr.join(", "))}</span>` : ""}${more(g.id, gb)}</div>${acts(g.id, gb)}<div class="mv" data-for="${g.id}"></div>`);
+        html.push(`<div class="tnode"><div class="trow tg"><button class="tw" data-a="fold" data-g="${g.id}">${open ? "▾" : "▸"}</button><span>👥</span><b class="utext">${esc(g.name)}</b><span class="muted">· ${g.members.length}명</span>${root && screensOk && g.screen && g.screen !== "journal" ? `<span class="tdual">🖥 ${esc(screenName(g.screen))}</span>` : ""}${mgr.length ? `<span class="muted">·</span><span class="muted">관리자:</span><span class="muted utext">${esc(mgr.join(", "))}</span>` : ""}${more(g.id, gb)}</div>${acts(g.id, gb)}<div class="mv" data-for="${g.id}"></div>`);
         if (open) {
           html.push(`<div class="tkids">`);
           html.push(g.members.map(m => personRow(m, g)).join("") || '<p class="muted tsub">아직 아무도 없습니다.</p>');
@@ -975,6 +1004,12 @@
         if (w !== nm) { toast("이름이 맞지 않아 취소했습니다"); return; }
         await rpc("delete_member", { member: id }); toast("삭제했습니다");
       }
+      if (a === "gscr") {
+        const cur = gById(g).screen || "journal";
+        const opts = WLScreens.choices().map(([id, n]) => [id, n + (id === cur ? " (지금)" : "")]);
+        return inline(g, pick("이 그룹 사람들이 볼 화면 (초대 링크로 들어온 사람도 이 화면을 봅니다)", opts, "gscrGo", g));
+      }
+      if (a === "gscrGo") { await rpc("set_group_screen", { g: k, p_screen: sel().value }); toast("화면을 바꿨습니다. 그 사람들이 다음에 열 때부터 적용됩니다", 5000); }
       if (a === "gren") { const n = (prompt("팀 이름", gById(g).name) || "").trim(); if (!n) return; await rpc("rename_group", { g, p_name: n }); }
       if (a === "gdel") { if (!confirm("빈 그룹을 지울까요?")) return; await rpc("delete_group", { g }); }
       if (a === "role") {
@@ -1200,7 +1235,7 @@
     const iosApp = (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
     if (iosApp) f.addEventListener("load", () => { try { f.contentDocument.documentElement.classList.add("ios-app"); } catch { } });
     if (!f.__nl) { f.__nl = 1; f.addEventListener("load", () => { setTimeout(() => { loadNotices.at = Date.now(); loadNotices(); }, 800); }); }
-    f.src = "app.html?v=" + (window.WL_VERSION || "");
+    f.src = WLScreens.list[screenId].app + "?v=" + (window.WL_VERSION || "");
     f.hidden = false;
     state.ready = true;
     try { I18N.refresh(); } catch { }
@@ -1369,10 +1404,13 @@
   async function start() {
     hideLayers();
     $("#boot").hidden = false; $("#bootMsg").textContent = "기기에 저장된 내용을 여는 중…";
+    chooseScreen();
     await loadLocal();
     state.conflicts = (await metaGet("conflicts")) || [];
     $("#pill").hidden = false; renderPill();
-    const first = !(await metaGet("cursor"));
+    const first = !(await store.firstDone());
+    const exp = store.tokenExpires ? store.tokenExpires() : 0;
+    if (exp && exp - Date.now() < 14 * 864e5) setTimeout(() => toast(`깃허브 토큰이 ${new Date(exp).toLocaleDateString()}에 끝납니다. 새 토큰을 만들어 메뉴 「깃허브 저장소 연결」에 넣어 주세요.`, 10000), 3000);
     if (first) {
       $("#bootMsg").textContent = "처음 내려받는 중…";
       progressCb = n => { $("#bootMsg").textContent = `처음 내려받는 중… ${n}개`; };
@@ -1385,6 +1423,7 @@
       if (!profile.is_root) { $("#onb").hidden = false; return; }   // 직원: 빈 업무일지로 시작
       $("#empty").hidden = false;                                    // 최상위 관리자: 깃허브·볼트에서 복사
       $("#emptyUpload").hidden = !canVault;
+      $("#emptyImport").hidden = store.id === "github";
       return;
     }
     loadApp();
@@ -1492,5 +1531,5 @@
   /* 브라우저가 저장 공간을 임의로 비우지 않게 요청 (정전·공간 부족 대비) */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); }).catch(() => { }); } catch { }
   if (!sess) showLogin(); else gate();
-  window.__wl = { files, vfs, sync, state, profile: () => profile };
+  window.__wl = { files, vfs, sync, state, profile: () => profile, store: () => store, screen: () => screenId };
 })();

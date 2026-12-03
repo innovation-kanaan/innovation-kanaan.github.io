@@ -1,6 +1,8 @@
 // Supabase판 시험: 구글 로그인 → 초대 없음 화면 → 최상위 관리자 → 깃허브에서 복사 → 쓰기·올리기 → 오프라인 대기
 //  → 다른 기기 반영 → 같은 줄 충돌 → 초대·승인 → 팀원은 빈 상태, 관리자는 팀원 내용 못 봄
 const { chromium } = require("playwright");
+/* 로그인 화면은 언어부터 고른다: 시험에서는 고른 뒤 「막 고름」 표시를 지워 직원 언어 고르기 화면도 그대로 보게 */
+const pickLang = async (p, l = "ko") => { if (await p.isVisible("#loginLangStep")) { await p.click(`#loginLangs button[data-lang="${l}"]`); await p.evaluate(() => localStorage.removeItem("wl-langFresh")); } };
 const fs = require("fs"), path = require("path");
 const MockGH = require("./mockgh"), MockSB = require("./mocksb");
 const BASE = process.env.BASE || "http://localhost:8125/";
@@ -47,7 +49,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const A = await device();
   await A.goto(BASE); await A.waitForSelector("#login:not([hidden])");
   sb.nextLogin = rootId;
-  await A.click("#loginGoogle");
+  await pickLang(A); await A.click("#loginGoogle");
   await A.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
   check(/초대 링크가 필요합니다/.test(await A.textContent("#gateBody")), "초대 없이 들어오면 안내 화면");
   check(!/access_token/.test(A.url()), "주소에서 로그인 토큰을 지움");
@@ -131,7 +133,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   // 6) 다른 기기(아이폰)에서 같은 계정 → 같은 내용, 거기서 고친 것이 맥에 반영
   const B = await device({ width: 390, height: 844 });
   await B.goto(BASE); await B.waitForSelector("#login:not([hidden])");
-  sb.nextLogin = rootId; await B.click("#loginGoogle");
+  sb.nextLogin = rootId; await pickLang(B); await B.click("#loginGoogle");
   await B.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(3000);
   check(await appFrame(B).evaluate(() => document.body.innerText.includes("오프라인 할 일")), "다른 기기에서 같은 내용이 보임");
   await appFrame(B).evaluate(() => addTodo("아이폰에서 추가"));
@@ -169,11 +171,15 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const S = await device({ width: 390, height: 844 });
   await S.goto(link); await S.waitForSelector("#login:not([hidden])");
   check(await S.isHidden("#inst"), "로그인 전에는 홈 화면 안내 없음 (언어를 고른 뒤에 나옴)");
-  check(!(await S.isHidden("#loginInvite")), "초대 안내 문구 보임");
+  check(!(await S.isHidden("#loginLangStep")) && (await S.isHidden("#loginGoogle")) && (await S.isHidden("#loginInvite")), "로그인 화면: 언어 고르기가 먼저 (안내·로그인 버튼은 아직 안 보임)");
+  await S.click('#loginLangs button[data-lang="en"]');
+  check(!(await S.isHidden("#loginGoogle")) && !(await S.isHidden("#loginInvite")) && (await S.isHidden("#loginOnly")), "언어를 고르면 초대 안내 + 로그인 버튼 (초대 링크라 「소용없습니다」는 안 보임)");
+  check(/Sign in with Google/.test(await S.textContent("#loginGoogle")) && /invite link/.test(await S.textContent("#loginInvite")), "고른 언어(영어)로 바로 바뀜");
+  await S.screenshot({ path: OUT + "/sb-01b-login-en.png" });
   sb.nextLogin = staffId; await S.click("#loginGoogle");
   await S.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
   const gt = await S.textContent("#gateBody");
-  check(/승인을 기다리고/.test(gt) && /boss/.test(gt), "직원: 승인 대기 화면에 관리자 이름: " + gt.replace(/\s+/g, " ").slice(0, 60));
+  check(/Waiting for approval/.test(gt) && /boss/.test(gt), "직원: (고른 언어로) 승인 대기 화면에 관리자 이름: " + gt.replace(/\s+/g, " ").slice(0, 60));
   check(sb.users.get(staffId).manager_id === rootId, "직원이 초대한 관리자 밑으로 들어감");
   await A.click("#tClose"); await teamTab(A); await sleep(1500);
   check(await A.evaluate(() => document.getElementById("team").classList.contains("page")), "팀 관리는 「관리」 탭 자리에 열림");
@@ -182,11 +188,8 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await A.evaluate(() => document.querySelector('#tList button[data-a="approve"]').click()); await sleep(1500);
   check(sb.users.get(staffId).status === "active", "관리자가 승인");
   await S.click("#gateRetry");
-  await S.waitForSelector("#onb:not([hidden])", { timeout: 15000 });
-  check(true, "승인된 직원: 복사 화면 대신 언어 고르기");
-  await S.screenshot({ path: OUT + "/sb-04-lang.png" });
-  await S.click('#onbLangs button[data-lang="en"]');
   await S.waitForSelector("#inst:not([hidden])", { timeout: 15000 });
+  check(await S.isHidden("#onb") && sb.users.get(staffId).lang === "en", "승인된 직원: 로그인 화면에서 고른 언어(영어)로 바로 시작 (다시 묻지 않음)");
   const instTxt = await S.textContent("#inst");
   check(/install/i.test(instTxt) && (await S.$$("#instGood li")).length === 3 && (await S.$$("#instWhy li")).length >= 1 && (await S.$$("#instTab li")).length === 2 && !(await S.isHidden("#instTabBox")),
     "언어를 고르면 (고른 언어로) 설치 권유: 좋은 점·불편한 점, PC는 브라우저 탭으로 쓸 때 좋은 점");
@@ -242,6 +245,9 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const S2 = await device({ width: 390, height: 844 });
   await S2.goto("http://localhost:8125/"); await S2.waitForSelector("#login:not([hidden])");
   check(await S2.isHidden("#inst"), "초대 링크 없이 열면 홈 화면 안내 없음");
+  await pickLang(S2);
+  check(!(await S2.isHidden("#loginOnly")) && (await S2.isHidden("#loginInvite")) && /초대받은 이용자만/.test(await S2.textContent("#loginOnly")) && !/회사에서 쓰는/.test(await S2.textContent("#login")), "초대 링크 없이: 「초대받은 이용자만 사용 가능합니다」만 보임");
+  await S2.screenshot({ path: OUT + "/sb-01c-login-noinvite.png" });
   sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
   await S2.fill("#gateInv", "초대: " + link2); await S2.click("#gateInvGo"); await sleep(1500);
   check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "붙여 넣은 초대 링크로 들어가 승인 대기");
@@ -381,7 +387,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   check(/^처음 안내: 아직$/m.test(sb.content(staffId)["0. 메인/설정/앱 설정.md"] || ""), "사용법을 아직 안 봤다는 표시가 올라감 (홈 화면 앱에서 이어서 보여 줌)");
   const S3 = await device({ width: 390, height: 844 });
   await S3.goto("http://localhost:8125/"); await S3.waitForSelector("#login:not([hidden])");
-  sb.nextLogin = staffId; await S3.click("#loginGoogle");
+  sb.nextLogin = staffId; await pickLang(S3); await S3.click("#loginGoogle");
   await S3.waitForSelector("#tut:not([hidden])", { timeout: 20000 });
   check(true, "다른 창(홈 화면 앱)에서 로그인하면 사용법부터");
   await S.click("#instGo"); await S.waitForSelector("#tut:not([hidden])", { timeout: 15000 });

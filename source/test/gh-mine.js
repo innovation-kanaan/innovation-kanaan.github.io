@@ -1,6 +1,8 @@
 // 화면·저장소 분리 시험: 시스템 관리자 본인은 깃허브, 직원은 Supabase (서로 섞이지 않음)
 //  쓰는 법: (dist 를 8125 에서 열어 두고) node test/gh-mine.js
 const { chromium } = require("playwright");
+/* 로그인 화면은 언어부터 고른다: 시험에서는 고른 뒤 「막 고름」 표시를 지워 직원 언어 고르기 화면도 그대로 보게 */
+const pickLang = async (p, l = "ko") => { if (await p.isVisible("#loginLangStep")) { await p.click(`#loginLangs button[data-lang="${l}"]`); await p.evaluate(() => localStorage.removeItem("wl-langFresh")); } };
 const MockGH = require("./mockgh"), MockSB = require("./mocksb");
 const BASE = process.env.BASE || "http://localhost:8125/";
 const OUT = process.env.OUT || "/tmp";
@@ -34,7 +36,7 @@ const MAIN = "0. 메인/- 0 업무일지.md", TODO = "0. 메인/업무일지 구
   // 1) 시스템 관리자: 처음엔 지금처럼 Supabase
   const A = await device(() => localStorage.setItem("wl-ghSetup", "true"));
   await A.goto(BASE); await A.waitForSelector("#login:not([hidden])");
-  sb.nextLogin = rootId; await A.click("#loginGoogle"); await ready(A);
+  sb.nextLogin = rootId; await pickLang(A); await A.click("#loginGoogle"); await ready(A);
   check(await W(A, () => __wl.store().id) === "supabase", "연결 전: 시스템 관리자도 Supabase 그대로");
   check(/수파베이스 할 일/.test(await W(A, p => __wl.vfs.readText(p), TODO)), "Supabase 내용이 보임");
 
@@ -76,7 +78,7 @@ const MAIN = "0. 메인/- 0 업무일지.md", TODO = "0. 메인/업무일지 구
   for (const [p, c] of [[MAIN, "![[To-Do]]\n"], [TODO, "- [ ] 직원 할 일\n"], [SET, "처음 안내: 끝\n"]]) sb.serverEdit(staffId, p, () => c);
   const B = await device(() => localStorage.setItem("wl-ghSetup", "true"));
   await B.goto(BASE); await B.waitForSelector("#login:not([hidden])");
-  sb.nextLogin = staffId; await B.click("#loginGoogle"); await ready(B);
+  sb.nextLogin = staffId; await pickLang(B); await B.click("#loginGoogle"); await ready(B);
   check(await W(B, () => __wl.store().id) === "supabase" && await W(B, () => __wl.screen()) === "journal", "직원: Supabase · 업무일지 화면");
   check(await W(B, () => __wl.store().idbName) === "worklog-sb", "직원 기기 사본 이름은 예전 그대로 (worklog-sb)");
   await B.click("#pill"); await sleep(400);

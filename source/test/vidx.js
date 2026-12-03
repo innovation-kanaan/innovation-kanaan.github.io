@@ -1,6 +1,8 @@
 // 볼트 자료 색인 시험: 「자료 색인.md」의 pdf·html이 웹앱 자료 탭에 보이고, 누르면 옵시디언 링크로 열림.
 // 아이폰 웹앱에서는 맥 경로 자료를 숨긴다.  쓰는 법: (dist 를 8125 에서 열어 두고) node test/vidx.js
 const { chromium, devices } = require("playwright");
+/* 로그인 화면은 언어부터 고른다: 시험에서는 고른 뒤 「막 고름」 표시를 지워 직원 언어 고르기 화면도 그대로 보게 */
+const pickLang = async (p, l = "ko") => { if (await p.isVisible("#loginLangStep")) { await p.click(`#loginLangs button[data-lang="${l}"]`); await p.evaluate(() => localStorage.removeItem("wl-langFresh")); } };
 const MockGH = require("./mockgh"), MockSB = require("./mocksb");
 const BASE = process.env.BASE || "http://localhost:8125/";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,7 +26,7 @@ const FILES = {
     const P = await ctx.newPage();
     P.on("pageerror", e => errs.push(e.message)); P.on("dialog", d => d.accept());
     await P.goto(BASE); await P.waitForSelector("#login:not([hidden])");
-    sb.nextLogin = rootId; await P.click("#loginGoogle");
+    sb.nextLogin = rootId; await pickLang(P); await P.click("#loginGoogle");
     await P.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500);
     if (!(await P.isHidden("#tut"))) await P.click("#tutSkip");
     const A = P.frames().find(f => f.url().includes("app.html"));

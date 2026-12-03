@@ -2,6 +2,8 @@
    기기 A에서 찍은 사진이 드라이브에 올라가고, 기기 B는 드라이브에서 받아 보여 준다. 지우면 드라이브 휴지통으로.
    실행: (ik-app 폴더를 8125번으로 띄운 뒤) node drive.js <볼트 폴더> */
 const { chromium } = require("playwright");
+/* 로그인 화면은 언어부터 고른다: 시험에서는 고른 뒤 「막 고름」 표시를 지워 직원 언어 고르기 화면도 그대로 보게 */
+const pickLang = async (p, l = "ko") => { if (await p.isVisible("#loginLangStep")) { await p.click(`#loginLangs button[data-lang="${l}"]`); await p.evaluate(() => localStorage.removeItem("wl-langFresh")); } };
 const fs = require("fs");
 const MockSB = require("./mocksb.js");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -57,7 +59,7 @@ const GIS = `window.google = { accounts: { oauth2: {
     await ctx.route("https://www.googleapis.com/**", async r => { const q = r.request(); const res = dr.handle(q.method(), q.url(), q.headers(), q.postDataBuffer() || Buffer.alloc(0)); await r.fulfill({ status: res.status, contentType: res.contentType, body: res.body, headers: { "access-control-allow-origin": "*" } }); });
     const p = await ctx.newPage(); p.on("pageerror", e => console.log("pageerror", e.message));
     await p.goto("http://localhost:8125/"); await p.waitForSelector("#login:not([hidden])");
-    sb.nextLogin = me; await p.click("#loginGoogle"); await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500); if (!(await p.isHidden("#tut"))) await p.click("#tutSkip");
+    sb.nextLogin = me; await pickLang(p); await p.click("#loginGoogle"); await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await sleep(2500); if (!(await p.isHidden("#tut"))) await p.click("#tutSkip");
     return p;
   };
   const A = await dev();

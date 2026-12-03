@@ -1,6 +1,8 @@
 // 직원 글을 표(wl_ 표)로: 옮기기 → 보이는 글 그대로 → 쓰기·두 기기·충돌·지운 것 살리기·파일로 두기
 //  쓰는 법: (dist 를 8125 에서 열어 두고) node test/db.js
 const { chromium } = require("playwright");
+/* 로그인 화면은 언어부터 고른다: 시험에서는 고른 뒤 「막 고름」 표시를 지워 직원 언어 고르기 화면도 그대로 보게 */
+const pickLang = async (p, l = "ko") => { if (await p.isVisible("#loginLangStep")) { await p.click(`#loginLangs button[data-lang="${l}"]`); await p.evaluate(() => localStorage.removeItem("wl-langFresh")); } };
 const MockSB = require("./mocksb");
 const BASE = process.env.BASE || "http://localhost:8125/";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -51,7 +53,7 @@ const NOTE = "0. 메인/메모/회의.md", BDAY = "0. 메인/달력/생일 목�
   const strip = t => t == null ? t : t.split("\n").filter(l => l.trim() && l.trim() !== "---").join("\n");
   const rows = (t, uid) => [...((sb.wl[t] || new Map()).values())].filter(r => r.owner === uid && !r.deleted_at);
   const syncNow = async P => { await W(P, () => __wl.sync()); await sleep(300); await W(P, () => __wl.sync()); await sleep(300); };
-  const login = async (P, uid) => { await P.goto(BASE); await P.waitForSelector("#login:not([hidden])"); sb.nextLogin = uid; await P.click("#loginGoogle"); await ready(P); };
+  const login = async (P, uid) => { await P.goto(BASE); await P.waitForSelector("#login:not([hidden])"); sb.nextLogin = uid; await pickLang(P); await P.click("#loginGoogle"); await ready(P); };
 
   // 1) 지금 화면(업무일지)에서 본 글
   const A = await device();

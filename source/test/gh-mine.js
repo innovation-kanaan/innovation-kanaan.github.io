@@ -49,7 +49,7 @@ const MAIN = "0. 메인/- 0 업무일지.md", TODO = "0. 메인/업무일지 구
   check(await W(A, () => __wl.store().id) === "github" && await W(A, () => __wl.screen()) === "journal-mine", "연결 후: 깃허브 저장소 · 본인 화면");
   const todo = await W(A, p => __wl.vfs.readText(p), TODO);
   check(/깃허브 할 일/.test(todo) && !/수파베이스/.test(todo), "깃허브 내용만 보임 (Supabase 사본과 안 섞임)");
-  check(!(await W(A, () => [...__wl.files.keys()].some(k => /\.html$/.test(k)))), "깃허브의 HTML은 받지 않음 (볼트에만)");
+  check(await W(A, () => __wl.files.has("0. 메인/자료/html/회의.html")), "깃허브에 이미 있는 HTML은 받아서 보여 줌 (맥 웹앱에서 「볼트에서 찾지 못했습니다」 방지)");
   check(/깃허브 저장 완료/.test(await A.textContent("#pill")), "표시: " + await A.textContent("#pill"));
   const ls = await W(A, () => localStorage.getItem("wl-ghtok"));
   check(ls === '"github_pat_TEST"' && !sb.calls.some(c => /ghtok|github_pat/.test(c)), "토큰은 이 기기에만 (Supabase로 안 보냄)");

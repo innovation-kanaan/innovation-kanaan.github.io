@@ -30,6 +30,7 @@ class MockSB {
     }
     if (p === "/auth/v1/token") { const id = body.refresh_token.slice(2); return this.users.has(id) ? j(200, { access_token: this.jwt(id), refresh_token: "r-" + id, expires_in: 3600 }) : j(400, { error: "invalid_grant" }); }
     if (p === "/auth/v1/logout") return j(204, null);
+    if (p === "/rest/v1/rpc/invite_ok") { const i = this.invites.get((body || {}).invite_code); this.invChecks = (this.invChecks || 0) + 1; return j(200, !!i && !i.used_by); }
     const uid = this.uidOf(headers); if (!uid || !this.users.has(uid)) return j(401, { message: "JWT expired" });
     const me = this.users.get(uid);
     if (p === "/rest/v1/profiles" && method === "PATCH") {
@@ -141,6 +142,7 @@ class MockSB {
       }
       case "delete_notice": { const n = this.notices.find(n => n.id === a.p_id); if (!this.active(uid) || !n || !(me.is_root || n.author === uid)) return err("no permission"); this.notices = this.notices.filter(x => x !== n); return j(200, null); }
       case "read_notices": { for (const id of a.p_ids || []) this.reads.add(id + uid); return j(200, null); }
+      case "drop_me_if_uninvited": { if (!uid || !this.uninvited(uid)) return j(200, false); this.users.delete(uid); this.dropped = (this.dropped || 0) + 1; return j(200, true); }
       case "uninvited_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => this.uninvited(u.id)).map(u => ({ id: u.id, name: u.name, email: u.email || "", created_at: "2026-12-01T00:00:00Z", last_sign_in: null }))); }
       case "delete_uninvited": { if (!(this.active(uid) && me.is_root)) return err("no permission"); if (a.member === uid || !this.uninvited(a.member)) return err("not uninvited"); this.users.delete(a.member); return j(200, null); }
       case "loose_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => u.id !== uid && !this.gm.some(x => x.user_id === u.id) && !this.uninvited(u.id)).map(u => ({ id: u.id, name: u.name, status: u.status, del_req: u.del_req || null }))); }

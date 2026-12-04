@@ -26,7 +26,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
 (async () => {
   const gh = new MockGH(); gh.seed(seedFrom(process.argv[2]));
   const sb = new MockSB();
-  const rootId = sb.addUser("boss@x.com");
+  const rootId = sb.addUser("boss@x.com", { is_root: true });   // 처음 설치: 2-make-me-root.sql 대상 (초대 없이 들어와도 지워지지 않음)
   const todoPath = Object.keys(gh.headFiles()).find(p => /업무일지 구성품\/To-Do\.md$/.test(p));
   const browser = await chromium.launch();
   const errs = [];
@@ -243,14 +243,29 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const link2 = await A.inputValue("#tLinkUrl"); await A.click("#tClose");
   const s2 = sb.addUser("staff2@x.com");
   const S2 = await device({ width: 390, height: 844 });
+  // 없는·만료된 초대 링크로 열면: 초대 안내 대신 만료 안내
+  await S2.goto("http://localhost:8125/?invite=00112233445566778899aabb"); await S2.waitForSelector("#login:not([hidden])");
+  await pickLang(S2); await sleep(1000);
+  check(/만료되었거나/.test(await S2.textContent("#loginMsg")) && (await S2.isHidden("#loginInvite")) && !(await S2.isHidden("#loginOnly")) && !(await S2.evaluate(() => localStorage.getItem("wl-invite"))), "없는 초대 링크로 열면 만료 안내 (초대 안내 안 보임)");
+  await S2.evaluate(() => localStorage.removeItem("wl-lang"));
   await S2.goto("http://localhost:8125/"); await S2.waitForSelector("#login:not([hidden])");
   check(await S2.isHidden("#inst"), "초대 링크 없이 열면 홈 화면 안내 없음");
   await pickLang(S2);
   check(!(await S2.isHidden("#loginOnly")) && (await S2.isHidden("#loginInvite")) && /초대받은 이용자만/.test(await S2.textContent("#loginOnly")) && !/회사에서 쓰는/.test(await S2.textContent("#login")), "초대 링크 없이: 「초대받은 이용자만 사용 가능합니다」만 보임");
   await S2.screenshot({ path: OUT + "/sb-01c-login-noinvite.png" });
-  sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
-  await S2.fill("#gateInv", "초대: " + link2); await S2.click("#gateInvGo"); await sleep(1500);
-  check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "붙여 넣은 초대 링크로 들어가 승인 대기");
+  // 초대 없이 로그인: 계정을 그 자리에서 지우고 로그인 화면으로 돌려보냄
+  const stranger = sb.addUser("stranger@x.com");
+  sb.nextLogin = stranger; await S2.click("#loginGoogle"); await sleep(2500);
+  await S2.waitForSelector("#login:not([hidden])", { timeout: 15000 }); await sleep(500);
+  check(!sb.users.has(stranger) && /초대받지 않은 계정/.test(await S2.textContent("#loginMsg")) && (await S2.isHidden("#gate")) && !(await S2.evaluate(() => localStorage.getItem("wl-sess"))), "초대 없이 로그인: 계정이 지워지고 안내와 함께 로그인 화면으로");
+  await S2.screenshot({ path: OUT + "/sb-01d-dropped.png" });
+  // 로그인 화면에서 초대 링크 붙여 넣기: 없는 링크는 거절, 살아 있는 링크는 초대 안내로
+  await S2.click("#loginInvOpen"); await S2.fill("#loginInv", "00112233445566778899aabb"); await S2.click("#loginInvGo"); await sleep(800);
+  check(/만료되었거나/.test(await S2.textContent("#loginMsg")) && (await S2.isHidden("#loginInvite")), "없는 초대 코드는 거절");
+  await S2.fill("#loginInv", "초대: " + link2); await S2.click("#loginInvGo"); await sleep(800);
+  check(!(await S2.isHidden("#loginInvite")) && (await S2.isHidden("#loginOnly")) && (await S2.isHidden("#loginInvBox")), "살아 있는 초대 링크를 붙여 넣으면 초대 안내로 바뀜");
+  sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 }); await sleep(800);
+  check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "로그인 전에 붙여 넣은 초대 링크로 들어가 승인 대기");
   // 같은 브라우저에 앞 사람(다른 계정)의 기록이 남아 있으면 로그인할 때 지움
   await S2.evaluate(async () => {
     localStorage.setItem("wl-owner", JSON.stringify("someone-else")); localStorage.setItem("wl-dtok", JSON.stringify({ t: "x", exp: 9e15 }));

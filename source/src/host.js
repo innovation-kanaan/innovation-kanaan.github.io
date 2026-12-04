@@ -540,16 +540,40 @@
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
   function hideLayers() { for (const id of ["#team", "#notice"]) if (!$(id).classList.contains("page")) $(id).hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; if ($("#ghc")) $("#ghc").hidden = true; }
+  /* 초대 링크가 살아 있는지 (로그인 전이라 공개 키로만 묻는다). true/false, 모르면 null */
+  async function inviteOk(code) {
+    try {
+      const r = await fetch(SB_URL + "/rest/v1/rpc/invite_ok", { method: "POST", cache: "no-store", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ invite_code: code }) });
+      if (!r.ok) return null;
+      return (await r.json()) === true;
+    } catch { return null; }
+  }
+  const INV_DEAD = "초대 링크가 만료되었거나 이미 쓰였습니다. 관리자에게 새 링크를 받아 주세요.";
+  let invChecked = "";
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
     $("#loginMsg").textContent = msg || loginErr || "";
-    const inv = !!LS.get("invite", "");
+    const code = LS.get("invite", ""), inv = !!code;
     $("#loginInvite").hidden = !inv;
     $("#loginOnly").hidden = inv;          // 초대 링크로 온 사람에게는 「소용없습니다」 대신 초대 안내
+    $("#loginInvAsk").hidden = inv;
+    if (inv) $("#loginInvBox").hidden = true;
+    if (inv && invChecked !== code) {       // 없는·만료된 초대 링크면 초대 안내를 지우고 알려 줌
+      invChecked = code;
+      inviteOk(code).then(ok => { if (ok === false && LS.get("invite", "") === code) { LS.del("invite"); showLogin(INV_DEAD); } });
+    }
     const picked = !!LS.get("lang", "");   // 언어를 먼저 고르고(이 기기에 기억) 그다음 안내·로그인 버튼
     $("#loginLangStep").hidden = picked;
     $("#loginStep").hidden = !picked;
+  }
+  async function loginInvite() {
+    const c = inviteFromText($("#loginInv").value);
+    if (!c) { toast("초대 링크나 코드를 그대로 붙여 넣어 주세요", 5000); return; }
+    const ok = await inviteOk(c);
+    if (ok === false) { $("#loginMsg").textContent = INV_DEAD; return; }
+    LS.set("invite", c); invChecked = c; $("#loginInv").value = "";
+    showLogin("");
   }
   function pickLoginLang(l) {
     LS.set("lang", l); LS.set("langFresh", true);
@@ -631,6 +655,15 @@
       if (profile && profile.status === "pending" && !profile.manager_id && inv && !profile.is_root) {
         try { await rpc("claim_invite", { invite_code: inv }); } catch (e) { toast(/invalid/.test(e.msg || "") ? "초대 링크가 만료되었거나 이미 쓰였습니다" : "초대 링크 확인 실패: " + e.message, 6000); }
         LS.del("invite"); await loadProfile();
+      }
+      /* 초대 없이 처음 로그인한 계정: 그 자리에서 지우고 로그인 화면으로 돌려보냄 (서버가 다시 확인) */
+      if (profile && profile.status === "pending" && !profile.manager_id && !profile.is_root) {
+        let dropped = false;
+        try { dropped = await rpc("drop_me_if_uninvited"); } catch (e) { if (e.offline) throw e; }
+        if (dropped === true) {
+          sess = null; LS.del("sess"); LS.del("profile"); await wipeLocal(["cfg", "lang"]);
+          return showLogin("초대받지 않은 계정이라 로그인할 수 없습니다. 관리자에게 받은 초대 링크로 다시 열어 주세요.");
+        }
       }
     } catch (e) {
       if (e.auth) return showLogin(e.message);
@@ -1455,6 +1488,8 @@
 
   function bind() {
     $("#loginGoogle").onclick = googleLogin;
+    $("#loginInvOpen").onclick = ev => { ev.preventDefault(); $("#loginInvBox").hidden = false; $("#loginInv").focus(); };
+    $("#loginInvGo").onclick = loginInvite;
     $("#loginLangs").addEventListener("click", ev => { const b = ev.target.closest("button[data-lang]"); if (b) pickLoginLang(b.dataset.lang); });
     $("#loginLangBack").onclick = ev => { ev.preventDefault(); LS.del("lang"); showLogin($("#loginMsg").textContent); };
     $("#gateRetry").onclick = () => gate();

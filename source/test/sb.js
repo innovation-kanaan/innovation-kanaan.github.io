@@ -282,14 +282,20 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   sb.gm.push({ group_id: subG, user_id: staffId, role: "manager" });
   const gone = sb.addUser("gone@x.com", { status: "disabled", manager_id: staffId }); sb.gm.push({ group_id: subG, user_id: gone, role: "member" });
   const loner = sb.addUser("loner@x.com", { status: "active" });
-  sb.addUser("nobody@x.com");   // 초대 링크 없이 로그인만 한 계정
+  const nobody = sb.addUser("nobody@x.com");   // 초대 링크 없이 로그인만 한 계정
   if (!(await A.isHidden("#team"))) await A.click("#tClose");
   await teamTab(A); await sleep(1200);
   check(await A.evaluate(() => { const b = [...document.querySelectorAll("#admNav button")]; return b.length === 1 && b[0].classList.contains("on") && getComputedStyle(document.getElementById("admNav")).display !== "none" && !document.querySelector("#team [data-admpane=team]").hidden; }), "관리 탭: 「팀 관리」 버튼이 기본으로 눌린 상태");
   let tl = await A.textContent("#tList");
   check(/전체/.test(tl) && /현장 1조/.test(tl) && (await A.$$("#tList .tkids .tkids .tnode")).length >= 1, "시스템 관리자: 「전체」 아래 트리로 팀·아래 팀이 보임");
   check(/어느 팀에도 없는 사람/.test(tl) && /loner/.test(tl), "시스템 관리자: 어느 팀에도 없는 사람도 보임");
-  check(!/nobody/.test(tl), "초대 링크 없이 로그인만 한 계정은 관리 화면·승인 목록에 안 나옴");
+  check(/초대 없이 로그인한 사람/.test(tl) && /nobody/.test(tl) && !(await A.$$(`#tList button[data-a="approve"][data-id="${nobody}"]`)).length && (await A.$$(`#tList button[data-a="udel"][data-id="${nobody}"]`)).length === 1, "시스템 관리자: 초대 없이 로그인한 계정은 따로 보이고 승인 없이 「삭제」만");
+  await A.screenshot({ path: OUT + "/sb-11b-uninvited.png" });
+  A.once("dialog", d => d.accept());
+  await A.evaluate(id => document.querySelector(`#tList button[data-a="udel"][data-id="${id}"]`).click(), nobody); await sleep(1500);
+  tl = await A.textContent("#tList");
+  check(!sb.users.has(nobody) && !/초대 없이 로그인한 사람/.test(tl) && sb.users.has(loner) && sb.users.has(gone), "초대 없이 로그인한 계정만 지워짐 (다른 사람은 그대로)");
+  sb.addUser("nobody2@x.com");
   check((await A.$$("#tList .tdual")).length >= 1 && /다른 팀/.test(tl), "겸직인 사람에 ⧉ 겸직 · 다른 팀 표시");
   A.once("dialog", d => d.accept("현장 직원"));
   await A.evaluate(id => document.querySelector(`#tList button[data-a="mren"][data-id="${id}"]`).click(), loner); await sleep(1200);
@@ -303,6 +309,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await teamTab(S); await sleep(1200);
   tl = await S.textContent("#tList");
   const sTeams = await S.$$eval("#tList .trow.tg b", a => a.map(x => x.textContent).join());
+  check(!/nobody2|초대 없이 로그인한/.test(tl), "팀 관리자에게는 초대 없이 로그인한 계정이 안 보임");
   check(sTeams === "현장 1조" && !(await S.$$('#tList button[data-a="gtop"]')).length, "팀 관리자: 맡은 팀만 보임 (전체·다른 팀 없음)");
   check((await S.$$('#tList button[data-a="mdel"]')).length === 0 && (await S.$$('#tList button[data-a="dreq"]')).length === 1, "팀 관리자는 삭제 대신 「삭제 요청」");
   S.once("dialog", d => d.accept());

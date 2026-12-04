@@ -141,6 +141,8 @@ class MockSB {
       }
       case "delete_notice": { const n = this.notices.find(n => n.id === a.p_id); if (!this.active(uid) || !n || !(me.is_root || n.author === uid)) return err("no permission"); this.notices = this.notices.filter(x => x !== n); return j(200, null); }
       case "read_notices": { for (const id of a.p_ids || []) this.reads.add(id + uid); return j(200, null); }
+      case "uninvited_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => this.uninvited(u.id)).map(u => ({ id: u.id, name: u.name, email: u.email || "", created_at: "2026-12-01T00:00:00Z", last_sign_in: null }))); }
+      case "delete_uninvited": { if (!(this.active(uid) && me.is_root)) return err("no permission"); if (a.member === uid || !this.uninvited(a.member)) return err("not uninvited"); this.users.delete(a.member); return j(200, null); }
       case "loose_people": { if (!(this.active(uid) && me.is_root)) return j(200, []); return j(200, [...this.users.values()].filter(u => u.id !== uid && !this.gm.some(x => x.user_id === u.id) && !this.uninvited(u.id)).map(u => ({ id: u.id, name: u.name, status: u.status, del_req: u.del_req || null }))); }
       case "set_can_invite": { if (!(this.active(uid) && this.isUnder(a.member, uid))) return err("no permission"); this.users.get(a.member).can_invite = a.allow; return j(200, null); }
       case "move_member": {

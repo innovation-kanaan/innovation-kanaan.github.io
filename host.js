@@ -883,7 +883,7 @@
   }
   /* 관리 탭: 접고 펴는 트리. 시스템 관리자는 전체(+ 소속 없는 사람·삭제 요청), 팀 관리자는 맡은 팀과 그 아래만 */
   const teamClosed = new Set(LS.get("teamClosed", []));
-  let loose = [], screensOk = false;
+  let loose = [], uninv = [], screensOk = false;
   const screenName = id => (WLScreens.list[id] && WLScreens.list[id].name) || id;
   async function openTeam(page = $("#team").classList.contains("page")) {
     hideLayers(); const el = $("#team"); el.classList.toggle("page", !!page);
@@ -893,8 +893,8 @@
     const box = $("#tList"); if (!box.children.length) box.innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
       const root = !!profile.is_root;
-      const [gs, ts, ls] = await Promise.all([rpc("my_groups"), rpc("team_status"), root ? rpc("loose_people").catch(() => []) : []]);
-      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled"); loose = ls || [];
+      const [gs, ts, ls, us] = await Promise.all([rpc("my_groups"), rpc("team_status"), root ? rpc("loose_people").catch(() => []) : [], root ? rpc("uninvited_people").catch(() => []) : []]);
+      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled"); loose = ls || []; uninv = us || [];
       /* 그룹마다 보여질 화면 (시스템 관리자만 바꿈). 화면 기능 SQL 전이면 버튼을 숨긴다 */
       screensOk = false;
       if (root) { try { const sc = await rpc("group_screens"); for (const x of sc || []) { const g = gById(x.id); if (g) g.screen = x.screen; } screensOk = true; } catch (e) { if (e.offline) throw e; } }
@@ -959,6 +959,7 @@
         html.push(`<div class="trow tg"><span>🏢</span><b>전체</b><span class="muted">시스템 관리자만 보입니다</span><button class="tmore" data-a="gtop">+ 맨 위 팀</button></div><div class="tkids">`);
       }
       for (const g of kids.get("top") || []) draw(g);
+      if (root && uninv.length) html.push(`<div class="tnode"><div class="trow tg"><span>🚪</span><b>초대 없이 로그인한 사람</b><span class="muted">· ${uninv.length}명 · 아무 자료도 볼 수 없는 상태</span></div><div class="tkids">${uninv.map(m => `<div class="trow"><span class="tdot">•</span><b class="utext">${esc(m.name || "")}</b><span class="muted utext">${esc(m.email || "")}</span><button class="danger tmore" data-a="udel" data-id="${m.id}">삭제</button></div><div class="tsub muted">가입 ${esc(new Date(m.created_at).toLocaleDateString())}${m.last_sign_in ? " · 마지막 로그인 " + esc(new Date(m.last_sign_in).toLocaleDateString()) : ""}</div>`).join("")}</div></div>`);
       if (root && loose.length) html.push(`<div class="tnode"><div class="trow tg"><span>❔</span><b>어느 팀에도 없는 사람</b><span class="muted">· ${loose.length}명</span></div><div class="tkids">${loose.map(m => personRow(m, null)).join("")}</div></div>`);
       if (root) html.push(`</div>`);
       box.innerHTML = groups.length || root ? html.join("") : `<p class="muted">아직 맡은 팀이 없습니다.</p>`;
@@ -1014,6 +1015,11 @@
         if (w !== nm) { toast("이름이 맞지 않아 취소했습니다"); return; }
         await rpc("delete_member", { member: id }); toast("삭제했습니다");
       }
+      if (a === "udel") {
+        const cur = uninv.find(m => m.id === id);
+        if (!confirm(`초대 없이 로그인한 「${cur ? cur.name : ""}」 계정을 지울까요?\n이 사람의 자료는 없습니다. 나중에 초대 링크를 받으면 다시 가입할 수 있습니다.`)) return;
+        await rpc("delete_uninvited", { member: id }); toast("삭제했습니다");
+      }
       if (a === "gscr") {
         const cur = gById(g).screen || "journal";
         const opts = WLScreens.choices().map(([id, n]) => [id, n + (id === cur ? " (지금)" : "")]);
@@ -1033,7 +1039,7 @@
       openTeam();
     } catch (e) {
       const m = e.message || "";
-      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 팀이 있으면 지울 수 없습니다" : /stop first/.test(m) ? "먼저 「중지」해 주세요" : /Could not find the function|does not exist/.test(m) ? "Supabase에 5번 SQL(관리 탭 트리)을 먼저 실행해 주세요" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
+      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 팀이 있으면 지울 수 없습니다" : /stop first/.test(m) ? "먼저 「중지」해 주세요" : /not uninvited/.test(m) ? "이미 초대로 들어온 사람이라 여기서는 지울 수 없습니다" : /Could not find the function|does not exist/.test(m) ? "Supabase에 5번 SQL(관리 탭 트리)을 먼저 실행해 주세요" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
     }
   }
   async function makeInvite(g) {

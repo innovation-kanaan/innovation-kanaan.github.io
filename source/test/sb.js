@@ -26,7 +26,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
 (async () => {
   const gh = new MockGH(); gh.seed(seedFrom(process.argv[2]));
   const sb = new MockSB();
-  const rootId = sb.addUser("boss@x.com");
+  const rootId = sb.addUser("boss@x.com", { is_root: true });   // 처음 설치: 2-make-me-root.sql 대상 (초대 없이 들어와도 지워지지 않음)
   const todoPath = Object.keys(gh.headFiles()).find(p => /업무일지 구성품\/To-Do\.md$/.test(p));
   const browser = await chromium.launch();
   const errs = [];
@@ -243,14 +243,29 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   const link2 = await A.inputValue("#tLinkUrl"); await A.click("#tClose");
   const s2 = sb.addUser("staff2@x.com");
   const S2 = await device({ width: 390, height: 844 });
+  // 없는·만료된 초대 링크로 열면: 초대 안내 대신 만료 안내
+  await S2.goto("http://localhost:8125/?invite=00112233445566778899aabb"); await S2.waitForSelector("#login:not([hidden])");
+  await pickLang(S2); await sleep(1000);
+  check(/만료되었거나/.test(await S2.textContent("#loginMsg")) && (await S2.isHidden("#loginInvite")) && !(await S2.isHidden("#loginOnly")) && !(await S2.evaluate(() => localStorage.getItem("wl-invite"))), "없는 초대 링크로 열면 만료 안내 (초대 안내 안 보임)");
+  await S2.evaluate(() => localStorage.removeItem("wl-lang"));
   await S2.goto("http://localhost:8125/"); await S2.waitForSelector("#login:not([hidden])");
   check(await S2.isHidden("#inst"), "초대 링크 없이 열면 홈 화면 안내 없음");
   await pickLang(S2);
   check(!(await S2.isHidden("#loginOnly")) && (await S2.isHidden("#loginInvite")) && /초대받은 이용자만/.test(await S2.textContent("#loginOnly")) && !/회사에서 쓰는/.test(await S2.textContent("#login")), "초대 링크 없이: 「초대받은 이용자만 사용 가능합니다」만 보임");
   await S2.screenshot({ path: OUT + "/sb-01c-login-noinvite.png" });
-  sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 });
-  await S2.fill("#gateInv", "초대: " + link2); await S2.click("#gateInvGo"); await sleep(1500);
-  check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "붙여 넣은 초대 링크로 들어가 승인 대기");
+  // 초대 없이 로그인: 계정을 그 자리에서 지우고 로그인 화면으로 돌려보냄
+  const stranger = sb.addUser("stranger@x.com");
+  sb.nextLogin = stranger; await S2.click("#loginGoogle"); await sleep(2500);
+  await S2.waitForSelector("#login:not([hidden])", { timeout: 15000 }); await sleep(500);
+  check(!sb.users.has(stranger) && /초대받지 않은 계정/.test(await S2.textContent("#loginMsg")) && (await S2.isHidden("#gate")) && !(await S2.evaluate(() => localStorage.getItem("wl-sess"))), "초대 없이 로그인: 계정이 지워지고 안내와 함께 로그인 화면으로");
+  await S2.screenshot({ path: OUT + "/sb-01d-dropped.png" });
+  // 로그인 화면에서 초대 링크 붙여 넣기: 없는 링크는 거절, 살아 있는 링크는 초대 안내로
+  await S2.click("#loginInvOpen"); await S2.fill("#loginInv", "00112233445566778899aabb"); await S2.click("#loginInvGo"); await sleep(800);
+  check(/만료되었거나/.test(await S2.textContent("#loginMsg")) && (await S2.isHidden("#loginInvite")), "없는 초대 코드는 거절");
+  await S2.fill("#loginInv", "초대: " + link2); await S2.click("#loginInvGo"); await sleep(800);
+  check(!(await S2.isHidden("#loginInvite")) && (await S2.isHidden("#loginOnly")) && (await S2.isHidden("#loginInvBox")), "살아 있는 초대 링크를 붙여 넣으면 초대 안내로 바뀜");
+  sb.nextLogin = s2; await S2.click("#loginGoogle"); await S2.waitForSelector("#gate:not([hidden])", { timeout: 15000 }); await sleep(800);
+  check(sb.users.get(s2).manager_id === rootId && /승인을 기다리고/.test(await S2.textContent("#gateBody")), "로그인 전에 붙여 넣은 초대 링크로 들어가 승인 대기");
   // 같은 브라우저에 앞 사람(다른 계정)의 기록이 남아 있으면 로그인할 때 지움
   await S2.evaluate(async () => {
     localStorage.setItem("wl-owner", JSON.stringify("someone-else")); localStorage.setItem("wl-dtok", JSON.stringify({ t: "x", exp: 9e15 }));
@@ -282,14 +297,20 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   sb.gm.push({ group_id: subG, user_id: staffId, role: "manager" });
   const gone = sb.addUser("gone@x.com", { status: "disabled", manager_id: staffId }); sb.gm.push({ group_id: subG, user_id: gone, role: "member" });
   const loner = sb.addUser("loner@x.com", { status: "active" });
-  sb.addUser("nobody@x.com");   // 초대 링크 없이 로그인만 한 계정
+  const nobody = sb.addUser("nobody@x.com");   // 초대 링크 없이 로그인만 한 계정
   if (!(await A.isHidden("#team"))) await A.click("#tClose");
   await teamTab(A); await sleep(1200);
   check(await A.evaluate(() => { const b = [...document.querySelectorAll("#admNav button")]; return b.length === 1 && b[0].classList.contains("on") && getComputedStyle(document.getElementById("admNav")).display !== "none" && !document.querySelector("#team [data-admpane=team]").hidden; }), "관리 탭: 「팀 관리」 버튼이 기본으로 눌린 상태");
   let tl = await A.textContent("#tList");
   check(/전체/.test(tl) && /현장 1조/.test(tl) && (await A.$$("#tList .tkids .tkids .tnode")).length >= 1, "시스템 관리자: 「전체」 아래 트리로 팀·아래 팀이 보임");
   check(/어느 팀에도 없는 사람/.test(tl) && /loner/.test(tl), "시스템 관리자: 어느 팀에도 없는 사람도 보임");
-  check(!/nobody/.test(tl), "초대 링크 없이 로그인만 한 계정은 관리 화면·승인 목록에 안 나옴");
+  check(/초대 없이 로그인한 사람/.test(tl) && /nobody/.test(tl) && !(await A.$$(`#tList button[data-a="approve"][data-id="${nobody}"]`)).length && (await A.$$(`#tList button[data-a="udel"][data-id="${nobody}"]`)).length === 1, "시스템 관리자: 초대 없이 로그인한 계정은 따로 보이고 승인 없이 「삭제」만");
+  await A.screenshot({ path: OUT + "/sb-11b-uninvited.png" });
+  A.once("dialog", d => d.accept());
+  await A.evaluate(id => document.querySelector(`#tList button[data-a="udel"][data-id="${id}"]`).click(), nobody); await sleep(1500);
+  tl = await A.textContent("#tList");
+  check(!sb.users.has(nobody) && !/초대 없이 로그인한 사람/.test(tl) && sb.users.has(loner) && sb.users.has(gone), "초대 없이 로그인한 계정만 지워짐 (다른 사람은 그대로)");
+  sb.addUser("nobody2@x.com");
   check((await A.$$("#tList .tdual")).length >= 1 && /다른 팀/.test(tl), "겸직인 사람에 ⧉ 겸직 · 다른 팀 표시");
   A.once("dialog", d => d.accept("현장 직원"));
   await A.evaluate(id => document.querySelector(`#tList button[data-a="mren"][data-id="${id}"]`).click(), loner); await sleep(1200);
@@ -303,6 +324,7 @@ const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok)
   await teamTab(S); await sleep(1200);
   tl = await S.textContent("#tList");
   const sTeams = await S.$$eval("#tList .trow.tg b", a => a.map(x => x.textContent).join());
+  check(!/nobody2|초대 없이 로그인한/.test(tl), "팀 관리자에게는 초대 없이 로그인한 계정이 안 보임");
   check(sTeams === "현장 1조" && !(await S.$$('#tList button[data-a="gtop"]')).length, "팀 관리자: 맡은 팀만 보임 (전체·다른 팀 없음)");
   check((await S.$$('#tList button[data-a="mdel"]')).length === 0 && (await S.$$('#tList button[data-a="dreq"]')).length === 1, "팀 관리자는 삭제 대신 「삭제 요청」");
   S.once("dialog", d => d.accept());

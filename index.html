@@ -126,6 +126,11 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
       <p class="note" id="loginOnly">초대받은 이용자만 사용 가능합니다. 로그인해도 소용없습니다.</p>
       <p class="note" id="loginInvite" hidden>초대 링크로 들어오셨습니다. 로그인하면 초대한 관리자에게 승인 요청이 갑니다.</p>
       <div class="btns"><button class="pri" type="button" id="loginGoogle">구글 계정으로 로그인</button></div>
+      <p class="muted" id="loginInvAsk" style="margin-top:10px"><a href="#" id="loginInvOpen" style="color:inherit">초대 링크를 받으셨나요?</a></p>
+      <div id="loginInvBox" hidden style="margin-top:10px">
+        <input type="text" id="loginInv" placeholder="초대 링크 또는 코드" autocomplete="off">
+        <div class="btns" style="margin-top:8px"><button type="button" id="loginInvGo">확인</button></div>
+      </div>
       <div id="loginMsg" class="err" style="margin-top:10px"></div>
       <p class="muted" style="margin-top:14px"><a href="#" id="loginLangBack" style="color:inherit">🌐 언어</a> · <a href="privacy.html" style="color:inherit">개인정보처리방침</a></p>
     </div>

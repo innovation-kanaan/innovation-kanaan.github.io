@@ -540,16 +540,40 @@
 
   /* ---------------- 화면: 로그인, 승인 대기, 메뉴, 팀 관리 ---------------- */
   function hideLayers() { for (const id of ["#team", "#notice"]) if (!$(id).classList.contains("page")) $(id).hidden = true; for (const id of ["#login", "#gate", "#menu", "#imp", "#onb", "#tut", "#set", "#hist", "#plug", "#inst"]) $(id).hidden = true; if ($("#ghc")) $("#ghc").hidden = true; }
+  /* 초대 링크가 살아 있는지 (로그인 전이라 공개 키로만 묻는다). true/false, 모르면 null */
+  async function inviteOk(code) {
+    try {
+      const r = await fetch(SB_URL + "/rest/v1/rpc/invite_ok", { method: "POST", cache: "no-store", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ invite_code: code }) });
+      if (!r.ok) return null;
+      return (await r.json()) === true;
+    } catch { return null; }
+  }
+  const INV_DEAD = "초대 링크가 만료되었거나 이미 쓰였습니다. 관리자에게 새 링크를 받아 주세요.";
+  let invChecked = "";
   function showLogin(msg) {
     hideLayers(); $("#boot").hidden = true;
     $("#login").hidden = false;
     $("#loginMsg").textContent = msg || loginErr || "";
-    const inv = !!LS.get("invite", "");
+    const code = LS.get("invite", ""), inv = !!code;
     $("#loginInvite").hidden = !inv;
     $("#loginOnly").hidden = inv;          // 초대 링크로 온 사람에게는 「소용없습니다」 대신 초대 안내
+    $("#loginInvAsk").hidden = inv;
+    if (inv) $("#loginInvBox").hidden = true;
+    if (inv && invChecked !== code) {       // 없는·만료된 초대 링크면 초대 안내를 지우고 알려 줌
+      invChecked = code;
+      inviteOk(code).then(ok => { if (ok === false && LS.get("invite", "") === code) { LS.del("invite"); showLogin(INV_DEAD); } });
+    }
     const picked = !!LS.get("lang", "");   // 언어를 먼저 고르고(이 기기에 기억) 그다음 안내·로그인 버튼
     $("#loginLangStep").hidden = picked;
     $("#loginStep").hidden = !picked;
+  }
+  async function loginInvite() {
+    const c = inviteFromText($("#loginInv").value);
+    if (!c) { toast("초대 링크나 코드를 그대로 붙여 넣어 주세요", 5000); return; }
+    const ok = await inviteOk(c);
+    if (ok === false) { $("#loginMsg").textContent = INV_DEAD; return; }
+    LS.set("invite", c); invChecked = c; $("#loginInv").value = "";
+    showLogin("");
   }
   function pickLoginLang(l) {
     LS.set("lang", l); LS.set("langFresh", true);
@@ -631,6 +655,15 @@
       if (profile && profile.status === "pending" && !profile.manager_id && inv && !profile.is_root) {
         try { await rpc("claim_invite", { invite_code: inv }); } catch (e) { toast(/invalid/.test(e.msg || "") ? "초대 링크가 만료되었거나 이미 쓰였습니다" : "초대 링크 확인 실패: " + e.message, 6000); }
         LS.del("invite"); await loadProfile();
+      }
+      /* 초대 없이 처음 로그인한 계정: 그 자리에서 지우고 로그인 화면으로 돌려보냄 (서버가 다시 확인) */
+      if (profile && profile.status === "pending" && !profile.manager_id && !profile.is_root) {
+        let dropped = false;
+        try { dropped = await rpc("drop_me_if_uninvited"); } catch (e) { if (e.offline) throw e; }
+        if (dropped === true) {
+          sess = null; LS.del("sess"); LS.del("profile"); await wipeLocal(["cfg", "lang"]);
+          return showLogin("초대받지 않은 계정이라 로그인할 수 없습니다. 관리자에게 받은 초대 링크로 다시 열어 주세요.");
+        }
       }
     } catch (e) {
       if (e.auth) return showLogin(e.message);
@@ -883,7 +916,7 @@
   }
   /* 관리 탭: 접고 펴는 트리. 시스템 관리자는 전체(+ 소속 없는 사람·삭제 요청), 팀 관리자는 맡은 팀과 그 아래만 */
   const teamClosed = new Set(LS.get("teamClosed", []));
-  let loose = [], screensOk = false;
+  let loose = [], uninv = [], screensOk = false;
   const screenName = id => (WLScreens.list[id] && WLScreens.list[id].name) || id;
   async function openTeam(page = $("#team").classList.contains("page")) {
     hideLayers(); const el = $("#team"); el.classList.toggle("page", !!page);
@@ -893,8 +926,8 @@
     const box = $("#tList"); if (!box.children.length) box.innerHTML = '<p class="muted">불러오는 중…</p>';
     try {
       const root = !!profile.is_root;
-      const [gs, ts, ls] = await Promise.all([rpc("my_groups"), rpc("team_status"), root ? rpc("loose_people").catch(() => []) : []]);
-      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled"); loose = ls || [];
+      const [gs, ts, ls, us] = await Promise.all([rpc("my_groups"), rpc("team_status"), root ? rpc("loose_people").catch(() => []) : [], root ? rpc("uninvited_people").catch(() => []) : []]);
+      groups = gs || []; people = (ts || []).filter(p => p.status !== "disabled"); loose = ls || []; uninv = us || [];
       /* 그룹마다 보여질 화면 (시스템 관리자만 바꿈). 화면 기능 SQL 전이면 버튼을 숨긴다 */
       screensOk = false;
       if (root) { try { const sc = await rpc("group_screens"); for (const x of sc || []) { const g = gById(x.id); if (g) g.screen = x.screen; } screensOk = true; } catch (e) { if (e.offline) throw e; } }
@@ -959,6 +992,7 @@
         html.push(`<div class="trow tg"><span>🏢</span><b>전체</b><span class="muted">시스템 관리자만 보입니다</span><button class="tmore" data-a="gtop">+ 맨 위 팀</button></div><div class="tkids">`);
       }
       for (const g of kids.get("top") || []) draw(g);
+      if (root && uninv.length) html.push(`<div class="tnode"><div class="trow tg"><span>🚪</span><b>초대 없이 로그인한 사람</b><span class="muted">· ${uninv.length}명 · 아무 자료도 볼 수 없는 상태</span></div><div class="tkids">${uninv.map(m => `<div class="trow"><span class="tdot">•</span><b class="utext">${esc(m.name || "")}</b><span class="muted utext">${esc(m.email || "")}</span><button class="danger tmore" data-a="udel" data-id="${m.id}">삭제</button></div><div class="tsub muted">가입 ${esc(new Date(m.created_at).toLocaleDateString())}${m.last_sign_in ? " · 마지막 로그인 " + esc(new Date(m.last_sign_in).toLocaleDateString()) : ""}</div>`).join("")}</div></div>`);
       if (root && loose.length) html.push(`<div class="tnode"><div class="trow tg"><span>❔</span><b>어느 팀에도 없는 사람</b><span class="muted">· ${loose.length}명</span></div><div class="tkids">${loose.map(m => personRow(m, null)).join("")}</div></div>`);
       if (root) html.push(`</div>`);
       box.innerHTML = groups.length || root ? html.join("") : `<p class="muted">아직 맡은 팀이 없습니다.</p>`;
@@ -1014,6 +1048,11 @@
         if (w !== nm) { toast("이름이 맞지 않아 취소했습니다"); return; }
         await rpc("delete_member", { member: id }); toast("삭제했습니다");
       }
+      if (a === "udel") {
+        const cur = uninv.find(m => m.id === id);
+        if (!confirm(`초대 없이 로그인한 「${cur ? cur.name : ""}」 계정을 지울까요?\n이 사람의 자료는 없습니다. 나중에 초대 링크를 받으면 다시 가입할 수 있습니다.`)) return;
+        await rpc("delete_uninvited", { member: id }); toast("삭제했습니다");
+      }
       if (a === "gscr") {
         const cur = gById(g).screen || "journal";
         const opts = WLScreens.choices().map(([id, n]) => [id, n + (id === cur ? " (지금)" : "")]);
@@ -1033,7 +1072,7 @@
       openTeam();
     } catch (e) {
       const m = e.message || "";
-      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 팀이 있으면 지울 수 없습니다" : /stop first/.test(m) ? "먼저 「중지」해 주세요" : /Could not find the function|does not exist/.test(m) ? "Supabase에 5번 SQL(관리 탭 트리)을 먼저 실행해 주세요" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
+      toast(e.offline ? "인터넷에 연결된 뒤 다시 해 주세요" : /loop/.test(m) ? "자기 아래 그룹 밑으로는 옮길 수 없습니다" : /last group/.test(m) ? "마지막 그룹에서는 뺄 수 없습니다. 「옮기기」를 써 주세요" : /not empty/.test(m) ? "사람이나 아래 팀이 있으면 지울 수 없습니다" : /stop first/.test(m) ? "먼저 「중지」해 주세요" : /not uninvited/.test(m) ? "이미 초대로 들어온 사람이라 여기서는 지울 수 없습니다" : /Could not find the function|does not exist/.test(m) ? "Supabase에 5번 SQL(관리 탭 트리)을 먼저 실행해 주세요" : /permission/.test(m) ? "이 일을 할 권한이 없습니다" : m, 6000);
     }
   }
   async function makeInvite(g) {
@@ -1449,6 +1488,8 @@
 
   function bind() {
     $("#loginGoogle").onclick = googleLogin;
+    $("#loginInvOpen").onclick = ev => { ev.preventDefault(); $("#loginInvBox").hidden = false; $("#loginInv").focus(); };
+    $("#loginInvGo").onclick = loginInvite;
     $("#loginLangs").addEventListener("click", ev => { const b = ev.target.closest("button[data-lang]"); if (b) pickLoginLang(b.dataset.lang); });
     $("#loginLangBack").onclick = ev => { ev.preventDefault(); LS.del("lang"); showLogin($("#loginMsg").textContent); };
     $("#gateRetry").onclick = () => gate();

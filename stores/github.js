@@ -65,7 +65,8 @@
     }
 
     async function pullAt(head) {
-      if ((await metaGet("head")) === head) return { changed: 0 };
+      /* htmlv: HTML 도 받게 바뀐 뒤 한 번은 같은 커밋이어도 전체를 다시 확인한다 */
+      if ((await metaGet("head")) === head && (await metaGet("htmlv")) === "1") return { changed: 0 };
       const { map } = await remoteTree(head);
       let changed = 0; const fetchList = [], mergeList = [];
       for (const [p, e] of map) {
@@ -92,7 +93,7 @@
       });
       for (const [r, e] of mergeList) { mergeRemote(r, await fetchText(e.sha), e.sha); changed++; }
       await flushPersist();
-      await metaSet("head", head);
+      await metaSet("head", head); await metaSet("htmlv", "1");
       return { changed };
     }
     async function pull() { return pullAt(await ensureBranch()); }

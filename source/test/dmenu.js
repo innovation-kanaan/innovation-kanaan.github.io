@@ -16,7 +16,7 @@ const FILES = {
   [M + "회의/본사 줌.md"]: "자동화 후보 3가지 #회의 #AI\n",
   [M + "아이디어.md"]: "엑셀 작업 정리\n",
   "0. 메인/자료/자료 목록.md": "## 업무\n- 맥 엑셀 | /Users/me/Desktop/인사.xlsx #양식\n- 위키 | https://example.com #링크\n\n## 업무/양식\n- 업무일지 기준 | 0. 메인/- 0 업무일지.md #기준\n",
-  "0. 메인/자료/자료 색인.md": "%% 자동 %%\n\n## pdf\n- 조직도 | 0. 메인/자료/pdf/조직도.pdf\n",
+  "0. 메인/자료/자료 색인.md": "%% 자동 %%\n\n## pdf\n- 조직도 | 0. 메인/자료/pdf/조직도.pdf\n- 회의록 | 0. 메인/자료/pdf/회의록.pdf\n",
 };
 
 (async () => {
@@ -82,6 +82,25 @@ const FILES = {
     await P.screenshot({ path: OUT + "/dmenu-iphone.png" });
     await A.click('#memoMenu button:has-text("목록에서 빼기")');
     check(await waitFor(() => !/위키/.test(headText(gh, LIST))), L + "목록에서 빼기 → 반영");
+    await ctx.close();
+  }
+  {
+    const L = "[볼트 자료] ", { gh, ctx, P, A } = await start(L, { viewport: { width: 1400, height: 900 } });
+    /* 이 기기(브라우저)에 남은 pdf 사본: 볼트에서는 지워져 색인에 없음 */
+    await A.evaluate(async () => { let d = rootHandle; for (const n of ["0. 메인", "자료", "pdf"]) d = await d.getDirectoryHandle(n, { create: true }); for (const n of ["옛 조직도.pdf", "조직도.pdf"]) { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write("%PDF-1.4"); await w.close(); } });
+    await A.evaluate(() => showTab("pdf")); await sleep(3000);
+    let dl = await A.textContent("#dList");
+    check(await A.evaluate(() => pdfFiles.some(f => f.name === "옛 조직도.pdf")), L + "남은 사본은 앱에 있음 (시험 전제)");
+    check(!/옛 조직도/.test(dl), L + "볼트에서 지운 파일(색인에 없음)은 안 보임");
+    check(/조직도/.test(dl) && /회의록/.test(dl), L + "색인에 있는 파일은 보임");
+    await A.click('#dList [data-dvidx]:has-text("회의록")', { button: "right" }); await sleep(300);
+    check(/목록에서 숨기기/.test(await A.textContent("#memoMenu")), L + "볼트 자료 오른쪽 클릭 → 숨기기 메뉴");
+    await A.click('#memoMenu button:has-text("목록에서 숨기기")'); await sleep(500);
+    check(!/회의록/.test(await A.textContent("#dList")), L + "숨기면 목록에서 빠짐");
+    check(await waitFor(() => /자료 숨김: \["0\. 메인\/자료\/pdf\/회의록\.pdf"\]/.test(headText(gh, SET))), L + "숨김은 앱 설정에 저장");
+    await A.click('#dList .dcat.auto .dcn >> nth=0', { button: "right" }); await sleep(300);
+    await A.click('#memoMenu button:has-text("다시 보이기")'); await sleep(500);
+    check(/회의록/.test(await A.textContent("#dList")), L + "숨긴 자료 다시 보이기");
     await ctx.close();
   }
   check(!errs.length, "스크립트 오류 없음 " + errs.join(" | "));

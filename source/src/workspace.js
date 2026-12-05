@@ -591,10 +591,12 @@
       if (ws.every(w => hit(hay, w))) out.push({ ic: dIcon(it), t: it.name, sub: (it.cat ? it.cat + " · " : "") + it.loc, k: "자료", s: score(it.name), go: () => palGoData(() => dOpen(it)) });
     }
     for (const [arr, p, dir] of [[pdfFiles, "p:", pdfDirName], [htmlFiles, "h:", htmlDirName]]) for (const f of arr || []) {
+      if (typeof dGoneFromVault === "function" && (dGoneFromVault(dir + "/" + f.path) || dHidden().has(dir + "/" + f.path))) continue;   // 볼트에서 지웠거나 숨긴 자료
       const hay = { text: (f.name + "\n" + f.path).toLowerCase(), tags: [] };
       if (ws.every(w => hit(hay, w))) out.push({ ic: p === "p:" ? "📕" : "🌐", t: f.name.replace(/\.(pdf|html?)$/i, ""), sub: dir + "/" + f.path, k: "자료", s: score(f.name), go: () => palGoData(() => dwOpen(p + f.path)) });
     }
     if (typeof vaultIdx !== "undefined") for (const f of vaultIdx || []) {
+      if (typeof dHidden === "function" && dHidden().has(f.path)) continue;
       const hay = { text: (f.name + "\n" + f.path).toLowerCase(), tags: [] };
       if (ws.every(w => hit(hay, w)) && !out.some(o => o.sub.endsWith(f.path))) out.push({ ic: f.kind === "pdf" ? "📕" : "🌐", t: f.name, sub: f.path, k: "옵시디언", s: score(f.name), go: () => vaultIdxOpen(f.path) });
     }

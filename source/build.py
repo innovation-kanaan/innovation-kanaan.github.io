@@ -243,6 +243,96 @@ function vaultIdxOpen(path){
   if ((x = g("[data-dhtml]"))){'''),
 ]
 
+
+# 자료 탭: 꾹 누르기·오른쪽 클릭 메뉴 (메모 탭과 같은 메뉴), 목록에서 빼기 전 목록 사본 백업
+PATCHES += [
+    (r'''.ctxmenu button{display:block;width:100%;text-align:left;border:none;background:none;padding:9px 12px;border-radius:6px}''',
+     r'''.ctxmenu button{display:block;width:100%;text-align:left;border:none;background:none;padding:9px 12px;border-radius:6px}
+.ctxmenu button:disabled{opacity:.55;cursor:default}
+.ctxmenu .dmcats{max-height:50vh;overflow:auto}
+#dList .ditem,#dList .dcat{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'''),
+    (r'''function dDelete(it){
+  if (!confirm(`「${it.name}」을(를) 목록에서 뺄까요?\n실제 파일이나 링크는 그대로 둡니다.`)) return;''',
+     r'''async function dDelete(it){
+  if (!confirm(`「${it.name}」을(를) 목록에서 뺄까요?\n실제 파일이나 링크는 그대로 둡니다.\n(오늘자 백업 폴더에 목록 사본이 남습니다)`)) return;
+  try{   // 지우기 전 목록 사본 (30일 보관)
+    const f = await findDataFile(DATA_LIST_NAME, "data");
+    if (f){ files["data:list"] = f; await backupOnce("data:list", await (await (await f.dir.getFileHandle(f.name)).getFile()).text()); }
+  }catch(e){ console.warn(e); }'''),
+    (r'''document.getElementById("dList").addEventListener("dragend", () => { dDrag = null; document.querySelectorAll(".dcat.drop").forEach(x => x.classList.remove("drop")); });''',
+     r'''document.getElementById("dList").addEventListener("dragend", () => { dDrag = null; document.querySelectorAll(".dcat.drop").forEach(x => x.classList.remove("drop")); });
+/* 자료 꾹 누르기 / 오른쪽 클릭 메뉴 (메모 탭과 같은 메뉴 틀 #memoMenu 를 같이 씀) */
+function dMenuAt(html, x, y){
+  const menu = document.getElementById("memoMenu");
+  menu.innerHTML = html; menu.hidden = false;
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + "px";
+  menu.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + "px";
+}
+function dMoveMenu(it, x, y){
+  const cats = [""].concat(allCats());
+  dMenuAt(`<div class="cmt">「${esc(it.name)}」 옮길 카테고리</div>
+    <button data-act="${act(() => showDataMenu(it, x, y))}">← 뒤로</button>
+    <div class="dmcats">${cats.map(c => `<button ${c === it.cat ? "disabled" : ""} data-act="${act(() => { hideMemoMenu(); dMove(it, c); })}">${c === it.cat ? "✓ " : ""}${c ? esc(c.split("/").map((_, k, a) => k === a.length - 1 ? a[k] : "　").join("")) : "미분류"}</button>`).join("")}</div>
+    <button data-act="${act(() => { hideMemoMenu(); const nm = normCat((prompt("새 카테고리 이름 (하위는 「업무/양식」처럼 / 로 구분)") || "").replace(/#/g, "")); if (nm) dMove(it, nm); })}">+ 새 카테고리 만들어 옮기기…</button>`, x, y);
+}
+function showDataMenu(it, x, y){
+  const B = (label, fn, cls) => `<button ${cls ? `class="${cls}"` : ""} data-act="${act(() => { hideMemoMenu(); fn(); })}">${label}</button>`;
+  let h = `<div class="cmt">${esc(it.name)}</div>` + B("↗ 열기", () => dOpen(it));
+  if (it.kind === "pc" || it.kind === "vault" || it.kind === "url") h += B(it.kind === "url" ? "⧉ 주소 복사" : "⧉ 경로 복사", () => dCopy(it.loc, it.kind === "url" ? "주소" : "경로"));
+  if (it.kind === "vault" || it.kind === "note") h += B("🗀 들어 있는 폴더 보기", () => dLocate(it));
+  h += B("✎ 이름 · 위치 · 태그 편집", () => dOpenDlg(it));
+  h += `<button data-act="${act(() => dMoveMenu(it, x, y))}">📂 카테고리 옮기기 ›</button>`;
+  h += B("🗑 목록에서 빼기", () => dDelete(it), "danger");
+  dMenuAt(h, x, y);
+}
+function showAutoMenu(key, x, y){   // pdf·html 폴더(자동) · 볼트 자료: 열기와 경로 복사만
+  const B = (label, fn) => `<button data-act="${act(() => { hideMemoMenu(); fn(); })}">${label}</button>`;
+  const a = { ...key.dataset }, attr = a.dpdf != null ? "data-dpdf" : a.dhtml != null ? "data-dhtml" : "data-dvidx";
+  const reopen = () => { const el = [...document.querySelectorAll("#dList [" + attr + "]")].find(x => x.getAttribute(attr) === key.getAttribute(attr)); if (el) el.click(); };
+  const path = a.dpdf ? pdfDirName + "/" + a.dpdf : a.dhtml ? htmlDirName + "/" + a.dhtml : a.dvidx;
+  dMenuAt(`<div class="cmt">${esc(path.split("/").pop())}</div>` + B("↗ 열기", reopen) + B("⧉ 경로 복사", () => dCopy(path)), x, y);
+}
+function showCatMenu(cat, x, y){
+  const B = (label, fn, cls) => `<button ${cls ? `class="${cls}"` : ""} data-act="${act(() => { hideMemoMenu(); fn(); })}">${label}</button>`;
+  dMenuAt(`<div class="cmt">${esc(cat)}</div>` + B("＋ 여기에 자료 추가", () => dOpenDlg(null, cat)) + B("＋ 하위 카테고리 만들기", () => dAddCat(cat)) + B("✎ 이름 바꾸기", () => dRenameCat(cat)) + B("🗑 카테고리 지우기", () => dDeleteCat(cat), "danger"), x, y);
+}
+function dMenuFor(t, x, y){
+  const r = t.closest("[data-di]");
+  if (r){ const it = dItems[+r.dataset.di]; if (it){ showDataMenu(it, x, y); return true; } }
+  const a = t.closest("[data-dpdf],[data-dhtml],[data-dvidx]");
+  if (a){ showAutoMenu(a, x, y); return true; }
+  const c = t.closest(".dcat:not(.auto)");
+  if (c && c.dataset.dcat){ showCatMenu(c.dataset.dcat, x, y); return true; }
+  return false;
+}
+{
+  const list = document.getElementById("dList");
+  const touchy = () => matchMedia("(hover: none)").matches;
+  let timer = null, startX = 0, startY = 0, longFired = false;
+  list.addEventListener("pointerdown", e => {
+    longFired = false;
+    if (e.pointerType === "mouse") return;
+    const t = e.target; if (!t.closest("[data-di],[data-dpdf],[data-dhtml],[data-dvidx],.dcat:not(.auto)")) return;
+    startX = e.clientX; startY = e.clientY;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (dMenuFor(t, startX, startY)){ longFired = true; if (navigator.vibrate) try{ navigator.vibrate(10); }catch{} } }, 550);
+  });
+  const cancel = () => clearTimeout(timer);
+  list.addEventListener("pointerup", cancel);
+  list.addEventListener("pointercancel", cancel);
+  list.addEventListener("pointermove", e => { if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) cancel(); });
+  list.addEventListener("contextmenu", e => {
+    if (!dMenuFor(e.target, e.clientX, e.clientY)) return;
+    e.preventDefault(); clearTimeout(timer); longFired = true;
+  });
+  /* 꾹 눌러 메뉴를 띄운 뒤 손을 뗄 때 생기는 클릭은 열기로 이어지지 않게 */
+  list.addEventListener("click", e => { if (longFired){ longFired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  /* 터치 기기: 끌기 대신 꾹 누르기 메뉴를 쓰므로 목록 항목을 끌 수 없게 */
+  new MutationObserver(() => { if (touchy()) list.querySelectorAll('[draggable="true"]').forEach(x => x.setAttribute("draggable", "false")); }).observe(list, { childList: true });
+}'''),
+]
+
 def main():
     if DIST.exists():
         shutil.rmtree(DIST)

@@ -2929,6 +2929,21 @@ let dItems = [], dCats = [], dQuery = "", dTag = "", dCur = null, dChecks = {}, 
 let pdfFiles = [], pdfDirName = PDF_DIR, pdfUrl = null, pdfQuery = "";
 let htmlFiles = [], htmlDirName = "html";
 let vaultIdx = [];   // 「자료 색인.md」: [{kind:"pdf"|"html", name, path}]
+let vaultIdxBase = "";   // 색인이 있으면 그 폴더 (볼트가 원본: 색인에 없는 pdf·html 폴더 파일은 볼트에서 지워진 것)
+/* 숨긴 자동 자료 (pdf·html 폴더 · 볼트 자료) — 앱 설정 「자료 숨김」 줄에 전체 경로 목록 */
+const dHidden = () => { try{ const a = JSON.parse(SETTINGS["자료 숨김"] || "[]"); return new Set(Array.isArray(a) ? a : []); }catch{ return new Set(); } };
+async function dSetHidden(set){
+  const v = JSON.stringify([...set]);
+  SETTINGS["자료 숨김"] = v;
+  renderData();
+  try{ await writeSetting("자료 숨김", v); setStatus("자료 숨김 저장 " + timeNow()); }catch(e){ toast("설정을 저장하지 못했습니다: " + e.message); }
+}
+/* 볼트에서 지운 파일은 웹앱에 남은 사본이 있어도 보이지 않게 */
+function dGoneFromVault(full){
+  if (!vaultIdxBase || !(HOST && HOST.web)) return false;
+  if (!(full.startsWith(vaultIdxBase + "pdf/") || full.startsWith(vaultIdxBase + "html/"))) return false;
+  return !vaultIdx.some(v => v.path === full);
+}
 const WEB_MOBILE = !!(HOST && HOST.web && HOST.isMobile);
 let dFold = {}; try{ dFold = JSON.parse(localStorage.getItem("worklog-dfold") || "{}"); }catch{}
 const extOf = p => ((p.match(/\.([A-Za-z0-9]+)$/) || [])[1] || "").toLowerCase();
@@ -3157,20 +3172,21 @@ function renderData(){
   }
   // pdf 폴더 (자동)
   const q = (dTag ? "\u0001" : dQuery.trim().toLowerCase());
-  const pl = pdfFiles.filter(f => !q || f.path.toLowerCase().includes(q));
+  const hid = dHidden(), keep = full => !hid.has(full) && !dGoneFromVault(full);
+  const pl = pdfFiles.filter(f => keep(pdfDirName + "/" + f.path) && (!q || f.path.toLowerCase().includes(q)));
   if (pl.length){
     const closed = !filtering && !!dFold["\u0002"];
     h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0002" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📁 pdf 폴더 (자동)</span><span class="cnt">${pl.length}</span></div>`;
     if (!closed) h += pl.map(f => `<div class="ditem ${dCur === "p:" + f.path ? "on" : ""}" style="padding-left:14px"><button class="dn" data-dpdf="${esc(f.path)}">📕 ${esc(f.name.replace(/\.pdf$/i, ""))}${f.folder ? `<small>${esc(f.folder)}</small>` : ""}</button></div>`).join("");
   }
-  const hl = htmlFiles.filter(f => !q || f.path.toLowerCase().includes(q));
+  const hl = htmlFiles.filter(f => keep(htmlDirName + "/" + f.path) && (!q || f.path.toLowerCase().includes(q)));
   if (hl.length){
     const closed = !filtering && !!dFold["\u0003"];
     h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0003" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📁 html 폴더 (자동)</span><span class="cnt">${hl.length}</span></div>`;
     if (!closed) h += hl.map(f => `<div class="ditem ${dCur === "h:" + f.path ? "on" : ""}" style="padding-left:14px"><button class="dn" data-dhtml="${esc(f.path)}">🌐 ${esc(f.name.replace(/\.html?$/i, ""))}${f.folder ? `<small>${esc(f.folder)}</small>` : ""}</button></div>`).join("");
   }
-  const shown = new Set([...pdfFiles.map(f => f.name), ...htmlFiles.map(f => f.name)]);
-  const vl = vaultIdx.filter(f => !shown.has(f.path.split("/").pop()) && (!q || (f.name + " " + f.path).toLowerCase().includes(q)));
+  const shown = new Set([...pl.map(f => f.name), ...hl.map(f => f.name)]);
+  const vl = vaultIdx.filter(f => !hid.has(f.path) && !shown.has(f.path.split("/").pop()) && (!q || (f.name + " " + f.path).toLowerCase().includes(q)));
   if (vl.length){
     const closed = !filtering && !!dFold["\u0004"];
     h += `<div class="dcat auto ${closed ? "closed" : ""}" data-dcat="\u0004" style="padding-left:4px"><span class="tri">▾</span><span class="dcn">📚 볼트 자료 (옵시디언에서 열기)</span><span class="cnt">${vl.length}</span></div>`;
@@ -3200,10 +3216,11 @@ async function loadHtmlDir(){
   renderData();
 }
 async function loadVaultIdx(){
-  vaultIdx = [];
+  vaultIdx = []; vaultIdxBase = "";
   if (!(HOST && HOST.web)) return;
   try{
     const f = await findDataFile("자료 색인.md", "data"); if (!f) return;
+    vaultIdxBase = f.path.replace(/[^/]*$/, "").normalize("NFC");
     const t = await (await (await f.dir.getFileHandle(f.name)).getFile()).text();
     let kind = "";
     for (const raw of t.split(/\r?\n/)){
@@ -3583,7 +3600,12 @@ function showAutoMenu(key, x, y){   // pdf·html 폴더(자동) · 볼트 자료
   const a = { ...key.dataset }, attr = a.dpdf != null ? "data-dpdf" : a.dhtml != null ? "data-dhtml" : "data-dvidx";
   const reopen = () => { const el = [...document.querySelectorAll("#dList [" + attr + "]")].find(x => x.getAttribute(attr) === key.getAttribute(attr)); if (el) el.click(); };
   const path = a.dpdf ? pdfDirName + "/" + a.dpdf : a.dhtml ? htmlDirName + "/" + a.dhtml : a.dvidx;
-  dMenuAt(`<div class="cmt">${esc(path.split("/").pop())}</div>` + B("↗ 열기", reopen) + B("⧉ 경로 복사", () => dCopy(path)), x, y);
+  dMenuAt(`<div class="cmt">${esc(path.split("/").pop())}</div>` + B("↗ 열기", reopen) + B("⧉ 경로 복사", () => dCopy(path)) + B("🙈 목록에서 숨기기", () => { const h = dHidden(); h.add(path); dSetHidden(h); }), x, y);
+}
+function showAutoCatMenu(x, y){
+  const h = dHidden();
+  const B = (label, fn) => `<button data-act="${act(() => { hideMemoMenu(); fn(); })}">${label}</button>`;
+  dMenuAt(`<div class="cmt">자동 목록 · 숨긴 자료 ${h.size}개</div>` + (h.size ? B("👁 숨긴 자료 모두 다시 보이기", () => dSetHidden(new Set())) : "") + B("↻ 다시 읽기", () => loadPdfList()), x, y);
 }
 function showCatMenu(cat, x, y){
   const B = (label, fn, cls) => `<button ${cls ? `class="${cls}"` : ""} data-act="${act(() => { hideMemoMenu(); fn(); })}">${label}</button>`;
@@ -3596,6 +3618,7 @@ function dMenuFor(t, x, y){
   if (a){ showAutoMenu(a, x, y); return true; }
   const c = t.closest(".dcat:not(.auto)");
   if (c && c.dataset.dcat){ showCatMenu(c.dataset.dcat, x, y); return true; }
+  if (t.closest(".dcat.auto")){ showAutoCatMenu(x, y); return true; }
   return false;
 }
 {
@@ -3605,7 +3628,7 @@ function dMenuFor(t, x, y){
   list.addEventListener("pointerdown", e => {
     longFired = false;
     if (e.pointerType === "mouse") return;
-    const t = e.target; if (!t.closest("[data-di],[data-dpdf],[data-dhtml],[data-dvidx],.dcat:not(.auto)")) return;
+    const t = e.target; if (!t.closest("[data-di],[data-dpdf],[data-dhtml],[data-dvidx],.dcat")) return;
     startX = e.clientX; startY = e.clientY;
     clearTimeout(timer);
     timer = setTimeout(() => { if (dMenuFor(t, startX, startY)){ longFired = true; if (navigator.vibrate) try{ navigator.vibrate(10); }catch{} } }, 550);

@@ -333,6 +333,54 @@ function dMenuFor(t, x, y){
 }'''),
 ]
 
+
+# 자료 탭: 볼트에서 지운 pdf·html 은 남은 사본이 있어도 숨김(색인 기준), 자동 자료 「목록에서 숨기기」
+PATCHES += [
+    (r'''let vaultIdx = [];   // 「자료 색인.md」: [{kind:"pdf"|"html", name, path}]''',
+     r'''let vaultIdx = [];   // 「자료 색인.md」: [{kind:"pdf"|"html", name, path}]
+let vaultIdxBase = "";   // 색인이 있으면 그 폴더 (볼트가 원본: 색인에 없는 pdf·html 폴더 파일은 볼트에서 지워진 것)
+/* 숨긴 자동 자료 (pdf·html 폴더 · 볼트 자료) — 앱 설정 「자료 숨김」 줄에 전체 경로 목록 */
+const dHidden = () => { try{ const a = JSON.parse(SETTINGS["자료 숨김"] || "[]"); return new Set(Array.isArray(a) ? a : []); }catch{ return new Set(); } };
+async function dSetHidden(set){
+  const v = JSON.stringify([...set]);
+  SETTINGS["자료 숨김"] = v;
+  renderData();
+  try{ await writeSetting("자료 숨김", v); setStatus("자료 숨김 저장 " + timeNow()); }catch(e){ toast("설정을 저장하지 못했습니다: " + e.message); }
+}
+/* 볼트에서 지운 파일은 웹앱에 남은 사본이 있어도 보이지 않게 */
+function dGoneFromVault(full){
+  if (!vaultIdxBase || !(HOST && HOST.web)) return false;
+  if (!(full.startsWith(vaultIdxBase + "pdf/") || full.startsWith(vaultIdxBase + "html/"))) return false;
+  return !vaultIdx.some(v => v.path === full);
+}'''),
+    (r'''  const pl = pdfFiles.filter(f => !q || f.path.toLowerCase().includes(q));''',
+     r'''  const hid = dHidden(), keep = full => !hid.has(full) && !dGoneFromVault(full);
+  const pl = pdfFiles.filter(f => keep(pdfDirName + "/" + f.path) && (!q || f.path.toLowerCase().includes(q)));'''),
+    (r'''  const hl = htmlFiles.filter(f => !q || f.path.toLowerCase().includes(q));''',
+     r'''  const hl = htmlFiles.filter(f => keep(htmlDirName + "/" + f.path) && (!q || f.path.toLowerCase().includes(q)));'''),
+    (r'''  const shown = new Set([...pdfFiles.map(f => f.name), ...htmlFiles.map(f => f.name)]);
+  const vl = vaultIdx.filter(f => !shown.has(f.path.split("/").pop()) && (!q || (f.name + " " + f.path).toLowerCase().includes(q)));''',
+     r'''  const shown = new Set([...pl.map(f => f.name), ...hl.map(f => f.name)]);
+  const vl = vaultIdx.filter(f => !hid.has(f.path) && !shown.has(f.path.split("/").pop()) && (!q || (f.name + " " + f.path).toLowerCase().includes(q)));'''),
+    (r'''  vaultIdx = [];''',
+     r'''  vaultIdx = []; vaultIdxBase = "";'''),
+    (r'''    const f = await findDataFile("자료 색인.md", "data"); if (!f) return;''',
+     r'''    const f = await findDataFile("자료 색인.md", "data"); if (!f) return;
+    vaultIdxBase = f.path.replace(/[^/]*$/, "").normalize("NFC");'''),
+    (r'''  dMenuAt(`<div class="cmt">${esc(path.split("/").pop())}</div>` + B("↗ 열기", reopen) + B("⧉ 경로 복사", () => dCopy(path)), x, y);''',
+     r'''  dMenuAt(`<div class="cmt">${esc(path.split("/").pop())}</div>` + B("↗ 열기", reopen) + B("⧉ 경로 복사", () => dCopy(path)) + B("🙈 목록에서 숨기기", () => { const h = dHidden(); h.add(path); dSetHidden(h); }), x, y);
+}
+function showAutoCatMenu(x, y){
+  const h = dHidden();
+  const B = (label, fn) => `<button data-act="${act(() => { hideMemoMenu(); fn(); })}">${label}</button>`;
+  dMenuAt(`<div class="cmt">자동 목록 · 숨긴 자료 ${h.size}개</div>` + (h.size ? B("👁 숨긴 자료 모두 다시 보이기", () => dSetHidden(new Set())) : "") + B("↻ 다시 읽기", () => loadPdfList()), x, y);'''),
+    (r'''  if (c && c.dataset.dcat){ showCatMenu(c.dataset.dcat, x, y); return true; }''',
+     r'''  if (c && c.dataset.dcat){ showCatMenu(c.dataset.dcat, x, y); return true; }
+  if (t.closest(".dcat.auto")){ showAutoCatMenu(x, y); return true; }'''),
+    (r'''    const t = e.target; if (!t.closest("[data-di],[data-dpdf],[data-dhtml],[data-dvidx],.dcat:not(.auto)")) return;''',
+     r'''    const t = e.target; if (!t.closest("[data-di],[data-dpdf],[data-dhtml],[data-dvidx],.dcat")) return;'''),
+]
+
 def main():
     if DIST.exists():
         shutil.rmtree(DIST)

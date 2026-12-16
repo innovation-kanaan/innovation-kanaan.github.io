@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.googleapis.com; connect-src 'self' https://tidzulhmfcsupzxoxicd.supabase.co https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; media-src 'self' blob:; font-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>업무일지</title>
+<meta name="theme-color" content="#5B3FC4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="업무일지">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>:root{--bg:#1b1b1d;--fg:#e8e6ef;--mut:#9a97a6;--card:#26252b;--line:#3a3842;--acc:#7B5CE8;--ok:#3fb27f;--warn:#e0a23a;--err:#e5534b;color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}body,html{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}body,html{min-height:100vh;min-height:100dvh}#app{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;display:block;background:var(--bg)}#topcover{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0);background:var(--bg);z-index:40}.pill{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:50;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px 6px 26px;font-size:12.5px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}.pill::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--ok)}.pill.busy::before{background:var(--acc)}.pill.off::before{background:var(--mut)}.pill.warn::before{background:var(--warn)}.pill.err::before{background:var(--err)}.pill.ok{opacity:.75}.layer{position:fixed;inset:0;z-index:60;background:rgba(10,10,14,.6);display:flex;align-items:center;justify-content:center;padding:16px}.layer[hidden]{display:none}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto}.card.wide{max-width:720px}#notice.page,#team.page{top:var(--tt,56px);z-index:40;background:var(--bg);align-items:flex-start;overflow:auto;padding:8px 12px 70px}.tnode{margin:0}.tkids{margin-left:9px;padding-left:12px;border-left:1px solid var(--line)}.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0}.trow.tg{padding-top:8px}.trow .tw{background:0 0;border:none;color:var(--mut);padding:0 2px;width:20px;cursor:pointer;font-size:13px}.trow .tmore{margin-left:auto;padding:2px 10px}.tdot{color:var(--mut);width:14px;text-align:center}.tdual{font-size:12px;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:0 6px}.tsub{margin:-4px 0 4px 20px;font-size:12px}.tsub:empty{display:none}.tacts{margin:0 0 8px 20px}.treq{border-color:var(--err)}button.danger{color:var(--err)}#notice.page .card,#team.page .card{max-width:900px;max-height:none;overflow:visible;border:none;background:0 0;padding:4px}.admnav{display:none;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line,#444)}#team.page .admnav{display:flex}.admnav button{border-radius:999px;padding:5px 14px}.admnav button.on{background:#8b7cf6;border-color:#8b7cf6;color:#fff}#team.page [data-admpane]>h2{display:none}.nform{margin-top:10px;padding:10px;border:1px solid var(--line,#444);border-radius:10px}.nform input,.nform textarea{width:100%;box-sizing:border-box}.nform textarea{margin-top:6px;resize:vertical}#nTo label{display:inline-flex;gap:4px;align-items:center;margin:0 12px 6px 0}.ncard{border:1px solid var(--line,#444);border-radius:10px;padding:10px 12px;margin:0 0 10px}.ncard.unread{border-color:#8b7cf6}.nhead{display:flex;gap:8px;align-items:center;font-size:16px}.ndot{font-size:11px;background:#e5484d;color:#fff;border-radius:9px;padding:1px 7px}.nmeta{font-size:12px;opacity:.7;margin:4px 0 8px}.nbody{white-space:pre-wrap;line-height:1.55}h2{margin:0 0 6px;font-size:18px}h3{margin:16px 0 8px;font-size:15px}.muted,p.note{color:var(--mut);font-size:13px;margin:4px 0 12px}label.f{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}input[type=password],input[type=search],input[type=text]{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#1f1e23;color:var(--fg);font-size:15px}button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2f2d36;color:var(--fg);padding:8px 14px;cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.menu button{display:block;width:100%;text-align:left;margin-top:8px}.err{color:var(--err);font-size:13px}#boot{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mut)}#boot img{width:72px;height:72px;border-radius:16px}#htoast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(56px,calc(env(safe-area-inset-bottom) + 48px));z-index:70;background:#111;color:#fff;border-radius:10px;padding:9px 14px;font-size:13.5px;max-width:90vw;box-shadow:0 2px 12px rgba(0,0,0,.5)}.hunk{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.hunk .remote{color:var(--mut);background:#1f1e23;border-radius:6px;padding:6px 8px;font-size:13px;margin-bottom:6px;white-space:pre-wrap;word-break:break-word}.row{display:flex;gap:8px;align-items:flex-start;padding:4px 2px;font-size:14px;white-space:pre-wrap;word-break:break-word}.row b{flex:none;font-size:12px;border-radius:6px;padding:1px 6px;margin-top:2px}.row.add b{background:rgba(63,178,127,.2);color:#7fd8ae}.row.del b{background:rgba(229,83,75,.18);color:#f08a84}.row input{margin-top:5px}.sticky{position:sticky;bottom:-20px;background:var(--card);padding:12px 0 0;border-top:1px solid var(--line)}</style>
+</head>
+<body>
+<div id="boot"><img src="icons/icon-192.png" alt=""><div id="bootMsg">여는 중…</div></div>
+<div id="topcover"></div>
+<iframe id="app" hidden title="업무일지"></iframe>
+<button id="pill" class="pill ok" type="button" hidden>동기화됨</button>
+<button id="driveBtn" class="pill warn" type="button" hidden style="bottom:calc(max(12px,env(safe-area-inset-bottom)) + 42px)">📷 드라이브 사진 보기</button>
+<div id="htoast" hidden></div>
+
+<div id="inst" class="layer" hidden>
+  <div class="card">
+    <h2 id="instTitle">홈 화면에 추가하기를 권합니다</h2>
+    <div id="instMain">
+      <p class="note"><b>추가하면 좋은 점</b></p>
+      <ul class="note" id="instGood" style="padding-left:18px"></ul>
+      <p class="note"><b>추가하지 않으면 불편한 점</b></p>
+      <ul class="note" id="instWhy" style="padding-left:18px"></ul>
+      <div id="instTabBox" hidden>
+        <p class="note"><b>브라우저에서 그대로 쓰면 좋은 점</b></p>
+        <ul class="note" id="instTab" style="padding-left:18px"></ul>
+      </div>
+      <p class="note"><b>추가하는 방법</b><br><span id="instHow"></span></p>
+      <div class="btns"><button class="pri" type="button" id="instNow" hidden>지금 설치</button><button class="pri" type="button" id="instDone">추가했어요</button><button type="button" id="instSkip">추가하지 않고 이 브라우저에서 계속</button></div>
+    </div>
+    <div id="instAfter" hidden>
+      <p class="note">이제 이 창은 닫고, 홈 화면(또는 바탕화면·앱 목록)의 <b>업무일지</b> 아이콘으로 열어 주세요. 사용법은 거기서 차례로 보여 드립니다.</p>
+      <p class="note" id="instAfterIOS" hidden>아이폰·아이패드는 홈 화면 앱에서 구글로 한 번 더 로그인해 주세요.</p>
+      <div class="btns"><button type="button" id="instGo">그냥 이 브라우저에서 계속</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="login" class="layer" hidden>
+  <div class="card">
+    <div id="loginLangStep" hidden>
+      <div class="menu" id="loginLangs" style="margin-top:0">
+        <button type="button" data-lang="ko">한국어</button>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="vi">Tiếng Việt</button>
+        <button type="button" data-lang="id">Bahasa Indonesia</button>
+        <button type="button" data-lang="zh">中文</button>
+        <button type="button" data-lang="ja">日本語</button>
+      </div>
+    </div>
+    <div id="loginStep" hidden>
+      <p class="note" id="loginOnly">초대받은 이용자만 사용 가능합니다. 로그인해도 소용없습니다.</p>
+      <p class="note" id="loginInvite" hidden>초대 링크로 들어오셨습니다. 로그인하면 초대한 관리자에게 승인 요청이 갑니다.</p>
+      <div class="btns"><button class="pri" type="button" id="loginGoogle">구글 계정으로 로그인</button></div>
+      <p class="muted" id="loginInvAsk" style="margin-top:10px"><a href="#" id="loginInvOpen" style="color:inherit">초대 링크를 받으셨나요?</a></p>
+      <div id="loginInvBox" hidden style="margin-top:10px">
+        <input type="text" id="loginInv" placeholder="초대 링크 또는 코드" autocomplete="off">
+        <div class="btns" style="margin-top:8px"><button type="button" id="loginInvGo">확인</button></div>
+      </div>
+      <div id="loginMsg" class="err" style="margin-top:10px"></div>
+      <p class="muted" style="margin-top:14px"><a href="#" id="loginLangBack" style="color:inherit">🌐 언어</a> · <a href="privacy.html" style="color:inherit">개인정보처리방침</a></p>
+    </div>
+  </div>
+</div>
+
+<div id="gate" class="layer" hidden>
+  <div class="card">
+    <div id="gateBody"></div>
+    <div class="btns"><button class="pri" type="button" id="gateRetry">다시 확인</button><button type="button" id="gateLogout">로그아웃</button></div>
+  </div>
+</div>
+
+<div id="menu" class="layer" hidden>
+  <div class="card menu">
+    <h2>동기화</h2>
+    <div id="mInfo" class="muted"></div>
+    <button id="mSync" class="pri" type="button">지금 동기화</button>
+    <button id="mTeam" type="button" hidden>팀 관리 (초대·승인)</button>
+    <button id="mHist" type="button">지운 내용 살리기</button>
+    <button id="mSet" type="button">탭 고르기 · Tabs</button>
+    <button id="mTut" type="button">사용법 다시 보기 · Tutorial</button>
+    <button id="mName" type="button">내 이름 바꾸기</button>
+    <button id="mSettings" type="button">기기 이름</button>
+    <button id="mLogout" type="button">로그아웃</button>
+    <button id="mReset" type="button" style="color:#e5484d">처음 상태로 되돌리기</button>
+    <button id="mClose" type="button">닫기</button>
+  </div>
+</div>
+
+<div id="notice" class="layer" hidden>
+  <div class="card wide">
+    <h2>공지</h2>
+    <div class="btns" style="margin-top:0"><button class="pri" type="button" id="nNew" hidden>+ 공지 쓰기</button></div>
+    <div id="nForm" hidden class="nform">
+      <input type="text" id="nTitle" placeholder="제목" maxlength="200">
+      <textarea id="nBody" rows="8" placeholder="내용"></textarea>
+      <p class="muted" style="margin:8px 0 4px">받는 팀 (그 아래 팀 사람도 함께 받습니다)</p>
+      <div id="nTo"></div>
+      <div class="btns"><button class="pri" type="button" id="nSend">보내기</button><button type="button" id="nCancel">취소</button></div>
+      <p class="err" id="nMsg"></p>
+    </div>
+    <div id="nList" style="margin-top:12px"></div>
+    <div class="btns"><button type="button" id="nClose">닫기</button></div>
+  </div>
+</div>
+
+<div id="team" class="layer" hidden>
+  <div class="card wide">
+    
+    <div id="admNav" class="admnav"><button type="button" class="on" data-adm="team">팀 관리</button></div>
+    <div data-admpane="team">
+    <h2>팀 관리</h2>
+    <p class="note">내가 맡은 팀과 그 아래 팀만 보입니다. 한 사람이 여러 팀에 들어갈 수 있습니다(겸직). 업무일지 내용은 보이지 않고, 마지막 저장 시각만 보입니다.</p>
+    <div class="btns" style="margin-top:0"><button class="pri" type="button" id="tInvite">초대 링크 만들기</button></div>
+    <div id="tLink" hidden style="margin-top:10px"><p class="muted" id="tLinkG" style="margin:0 0 6px"></p><input type="text" id="tLinkUrl" readonly><div class="btns" style="margin-top:8px"><button type="button" id="tCopy">복사</button></div><p class="muted">14일 동안, 한 사람만 쓸 수 있습니다. 들어온 사람은 여기서 승인해 주세요.</p></div>
+    <div id="tList" style="margin-top:12px"></div>
+    <div class="btns"><button type="button" id="tGuide">관리 설명 보기</button><button type="button" id="tClose">닫기</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="hist" class="layer" hidden>
+  <div class="card wide">
+    <h2>지운 내용 살리기</h2>
+    <p class="note">줄을 지우거나 파일을 지우기 전 내용을 30일 동안 보관합니다. 나만 볼 수 있습니다. 시각을 누르면 그때 내용이 보입니다.</p>
+    <input type="search" id="hQ" placeholder="파일 이름으로 찾기">
+    <div id="hList" style="margin-top:8px"></div>
+    <div class="btns"><button type="button" id="hClose">닫기</button></div>
+  </div>
+</div>
+
+<div id="conf" class="layer" hidden>
+  <div class="card wide">
+    <h2>살릴 것 고르기</h2>
+    <p class="note">같은 줄이 이 기기와 다른 곳에서 다르게 바뀌었습니다. 회색은 지금 서버에 있는 내용이고 그대로 둡니다. 이 기기의 변경 중 살릴 것만 체크하세요. 체크하지 않은 것은 버립니다.</p>
+    <div class="body"></div>
+    <div class="btns sticky"><button id="confAll" type="button">전체 선택</button><button id="confNone" type="button">전체 해제</button><button id="confApply" class="pri" type="button">적용</button><button id="confLater" type="button">나중에</button></div>
+  </div>
+</div>
+
+<div id="onb" class="layer" hidden>
+  <div class="card">
+    <h2>언어 · Language</h2>
+    <p class="note">사용할 언어를 고르세요. Choose your language. Chọn ngôn ngữ. Pilih bahasa. 请选择语言。言語を選んでください。</p>
+    <div class="menu" id="onbLangs">
+      <button type="button" data-lang="ko">한국어</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="vi">Tiếng Việt</button>
+      <button type="button" data-lang="id">Bahasa Indonesia</button>
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="ja">日本語</button>
+    </div>
+    <div id="onbMsg" class="err" style="margin-top:10px"></div>
+  </div>
+</div>
+<div id="tut" class="layer" hidden>
+  <div class="card">
+    <div id="tutBody"></div>
+    <div class="btns"><button class="pri" type="button" id="tutNext"></button><button type="button" id="tutPrev"></button><button type="button" id="tutSkip"></button></div>
+  </div>
+</div>
+
+<div id="set" class="layer" hidden>
+  <div class="card">
+    <h2 id="setTitle"></h2>
+    <p class="note" id="setNote"></p>
+    <div id="setTabs"></div>
+    <div class="btns"><button class="pri" type="button" id="setStart"></button><button type="button" id="setLayout"></button></div>
+  </div>
+</div>
+<script src="version.js"></script>
+<script src="diff.js"></script>
+<script src="i18n.js"></script>
+<script src="screens.js"></script>
+<script src="stores/supabase.js"></script>
+<script src="stores/wlcodec.js"></script>
+<script src="stores/db.js"></script>
+<script src="stores/none.js"></script>
+<script src="host.js"></script>
+</body>
+</html>

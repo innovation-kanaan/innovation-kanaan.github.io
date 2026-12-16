@@ -1,0 +1,1 @@
+!function(){"use strict";window.WLStores=window.WLStores||{},window.WLStores.none=function(){return{id:"none",idbName:"worklog-none",where:"서버",label:"-",maxText:0,isLocalOnly:()=>!0,ready:()=>!1,firstDone:async()=>!0,pull:async()=>({changed:0}),push:async()=>!1,hasHistory:!1}}}();

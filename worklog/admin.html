@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com 'sha256-0Z4GZMbboARBtvNzbvGu/Af0nKMDqc4lH4XAY4GxXkA='; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.googleapis.com; connect-src 'self' https://tidzulhmfcsupzxoxicd.supabase.co https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; media-src 'self' blob:; font-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>공지·관리</title>
+<style>:root{--bg:#1b1b1d;--panel2:#2c2c30;--line:#38383d;--accent:#8b7cf6;--muted:#9a9aa2;--text:#e6e6e8}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Pretendard,sans-serif}header{display:flex;align-items:center;gap:10px;padding:10px 12px}.ios-app header{padding-top:max(10px,env(safe-area-inset-top))}.tabs{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px}.tabs button{border:0;background:0 0;padding:4px 12px;color:var(--muted);font:inherit;border-radius:6px;cursor:pointer}.tabs button.on{background:var(--accent);color:#fff}</style>
+</head>
+<body>
+
+<header><nav class="tabs"><button data-tab="notice">공지</button><button data-tab="admin">관리</button></nav></header>
+<script>!function(){"use strict";const t=parent&&parent.__worklogHost,a=[...document.querySelectorAll(".tabs button")];function e(e){a.forEach(t=>t.classList.toggle("on",t.dataset.tab===e));try{t&&t.tabChanged&&t.tabChanged(e)}catch{}try{localStorage.setItem("wl-adminTab",JSON.stringify(e))}catch{}}a.forEach(t=>t.onclick=()=>e(t.dataset.tab)),window.__worklogRefresh=()=>{};let o="notice";try{o=JSON.parse(localStorage.getItem("wl-adminTab")||'"notice"')}catch{}setTimeout(()=>e("admin"===o?"admin":"notice"),0)}();</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+ "name": "wl-shared",
+ "version": "1.0.0",
+ "files": {
+  "drafts.js": "19cb97fdc58ff3dc",
+  "i18n.js": "e9f945df96ac3885",
+  "sb.js": "7eed16faf22d8b2a"
+ }
+}

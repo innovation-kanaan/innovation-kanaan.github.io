@@ -1,40 +1,948 @@
-<!doctype html>
-<html lang="ko"><head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.googleapis.com; connect-src 'self' https://tidzulhmfcsupzxoxicd.supabase.co https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; media-src 'self' blob:; font-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.googleapis.com; connect-src 'self' https://tidzulhmfcsupzxoxicd.supabase.co https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; media-src 'self' blob:; font-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart IE - Production Analytics</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#1d2a6b">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cycle time">
-<title>Cycle time</title>
+<meta name="ct-csp" content="inline-handlers">
+<meta name="theme-color" content="#0F1F17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<style>:root{--bg:#eef2f1;--surface:#fff;--surface2:#f4f7f6;--ink:#122422;--muted:#56696a;--line:#cfd9d7;--accent:#3b4fa8;--accent-ink:#fff;--accent-soft:#dfe4f7;--ok:#1b7a45;--ok-soft:#dcf1e4;--warn:#94600c;--warn-soft:#f8ebd2;--bad:#b0372a;--bad-soft:#f8e0dc;--sans:"Noto Sans","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--mono:ui-monospace,Consolas,monospace;--r:10px;color-scheme:light}@media (prefers-color-scheme:dark){:root{--bg:#0d1514;--surface:#152120;--surface2:#1b2a28;--ink:#e4eeec;--muted:#94a8a5;--line:#2a3b39;--accent:#8ea0f0;--accent-ink:#0b1238;--accent-soft:#1d2550;--ok:#64cf92;--ok-soft:#14321f;--warn:#e2b45c;--warn-soft:#372b11;--bad:#f2907e;--bad-soft:#3c1b15;color-scheme:dark}}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}[hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.num{font-family:var(--mono);font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.small{font-size:13px}h1,h2,h3{margin:0;line-height:1.25}h2{font-size:19px}h3{font-size:16px}.top{position:sticky;top:0;z-index:5;background:var(--accent);color:var(--accent-ink);padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;gap:10px}.top h1{font-size:20px;letter-spacing:.04em}.top .corp{font-size:13px;opacity:.85;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pill{font-size:12px;border-radius:99px;padding:3px 9px;background:rgba(255,255,255,.18);white-space:nowrap;border:0;color:inherit}.pill.warn{background:var(--warn);color:#fff}.pill.bad{background:var(--bad);color:#fff}.menu-btn{background:0 0;border:0;color:inherit;font-size:24px;line-height:1;min-width:44px;min-height:44px;border-radius:8px}main{padding:12px;max-width:960px;margin:0 auto;display:grid;gap:12px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}.grow{flex:1;min-width:0}.btn{min-height:48px;padding:10px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface2);font-weight:600}.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.btn.bad{background:var(--bad);color:#fff;border-color:var(--bad)}.btn.big{min-height:64px;font-size:18px;width:100%}.btn.sm{min-height:40px;padding:6px 12px;font-weight:500}.btn:disabled{opacity:.5;cursor:default}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two.tm{grid-template-columns:1fr}@media (min-width:480px){.two.tm{grid-template-columns:1fr 1fr}}label.f{display:grid;gap:4px;font-weight:600;font-size:15px}label.f .muted{font-weight:400}input[type=date],input[type=search],input[type=text],input[type=time],select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}textarea{min-height:88px;resize:vertical}.scanbox input{font-size:20px;font-family:var(--mono);text-transform:uppercase}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}.seg button{min-height:52px;border:0;background:var(--surface);font-weight:600}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}.seg.q button[aria-pressed=true][data-v=q]{background:var(--warn);color:#fff}.seg.q button[aria-pressed=true][data-v=b]{background:var(--bad);color:#fff}.badge{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px}.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--accent-soft);color:var(--accent)}.mno{font:700 22px/1.2 var(--mono);word-break:break-all}dl.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dl.kv dt{color:var(--muted);font-size:14px}dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}.list{display:grid;gap:8px}.item{display:grid;gap:4px;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-height:56px}.item .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}.item .s{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.item.pend{border-style:dashed}.empty{color:var(--muted);text-align:center;padding:18px 8px}.msg{border-radius:var(--r);padding:12px 14px;font-weight:600}.msg.ok{background:var(--ok-soft);color:var(--ok)}.msg.err{background:var(--bad-soft);color:var(--bad)}.msg.info{background:var(--accent-soft);color:var(--accent)}.msg.warn{background:var(--warn-soft);color:var(--warn)}.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0)}.nav button{min-height:64px;border:0;background:0 0;font-size:13px;font-weight:600;color:var(--muted);display:grid;place-items:center;gap:2px;padding:6px 2px}.nav button b{font-size:22px;line-height:1}.nav button[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}.ckl{display:grid;gap:10px}.ckrow{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}.ckrow.off{opacity:.6}.seg.ck button{min-height:52px;font-size:15px}.seg.ck .v-ok[aria-pressed=true],.seg.ck .v-y[aria-pressed=true]{background:var(--ok-soft,#e6f4ea);color:var(--ok,#137333);border-color:var(--ok,#137333)}.seg.ck .v-fix[aria-pressed=true],.seg.ck .v-n[aria-pressed=true],.seg.ck .v-rep[aria-pressed=true]{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}.seg.ck .v-bad[aria-pressed=true]{background:var(--bad);color:#fff;border-color:var(--bad)}.thumbs{display:flex;flex-wrap:wrap;gap:8px}.th{position:relative}.th img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.th button{position:absolute;top:-8px;right:-8px;min-height:28px;min-width:28px;padding:0;border-radius:99px}.ckimg{max-width:160px;max-height:160px;border-radius:8px;display:block;margin-top:6px;cursor:zoom-in}.tplk{display:grid;gap:4px;max-height:240px;overflow:auto;padding:6px 0}.tpli{display:grid;gap:8px}.nav .cnt{font-size:11px;background:var(--bad);color:#fff;border-radius:99px;padding:0 6px;margin-left:2px}dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 40px);background:var(--surface);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.45)}.dh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}.dh h2{flex:1}.db{padding:14px;display:grid;gap:12px}.zl{display:grid;gap:6px;max-height:50vh;overflow:auto}.zl button{text-align:left;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.zl button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}.zl button.sub{margin-left:18px}.cam{position:relative;background:#000;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover}.cam i{position:absolute;inset:18% 12%;border:3px solid rgba(255,255,255,.8);border-radius:12px}.fileb{position:relative;overflow:hidden;display:inline-grid;place-items:center}.fileb input{position:absolute;inset:0;opacity:0;cursor:pointer}.langs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.langs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}#toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:9;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:var(--r);padding:12px 14px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.25)}.demo-bar{background:var(--warn);color:#fff;text-align:center;font-size:13px;font-weight:700;padding:4px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.vhead{display:flex;align-items:center;gap:8px}.vhead h2{flex:1}.ly{display:grid;gap:4px;min-width:1100px}.ly-r{display:grid;grid-template-columns:28px repeat(18,1fr);gap:4px}.ly-h{align-self:center;text-align:center}.ly-c{min-height:70px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:11px;line-height:1.25;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}.item.on,.ly-c.on{outline:3px solid var(--accent)}table.rp td,table.rp th{padding:4px 6px;vertical-align:top}@media print{#state,.helpb,.no-print,.vhead .btn,header{display:none!important}body{background:#fff}.card{box-shadow:none;border:0}#view{max-width:none}table.rp{font-size:10px}}.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kp button{min-height:60px;font-size:24px;font-weight:700;border:1px solid var(--line);border-radius:var(--r);background:var(--surface2)}.kp button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:18px}.pinv{font:700 28px/1.3 var(--mono);letter-spacing:.3em;text-align:center;min-height:48px;padding:6px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface2);width:100%}.helpb{min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:18px}td input[type=text]{min-height:40px;padding:6px 8px}.vhead .btn.sm{text-decoration:none;display:inline-grid;place-items:center;color:inherit}a.item{color:inherit}</style>
-</head><body>
-<div class="demo-bar" id="demo-bar" hidden data-t="demoBar"></div>
-<header class="top">
-  <h1 data-t="appName">사이클 타임</h1>
-  <span class="corp" id="corp"></span>
-  <button class="pill" id="state" type="button"></button>
-  <button class="menu-btn" id="menu-btn" type="button" aria-haspopup="dialog" data-t-title="menu" title="메뉴">☰</button>
-</header>
-<main id="view"><div class="card"><p class="muted" data-t="loading">불러오는 중…</p></div></main>
-<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
-<dialog id="menu" aria-labelledby="menu-title"></dialog>
-<dialog id="ask" aria-labelledby="ask-title"></dialog>
-<div id="toast" hidden role="status"></div>
+<link rel="stylesheet" href="bridge.css">
+<style id="tw-css">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Inter,system-ui,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono,ui-monospace,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.visible{visibility:visible}.collapse{visibility:collapse}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.-right-3{right:-.75rem}.-top-3{top:-.75rem}.left-10{left:2.5rem}.right-1{right:.25rem}.right-2{right:.5rem}.top-1\/2{top:50%}.top-2{top:.5rem}.top-24{top:6rem}.top-3{top:.75rem}.z-10{z-index:10}.z-\[70\]{z-index:70}.m-auto{margin:auto}.mx-5{margin-left:1.25rem;margin-right:1.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-8{margin-top:2rem;margin-bottom:2rem}.-ml-2{margin-left:-.5rem}.-mt-0\.5{margin-top:-.125rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:.25rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-auto{margin-right:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-20{margin-top:5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-\[1px\]{margin-top:1px}.mt-\[2px\]{margin-top:2px}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.\!h-\[22px\]{height:22px!important}.h-1\.5{height:.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-24{height:6rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-\[220px\]{height:220px}.h-\[300px\]{height:300px}.h-\[44px\]{height:44px}.h-\[52px\]{height:52px}.h-\[68px\]{height:68px}.h-full{height:100%}.max-h-\[260px\]{max-height:260px}.max-h-\[300px\]{max-height:300px}.max-h-\[340px\]{max-height:340px}.max-h-\[360px\]{max-height:360px}.max-h-\[420px\]{max-height:420px}.max-h-\[560px\]{max-height:560px}.\!min-h-\[34px\]{min-height:34px!important}.\!min-h-\[36px\]{min-height:36px!important}.\!min-h-\[42px\]{min-height:42px!important}.min-h-\[150px\]{min-height:150px}.min-h-\[32px\]{min-height:32px}.min-h-\[34px\]{min-height:34px}.min-h-\[36px\]{min-height:36px}.min-h-\[44px\]{min-height:44px}.min-h-\[64px\]{min-height:64px}.min-h-screen{min-height:100vh}.\!w-auto{width:auto!important}.w-1\.5{width:.375rem}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-2{width:.5rem}.w-2\.5{width:.625rem}.w-3{width:.75rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-9{width:2.25rem}.w-\[64px\]{width:64px}.w-\[84px\]{width:84px}.w-full{width:100%}.\!min-w-\[30px\]{min-width:30px!important}.\!min-w-\[36px\]{min-width:36px!important}.min-w-0{min-width:0}.min-w-\[170px\]{min-width:170px}.min-w-\[180px\]{min-width:180px}.min-w-\[200px\]{min-width:200px}.min-w-\[220px\]{min-width:220px}.min-w-\[240px\]{min-width:240px}.min-w-\[260px\]{min-width:260px}.max-w-3xl{max-width:48rem}.max-w-\[1280px\]{max-width:1280px}.max-w-\[150px\]{max-width:150px}.max-w-\[220px\]{max-width:220px}.max-w-\[320px\]{max-width:320px}.max-w-\[520px\]{max-width:520px}.max-w-\[980px\]{max-width:980px}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-shrink,.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.-translate-y-1\/2{--tw-translate-y:-50%}.-translate-y-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes spin{to{transform:rotate(1turn)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-10{gap:2.5rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-x-6{-moz-column-gap:1.5rem;column-gap:1.5rem}.gap-y-1{row-gap:.25rem}.gap-y-2{row-gap:.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-\[24px\]{border-radius:24px}.rounded-\[28px\]{border-radius:28px}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-l{border-left-width:1px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.\!border-\[\#22A447\]{--tw-border-opacity:1!important;border-color:rgb(34 164 71/var(--tw-border-opacity,1))!important}.border-\[\#006B28\]{--tw-border-opacity:1;border-color:rgb(0 107 40/var(--tw-border-opacity,1))}.border-\[\#1E362A\]{--tw-border-opacity:1;border-color:rgb(30 54 42/var(--tw-border-opacity,1))}.border-\[\#22A447\]{--tw-border-opacity:1;border-color:rgb(34 164 71/var(--tw-border-opacity,1))}.border-\[\#A7F3D0\]{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-\[\#C8D9CE\]{--tw-border-opacity:1;border-color:rgb(200 217 206/var(--tw-border-opacity,1))}.border-\[\#C8DFCF\]{--tw-border-opacity:1;border-color:rgb(200 223 207/var(--tw-border-opacity,1))}.border-\[\#E2EBE5\]{--tw-border-opacity:1;border-color:rgb(226 235 229/var(--tw-border-opacity,1))}.border-\[\#EEF3F0\]{--tw-border-opacity:1;border-color:rgb(238 243 240/var(--tw-border-opacity,1))}.border-\[\#F3E2B3\]{--tw-border-opacity:1;border-color:rgb(243 226 179/var(--tw-border-opacity,1))}.border-\[\#FCA5A5\]{--tw-border-opacity:1;border-color:rgb(252 165 165/var(--tw-border-opacity,1))}.border-\[\#FCD34D\]{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-\[\#FDE68A\]{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255/var(--tw-border-opacity,1))}.\!bg-\[\#006B28\]{--tw-bg-opacity:1!important;background-color:rgb(0 107 40/var(--tw-bg-opacity,1))!important}.\!bg-\[\#172A20\]{--tw-bg-opacity:1!important;background-color:rgb(23 42 32/var(--tw-bg-opacity,1))!important}.\!bg-\[\#DCEFE2\]{--tw-bg-opacity:1!important;background-color:rgb(220 239 226/var(--tw-bg-opacity,1))!important}.\!bg-\[\#E4EDE7\]{--tw-bg-opacity:1!important;background-color:rgb(228 237 231/var(--tw-bg-opacity,1))!important}.\!bg-\[\#F2F7F4\]{--tw-bg-opacity:1!important;background-color:rgb(242 247 244/var(--tw-bg-opacity,1))!important}.\!bg-\[\#FEE2E2\]{--tw-bg-opacity:1!important;background-color:rgb(254 226 226/var(--tw-bg-opacity,1))!important}.\!bg-white{--tw-bg-opacity:1!important;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))!important}.bg-\[\#006B28\]{--tw-bg-opacity:1;background-color:rgb(0 107 40/var(--tw-bg-opacity,1))}.bg-\[\#22A447\]{--tw-bg-opacity:1;background-color:rgb(34 164 71/var(--tw-bg-opacity,1))}.bg-\[\#4ADE80\]{--tw-bg-opacity:1;background-color:rgb(74 222 128/var(--tw-bg-opacity,1))}.bg-\[\#DC2626\]{--tw-bg-opacity:1;background-color:rgb(220 38 38/var(--tw-bg-opacity,1))}.bg-\[\#DCE7F7\]{--tw-bg-opacity:1;background-color:rgb(220 231 247/var(--tw-bg-opacity,1))}.bg-\[\#DCEFE2\]{--tw-bg-opacity:1;background-color:rgb(220 239 226/var(--tw-bg-opacity,1))}.bg-\[\#E2EBE5\]{--tw-bg-opacity:1;background-color:rgb(226 235 229/var(--tw-bg-opacity,1))}.bg-\[\#E6F4EA\]{--tw-bg-opacity:1;background-color:rgb(230 244 234/var(--tw-bg-opacity,1))}.bg-\[\#EAF6EE\]{--tw-bg-opacity:1;background-color:rgb(234 246 238/var(--tw-bg-opacity,1))}.bg-\[\#ECFDF5\]{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-\[\#EEF2FF\]{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.bg-\[\#EEF3F0\]{--tw-bg-opacity:1;background-color:rgb(238 243 240/var(--tw-bg-opacity,1))}.bg-\[\#F2F7F4\]{--tw-bg-opacity:1;background-color:rgb(242 247 244/var(--tw-bg-opacity,1))}.bg-\[\#F4F8F5\]{--tw-bg-opacity:1;background-color:rgb(244 248 245/var(--tw-bg-opacity,1))}.bg-\[\#F7FAF8\]{--tw-bg-opacity:1;background-color:rgb(247 250 248/var(--tw-bg-opacity,1))}.bg-\[\#FEE2E2\]{--tw-bg-opacity:1;background-color:rgb(254 226 226/var(--tw-bg-opacity,1))}.bg-\[\#FEF2F2\]{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.bg-\[\#FEF3C7\]{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-\[\#FEF9E7\]{--tw-bg-opacity:1;background-color:rgb(254 249 231/var(--tw-bg-opacity,1))}.bg-\[\#FFFBEB\]{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.object-contain{-o-object-fit:contain;object-fit:contain}.p-1\.5{padding:.375rem}.p-12{padding:3rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-7{padding:1.75rem}.p-8{padding:2rem}.\!px-2{padding-left:.5rem!important;padding-right:.5rem!important}.\!py-0\.5{padding-top:.125rem!important;padding-bottom:.125rem!important}.\!py-1{padding-top:.25rem!important;padding-bottom:.25rem!important}.\!py-1\.5{padding-top:.375rem!important;padding-bottom:.375rem!important}.\!py-2{padding-top:.5rem!important;padding-bottom:.5rem!important}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-1{padding-bottom:.25rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pb-5{padding-bottom:1.25rem}.pb-6{padding-bottom:1.5rem}.pl-6{padding-left:1.5rem}.pr-12{padding-right:3rem}.pt-2\.5{padding-top:.625rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.font-mono{font-family:JetBrains Mono,ui-monospace,monospace}.\!text-\[10px\]{font-size:10px!important}.\!text-\[11px\]{font-size:11px!important}.\!text-\[12\.5px\]{font-size:12.5px!important}.\!text-\[12px\]{font-size:12px!important}.\!text-base{font-size:1rem!important;line-height:1.5rem!important}.text-2xl{font-size:1.5rem;line-height:2rem}.text-5xl{font-size:3rem;line-height:1}.text-\[10\.5px\]{font-size:10.5px}.text-\[11\.5px\]{font-size:11.5px}.text-\[11px\]{font-size:11px}.text-\[12\.5px\]{font-size:12.5px}.text-\[12px\]{font-size:12px}.text-\[13\.5px\]{font-size:13.5px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[16px\]{font-size:16px}.text-\[17px\]{font-size:17px}.text-\[18px\]{font-size:18px}.text-\[20px\]{font-size:20px}.text-\[24px\]{font-size:24px}.text-\[26px\]{font-size:26px}.text-\[30px\]{font-size:30px}.text-\[34px\]{font-size:34px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.lowercase{text-transform:lowercase}.italic{font-style:italic}.leading-\[1\.05\]{line-height:1.05}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.\!tracking-\[\.08em\]{letter-spacing:.08em!important}.tracking-\[\.04em\]{letter-spacing:.04em}.tracking-\[\.06em\]{letter-spacing:.06em}.tracking-\[\.12em\]{letter-spacing:.12em}.tracking-tight{letter-spacing:-.025em}.\!text-\[\#006B28\]{--tw-text-opacity:1!important;color:rgb(0 107 40/var(--tw-text-opacity,1))!important}.\!text-\[\#14532D\]{--tw-text-opacity:1!important;color:rgb(20 83 45/var(--tw-text-opacity,1))!important}.\!text-\[\#9DB8A8\]{--tw-text-opacity:1!important;color:rgb(157 184 168/var(--tw-text-opacity,1))!important}.\!text-\[\#B91C1C\]{--tw-text-opacity:1!important;color:rgb(185 28 28/var(--tw-text-opacity,1))!important}.\!text-\[\#EAFBF1\]{--tw-text-opacity:1!important;color:rgb(234 251 241/var(--tw-text-opacity,1))!important}.text-\[\#006B28\]{--tw-text-opacity:1;color:rgb(0 107 40/var(--tw-text-opacity,1))}.text-\[\#065F46\]{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-\[\#0D1912\]{--tw-text-opacity:1;color:rgb(13 25 18/var(--tw-text-opacity,1))}.text-\[\#0F1F17\]{--tw-text-opacity:1;color:rgb(15 31 23/var(--tw-text-opacity,1))}.text-\[\#14532D\]{--tw-text-opacity:1;color:rgb(20 83 45/var(--tw-text-opacity,1))}.text-\[\#1D4ED8\]{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.text-\[\#22A447\]{--tw-text-opacity:1;color:rgb(34 164 71/var(--tw-text-opacity,1))}.text-\[\#4338CA\]{--tw-text-opacity:1;color:rgb(67 56 202/var(--tw-text-opacity,1))}.text-\[\#7030A0\]{--tw-text-opacity:1;color:rgb(112 48 160/var(--tw-text-opacity,1))}.text-\[\#92400E\]{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-\[\#B45309\]{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-\[\#B91C1C\]{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.text-\[\#DC2626\]{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-\[\#006B28\]{accent-color:#006b28}.accent-\[\#4338CA\]{accent-color:#4338ca}.accent-\[\#B45309\]{accent-color:#b45309}.accent-\[\#B91C1C\]{accent-color:#b91c1c}.accent-\[\#DC2626\]{accent-color:#dc2626}.opacity-60{opacity:.6}.opacity-70{opacity:.7}.opacity-\[\.08\]{opacity:.08}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:border-\[\#22A447\]:hover{--tw-border-opacity:1;border-color:rgb(34 164 71/var(--tw-border-opacity,1))}.hover\:\!bg-\[\#172A20\]:hover{--tw-bg-opacity:1!important;background-color:rgb(23 42 32/var(--tw-bg-opacity,1))!important}.hover\:bg-\[\#F4F8F5\]:hover{--tw-bg-opacity:1;background-color:rgb(244 248 245/var(--tw-bg-opacity,1))}.hover\:bg-\[\#FEF9E7\]:hover{--tw-bg-opacity:1;background-color:rgb(254 249 231/var(--tw-bg-opacity,1))}.hover\:\!text-white:hover{--tw-text-opacity:1!important;color:rgb(255 255 255/var(--tw-text-opacity,1))!important}.hover\:text-\[\#DC2626\]:hover{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.hover\:opacity-100:hover{opacity:1}@media (min-width:640px){.sm\:flex-none{flex:none}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-\[minmax\(0\2c 1fr\)_auto\]{grid-template-columns:minmax(0,1fr) auto}.sm\:grid-cols-\[minmax\(0\2c 1fr\)_minmax\(0\2c 1\.6fr\)\]{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.sm\:p-10{padding:2.5rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-\[2fr_1fr_1fr\]{grid-template-columns:2fr 1fr 1fr}}@media (min-width:1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-\[1fr_1\.05fr\]{grid-template-columns:1fr 1.05fr}.lg\:grid-cols-\[1fr_2fr\]{grid-template-columns:1fr 2fr}.lg\:p-8{padding:2rem}}@media (min-width:1280px){.xl\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.xl\:grid-cols-\[1\.6fr_1fr_1fr_1fr_1fr\]{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr}}</style>
+<style id="pct-css">.pct-fit{width:100%}.pct-tbl{width:100%;border-collapse:collapse;table-layout:auto;font-size:11.5px}.pct-tbl td,.pct-tbl th{padding:5px 3px;border-bottom:1px solid #e6eee9;text-align:center;vertical-align:middle}.pct-tbl thead th{background:#f4f8f5;font-size:10.5px;font-weight:700;color:#3f5247;vertical-align:bottom;letter-spacing:.02em}.pct-tbl thead th.grp{background:#e8f4ec;vertical-align:middle;padding:6px;text-transform:uppercase}.pct-tbl .vh{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;margin:0 auto;line-height:1.15;display:inline-flex;align-items:center;gap:4px;text-transform:uppercase}.pct-tbl .vh .dot{width:7px;height:7px;border-radius:2px;display:inline-block}.pct-tbl .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:#0d1912}.pct-tbl .vs{font-weight:800}.pct-tbl .p{font-size:10px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:#006b28;margin-top:1px}.pct-tbl td.pz{color:#b8c4bc}.pct-tbl .c-no{width:30px;color:#7a8a80}.pct-tbl td.c-st,.pct-tbl th.c-st{text-align:left;min-width:120px;max-width:170px}.pct-tbl .sc{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}.pct-tbl .sd{font-size:10px;color:#7a8a80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}.pct-tbl .sw{font-size:10px;color:#b45309;white-space:nowrap}.pct-tbl .c-j{background:#f5f9ff}.pct-tbl .c-tot{background:#f2f7f4}.pct-tbl tbody tr:hover td{background:#fafcfb}.pct-tbl tfoot td{background:#e8f4ec;font-weight:700;border-top:2px solid #cfe3d6}.pct-tbl tfoot tr.avg td{background:#d7ecdd}@media (min-width:768px){.md\:grid-cols-\[1\.6fr_1fr_1fr\]{grid-template-columns:1.6fr 1fr 1fr}}@media (min-width:1280px){.xl\:grid-cols-\[1\.4fr_1\.3fr_1fr_1fr\]{grid-template-columns:1.4fr 1.3fr 1fr 1fr}}.overflow-x-auto{overflow-x:auto}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.text-\[22px\]{font-size:22px}.border-\[\#DCE8E0\]{border-color:#dce8e0}</style>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
+<style>:root{--canvas:#EEF4F0;--card:#FFFFFF;--border:#E2EBE5;--border-strong:#C8D9CE;--text:#0D1912;--text2:#496353;--text3:#5F7A6B;--primary:#006B28;--primary-hover:#00531D;--accent:#22A447;--mint:#4ADE80;--tint:#DCEFE2;--red:#DC2626;--red-tint:#FEE2E2;--red-soft:#FEF2F2;--red-ink:#991B1B;--side:#0F1F17;--side-up:#172A20;--side-border:#1E362A;--side-muted:#7A9B87;--side-bright:#EAFBF1;--shadow-1:0 1px 3px rgba(15,31,23,.04),0 4px 12px rgba(15,31,23,.03);--shadow-2:0 8px 24px rgba(15,31,23,.08)}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}html.dnd-instant,html.dnd-instant .modal,html.dnd-instant .scroll-thin,html.dnd-instant .tbl-wrap{scroll-behavior:auto!important}body,html{margin:0}body{font-family:Inter,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--canvas);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}.num,.tnum,table{font-feature-settings:"tnum" 1,"cv05" 1;font-variant-numeric:tabular-nums}.hidden{display:none!important}@media (max-width:639px){.hide-sm{display:none!important}}@media (max-width:767px){.hide-md{display:none!important}}@media (max-width:1023px){.hide-lg{display:none!important}}[data-lucide]{width:18px;height:18px;stroke-width:2;flex-shrink:0}.i-sm svg,.i-sm[data-lucide]{width:15px;height:15px}.i-lg svg,.i-lg[data-lucide]{width:22px;height:22px}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.card,.card-dark,.card-red,.card-tint{min-width:0}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-1)}.card-dark{background:var(--side);border:1px solid var(--side-border);border-radius:16px;color:var(--side-bright);box-shadow:inset 0 1px 0 rgba(74,222,128,.15),var(--shadow-2)}.card-tint{background:#dcefe2;border:1px solid #c8dfcf;border-radius:16px}.card-red{background:var(--red-soft);border:1px solid #fecaca;border-radius:16px}.h1{font-size:28px;line-height:36px;font-weight:700;letter-spacing:-.02em;margin:0}.h2{font-size:18px;line-height:26px;font-weight:600;letter-spacing:-.015em;margin:0}.h3{font-size:16px;line-height:22px;font-weight:600;letter-spacing:-.01em;margin:0}.eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--primary);margin:0 0 2px}.label-caps{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text2)}.muted{color:var(--text2)}.muted2{color:var(--text3)}.big-num{font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.03em}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px;border:1px solid transparent;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .08s;white-space:nowrap;font-family:inherit}.btn:active{transform:translateY(1px)}.btn:disabled,.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed;transform:none}.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover:not(:disabled){background:var(--primary-hover)}.btn-danger{background:var(--red);color:#fff}.btn-danger:hover:not(:disabled){background:#b91c1c}.btn-secondary{background:#fff;color:var(--text);border-color:var(--border-strong)}.btn-secondary:hover:not(:disabled){background:#f4f8f5}.btn-ghost{background:0 0;color:var(--text2)}.btn-ghost:hover:not(:disabled){background:#e6efe9;color:var(--text)}.btn-soft{background:#e4ede7;color:var(--text)}.btn-soft:hover:not(:disabled){background:#d8e5dc}.btn-sm{min-height:34px;padding:0 12px;font-size:13px;border-radius:8px}.btn-icon{width:40px;min-width:40px;padding:0}.btn-icon.btn-sm{width:34px;min-width:34px}.btn-xl{min-height:56px;font-size:18px;border-radius:12px}.field label,.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--text2);margin-bottom:6px}.req::after{content:' *';color:var(--red)}.input{width:100%;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#f2f7f4;color:var(--text);font:inherit;font-size:14px;transition:border-color .15s,background .15s,box-shadow .15s}.input:hover{border-color:var(--border-strong)}.input:focus{outline:0;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(34,164,71,.18)}.input:disabled,.input[readonly]{background:#e9efeb;color:var(--text2);cursor:not-allowed}.input.err{border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.12)}textarea.input{min-height:84px;resize:vertical}select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23496353' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}.input-icon{position:relative}.input-icon>[data-lucide],.input-icon>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}.input-icon>.input{padding-left:38px}.field-error{display:flex;align-items:flex-start;gap:6px;margin-top:6px;font-size:12.5px;color:#b91c1c}.form-alert{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:13px;background:var(--red-tint);color:#991b1b;border:1px solid #fecaca}.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:9999px;font-size:11.5px;font-weight:600;line-height:16px;white-space:nowrap}.badge .dot{width:6px;height:6px;border-radius:9999px;background:currentColor}.b-green{background:#dcefe2;color:#166534}.b-green .dot{background:#22a447}.b-gray{background:#f1f5f9;color:#475569}.b-gray .dot{background:#94a3b8}.b-red{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}.b-redsolid{background:#dc2626;color:#fff}.b-amber{background:#fef3c7;color:#92400e}.b-blue{background:#e0f2fe;color:#075985}.b-admin{background:#eef2ff;color:#4338ca;text-transform:uppercase;letter-spacing:.04em}.b-super{background:#312e81;color:#eef2ff;text-transform:uppercase;letter-spacing:.04em}.b-owner{background:#78350f;color:#fef3c7;text-transform:uppercase;letter-spacing:.04em}.ua-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #e2ebe5;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600}.ua-item:has(input:checked){border-color:#9bd3ae;background:#f2faf4}.ua-item.off{opacity:.55;cursor:not-allowed}.b-observer{background:#f0f9ff;color:#0369a1;text-transform:uppercase;letter-spacing:.04em}.b-viewer{background:#f1f5f9;color:#475569;text-transform:uppercase;letter-spacing:.04em}.chip-line{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:9999px;font-size:11.5px;font-weight:600;background:#eef3f0;color:var(--text);border:1px solid var(--border)}.seq{display:inline-flex;min-width:24px;height:22px;padding:0 6px;align-items:center;justify-content:center;border-radius:6px;background:#eef3f0;font-size:12px;font-weight:600;color:var(--text2)}.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.tbl{width:100%;border-collapse:collapse;font-size:13.5px}.tbl thead th{background:#f7faf8;color:var(--text2);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;text-align:left;padding:12px 14px;border-bottom:1px solid var(--border);white-space:nowrap}.tbl tbody td{padding:11px 14px;border-bottom:1px solid #eef3f0;vertical-align:middle}.tbl tbody tr:hover{background:#f4f8f5}.tbl tbody tr.row-bn{background:var(--red-soft)}.tbl tbody tr.row-bn:hover{background:#fde8e8}.tbl tbody tr.row-off{opacity:.6}.tbl .r{text-align:right}.tbl .c{text-align:center}.rw-tbl-wrap{max-height:600px;overflow:auto;-webkit-overflow-scrolling:touch}.rw-tbl{border-collapse:collapse;width:100%;font-size:12px}.rw-tbl td,.rw-tbl th{border:1px solid #d9e5dd;padding:6px 8px;white-space:nowrap}.rw-tbl thead th{position:sticky;top:0;z-index:2;background:#f1f7f3;color:#0f1f17;font-weight:700;text-align:center}.rw-tbl thead tr:nth-child(2) th{top:29px;z-index:2;background:#e6f0ea;font-size:11px}.rw-tbl tr.rw-avg td{background:#f0fdf4;font-weight:700;border-bottom:2px solid #9ec4ad}.rw-tbl tr.rw-win1 td{background:#fef9c3}.rw-tbl tr.rw-win2 td{background:#ecfdf5}.rw-tbl tr.rw-prod1 td{background:#fee2e2}.rw-tbl tr.rw-prod2 td{background:#fef9c3}.rw-tbl tr.rw-prod3 td{background:#ecfdf5}.rw-tbl tr.rw-low td{background:#f1f5f9}.rw-pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:#f1f7f3;border:1px solid #d9e5dd;color:#0f1f17}.rw-win-hero{perspective:950px;transform-style:preserve-3d;transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease;box-shadow:0 12px 26px -10px rgba(13,25,18,.18);overflow:visible}.rw-win-hero:hover{transform:translateY(-3px) rotateX(2deg);box-shadow:0 20px 36px -10px rgba(180,83,9,.26)}.rw-3d-stage{width:148px;height:146px;flex-shrink:0;perspective:700px;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center}.rw-3d-svg{width:100%;height:100%;overflow:visible;transform-origin:50% 82%;animation:rwFloat3D 4.4s ease-in-out infinite;filter:drop-shadow(0 12px 14px rgba(15,23,42,.22))}.rw-trophy-lift{transform-origin:58px 82px;animation:rwLiftTrophy 2.2s ease-in-out infinite}.rw-chibi-bob{transform-origin:122px 134px;animation:rwChibiBob 2.2s ease-in-out infinite}.rw-arm-lift{transform-origin:104px 104px;animation:rwArmLift 2.2s ease-in-out infinite}.rw-star-1{transform-box:fill-box;transform-origin:center;animation:rwStarTwinkle 1.8s ease-in-out infinite}.rw-star-2{transform-box:fill-box;transform-origin:center;animation:rwStarTwinkle 1.8s ease-in-out .6s infinite}.rw-star-3{transform-box:fill-box;transform-origin:center;animation:rwStarTwinkle 1.8s ease-in-out 1.2s infinite}.rw-sheen{animation:rwSheen 2.8s ease-in-out infinite}@keyframes rwFloat3D{0%,100%{transform:rotateY(-8deg) rotateX(3deg) translateY(0)}50%{transform:rotateY(8deg) rotateX(-2deg) translateY(-5px)}}@keyframes rwLiftTrophy{0%,100%{transform:translateY(2px) rotate(-2deg) scale(1)}50%{transform:translateY(-9px) rotate(3deg) scale(1.03)}}@keyframes rwChibiBob{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-4px) scaleY(1.02)}}@keyframes rwArmLift{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-16deg) translateY(-3px)}}@keyframes rwStarTwinkle{0%,100%{opacity:.45;transform:scale(.8) rotate(-8deg)}50%{opacity:1;transform:scale(1.18) rotate(10deg)}}@keyframes rwSheen{0%,100%{opacity:.25}50%{opacity:.75}}@media (prefers-reduced-motion:reduce){.rw-3d-svg,.rw-arm-lift,.rw-chibi-bob,.rw-sheen,.rw-star-1,.rw-star-2,.rw-star-3,.rw-trophy-lift{animation:none}}.dash-rw-card{position:relative;border-radius:14px;padding:8px 8px 8px 12px;perspective:900px;transform-style:preserve-3d;transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease;box-shadow:0 12px 26px -12px rgba(13,25,18,.2);display:flex;align-items:center;justify-content:space-between;gap:6px;overflow:visible}.dash-rw-card:hover{transform:translateY(-3px) rotateX(2deg);box-shadow:0 20px 34px -12px rgba(13,25,18,.28)}.dash-rw-card .rw-3d-stage{width:84px;height:82px}.dash-grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}@media (min-width:1024px){.dash-grid2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}.prod-charts-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}@media (min-width:768px){.prod-charts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1180px){.prod-charts-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}.dash-pill-low{background:#e2e8f0;color:#334155;border:1px solid #94a3b8}.dash-rw-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.dash-low-arrow{animation:dashArrowDrop 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes dashArrowDrop{0%,100%{transform:translateY(-3px);opacity:.75}50%{transform:translateY(4px);opacity:1}}.dash-donut-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:6px}.dash-donut-svg{width:100%;max-width:440px;height:auto;display:block;overflow:visible}.dash-donut-leg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;margin-top:4px;width:100%}.dash-rw-card .rw-3d-svg{animation:dashBob 4s ease-in-out infinite}@keyframes dashBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}#dash-kpis>.card,#dash-kpis>.card-dark{padding:12px 16px}#dash-kpis .big-num{font-size:30px!important}#dash-kpis .mt-4{margin-top:6px}#dash-kpis .pt-4{padding-top:4px}#dash-kpis .w-10{width:32px;height:32px}@media (prefers-reduced-motion:reduce){.dash-low-arrow,.dash-rw-card .rw-3d-svg{animation:none}}.tbl tfoot td{padding:14px;background:#dcefe2;font-weight:700;color:#00531d}.tbl tr.clickable{cursor:pointer}#sidebar{width:264px;background:var(--side);color:var(--side-bright);position:fixed;top:0;bottom:0;left:0;z-index:40;display:flex;flex-direction:column;transition:transform .22s ease;will-change:transform;transform:translateZ(0)}.nav-btn{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--side-muted);background:0 0;border:0;font:inherit;font-size:14.5px;font-weight:500;cursor:pointer;text-align:left;position:relative;min-height:44px}.nav-btn:hover{background:var(--side-up);color:var(--side-bright)}.nav-btn.active{background:var(--side-up);color:var(--side-bright);font-weight:600}.nav-btn.active::before{content:'';position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--accent)}.live-pill{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;background:rgba(74,222,128,.15);color:var(--mint);display:inline-flex;gap:5px;align-items:center}.live-pill .dot{width:6px;height:6px;border-radius:99px;background:var(--mint)}.live-pill.on .dot{animation:pulse 1.2s infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}.nav-grp-btn{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--side-muted);background:0 0;border:0;font:inherit;font-size:14.5px;font-weight:500;cursor:pointer;text-align:left;position:relative;min-height:44px}.nav-grp-btn:hover{background:var(--side-up);color:var(--side-bright)}.nav-grp-btn.on{color:var(--side-bright);font-weight:600}.nav-grp-btn .chev{margin-left:auto;width:16px;height:16px;transition:transform .18s ease;opacity:.75}.nav-grp-btn[aria-expanded=true] .chev{transform:rotate(180deg);opacity:1}.nav-sub{margin:2px 0 4px 18px;padding-left:10px;border-left:1px solid rgba(122,155,135,.28);display:flex;flex-direction:column;gap:2px}.nav-sub.hidden{display:none}.nav-sub .nav-btn{font-size:13.5px;min-height:38px;padding:7px 10px;gap:10px}.sup-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}@media (min-width:1024px){.sup-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}.sup-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (min-width:1024px){.sup-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}#main-wrap{margin-left:264px;min-height:100vh}#sidebar-overlay{position:fixed;inset:0;background:rgba(15,31,23,.45);z-index:38}@media (max-width:1399px){#sidebar{transform:translateX(-100%);transition:transform .2s ease}body.nav-open #sidebar{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.35)}#main-wrap{margin-left:0}}@media (min-width:1400px){.nav-toggle{display:none!important}#sidebar-overlay{display:none!important}}@media (max-width:1099px){#crumb-plant,#crumb-plant+span{display:none!important}}#topbar{position:sticky;top:0;z-index:30;background:rgba(245,251,247,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border);will-change:transform;transform:translateZ(0)}.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9999px;background:#e4ede7;font-size:13px;font-weight:500;color:var(--text);white-space:nowrap}.page{padding:20px 24px 40px;max-width:1480px;margin:0 auto}@media (max-width:640px){.page{padding:16px 16px 32px}.h1{font-size:22px;line-height:30px}}.section{animation:fadeIn .18s ease-out}@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.page-head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}.seg{display:inline-flex;padding:4px;background:#e4ede7;border-radius:12px;gap:2px}.seg button{border:0;background:0 0;padding:7px 14px;min-height:36px;border-radius:9px;font:inherit;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer}.seg button.on{background:#fff;color:var(--primary);box-shadow:0 1px 2px rgba(15,31,23,.08)}.sw-display{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:76px;white-space:nowrap;line-height:1;font-weight:700;color:var(--mint);letter-spacing:-.02em;text-shadow:0 0 24px rgba(74,222,128,.25);font-variant-numeric:tabular-nums}@media (max-width:640px){.sw-display{font-size:48px}}.mt-row{display:grid;grid-template-columns:minmax(0,1fr)}@media (min-width:1024px){.mt-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}.mm-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.mm-wrap.has-orphan{grid-template-columns:minmax(0,1fr) 340px}@media (max-width:1100px){.mm-wrap.has-orphan{grid-template-columns:minmax(0,1fr)}}.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px}.mm-item{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid #e2ebe5;border-radius:10px;background:#fff;min-height:36px}.mm-item .nm{flex:1;min-width:0;font-family:ui-monospace,monospace;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mm-group+.mm-group{margin-top:14px}.mm-head{display:flex;align-items:center;gap:8px;margin:2px 2px 8px}.mm-head .kt{font-size:12px;font-weight:700;padding:3px 10px;border-radius:8px}.mm-head .kt.sw{background:#dcefe2;color:#006b28}.mm-head .kt.ns{background:#eef2f0;color:#475569}.mm-item .btn-icon{width:30px;min-height:30px;height:30px}.ml-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.ml-item{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border:1px solid #e2ebe5;border-radius:10px;background:#fff;min-height:42px}.ml-item.off{background:#f4f6f5;color:#94a3b8}.ml-ghead{display:flex;align-items:center;gap:8px;margin:14px 4px 8px;font-weight:800;font-size:14px;color:#0b3d20}.ml-ghead:first-child{margin-top:2px}.sw-opr-row{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:8px;align-items:start}.sw-kode{padding-left:10px!important;padding-right:22px!important;background-position:right 6px center!important}.input.ro,.input[readonly].ro{background:#eef6f1;color:#0b3d20;font-weight:600;cursor:not-allowed}.sw-card-wrap{position:relative}.sw-card-wrap .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%)}.cbx{position:relative}.cbx-native{display:none!important}.cbx-in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}.cbx-list{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 4px);max-height:340px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:smooth;background:#fff;border:1px solid #d5e3da;border-radius:12px;box-shadow:0 12px 28px rgba(15,31,23,.14);padding:4px}.cbx-h{font-weight:800;font-size:12.5px;color:#0b3d20;padding:8px 10px 4px;position:sticky;top:-4px;background:#fff}.cbx-o{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px}.cbx-o.sub{padding-left:22px}.cbx-o.cur{font-weight:700;color:#006b28}.cbx-o.act,.cbx-o:hover{background:#e8f4ec}.cbx-empty{padding:10px;color:#94a3b8;font-size:13px}.mg-wrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media (min-width:1100px){.mg-wrap{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}.mg-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e2ebe5;border-radius:12px;background:#fff}.mg-row+.mg-row{margin-top:8px}.mg-av{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}.mg-pick{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #e2ebe5;border-radius:12px;cursor:pointer}.mg-pick:has(input:checked){border-color:#22a447;background:#f2f9f4}.ml-ghead .mgr{font-weight:600;font-size:12.5px;color:#006b28;background:#e8f4ec;border-radius:999px;padding:2px 10px;display:inline-flex;align-items:center;gap:4px}.ml-hint{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#64748b;margin:2px 4px 4px}.ml-grid{min-height:46px;border-radius:12px;transition:background .12s}.ml-drag{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ml-dragging{opacity:.35}.ml-ghost{position:fixed;z-index:9999;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.18);border-color:#006b28;background:#fff;cursor:grabbing}.ml-drop-zone{background:#e8f4ec;outline:2px dashed #22A447;outline-offset:2px}.ml-drop-before{box-shadow:-4px 0 0 #22a447;border-color:#22a447}.ml-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:42px;border:1.5px dashed #c9dccf;border-radius:10px;color:#94a3b8;font-size:13px}body.ml-dragging-body,body.ml-dragging-body *{cursor:grabbing!important;user-select:none!important}.ml-ghead .n{font-weight:600;font-size:12.5px;color:#64748b}.lg-row{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:8px;align-items:start}.um-grp{border:1px solid #e2ebe5;border-radius:12px;padding:8px 12px}.um-grp summary{cursor:pointer;font-size:12.5px;color:#006b28;font-weight:600;margin-top:4px}.bk-avg td{background:#e8f4ec!important;border-bottom:2px solid #9cc9ab}.ml-item .nm{flex:1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ml-item .btn-icon{width:32px;min-height:32px;height:32px}.rp-filter-row{display:grid;grid-template-columns:minmax(0,1fr)}.rp-param-grid{display:grid;gap:12px;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:768px){.rp-param-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1280px){.rp-param-grid{grid-template-columns:repeat(5,minmax(0,1fr)) auto}}.rp-amt{display:flex;gap:6px}.rp-amt .input{flex:1;min-width:0}@media (min-width:768px){.rp-filter-row{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}}#sec-stopwatch .sw-grid{grid-template-columns:minmax(0,1fr)}@media (min-width:1000px){#sec-stopwatch .sw-grid{grid-template-columns:minmax(460px,580px) minmax(0,1fr)}}@media (pointer:coarse),(max-width:1399px),(max-height:900px){#sec-stopwatch .sw-card{position:sticky;bottom:8px;z-index:36;padding:10px 14px;box-shadow:0 -6px 24px rgba(15,31,23,.28)}#sec-stopwatch .sw-card .sw-center{margin:6px 0 10px}#sec-stopwatch .sw-card .sw-display{font-size:46px}#sec-stopwatch .sw-card .sw-labels,#sec-stopwatch .sw-card .sw-totalline{display:none}#sec-stopwatch .sw-card .sw-btns{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}#sec-stopwatch .sw-card .sw-btn{min-height:52px;font-size:15px;padding:0 6px;gap:6px}#sec-stopwatch .sw-help,#sec-stopwatch .sw-kbd{display:none}#sw-proc-box{scroll-margin-top:84px}#sw-proc-box:has(#sw-proc-menu:not(.hidden)){z-index:45!important}body:has(#sec-stopwatch:not(.hidden)) #toast-zone{bottom:200px}}.sw-row2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media (min-width:640px) and (max-width:999px),(min-width:1180px){.sw-row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media (pointer:coarse){.btn{min-height:44px}.btn-sm{min-height:40px;padding:0 12px}.btn-icon.btn-sm{width:40px;min-width:40px}.seg button{min-height:42px}.input{min-height:46px}.nav-btn{padding:13px 12px}.sw-opt{min-height:46px;align-items:center!important}.tbl td .btn-icon{width:40px;min-width:40px;min-height:40px}#sw-monitor button.text-link,#sw-monitor td button[onclick*=swMonPick],#sw-monitor td button[onclick*=swMonToggle]{min-height:32px;padding:6px 4px}}#sw-monitor .tbl td,#sw-monitor .tbl th{padding-left:8px;padding-right:8px}@media (max-width:1599px){#bk-table td .btn-sm .bk-lbl{display:none}#bk-table td .btn-sm{min-width:40px;padding:0 10px;justify-content:center}}.sw-btn{min-height:58px;font-size:18px;border-radius:12px}.btn-lap{background:#fff;color:var(--text)}.btn-lap:hover:not(:disabled){background:#f1f7f3}.btn-dark{background:var(--side-up);color:var(--side-bright);border-color:var(--side-border)}.btn-dark:hover:not(:disabled){background:#1e362a}.kbd{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:#e9efeb;border:1px solid var(--border-strong);font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}.canvas-shell{position:relative;overflow:auto;height:640px;background-color:#fbfdfc;background-image:radial-gradient(#c8d9ce 1px,transparent 1px);background-size:16px 16px;border-radius:0 16px 16px 0;min-height:620px}.canvas-inner{position:relative;width:1600px;height:900px;transform-origin:0 0}.pnode{position:absolute;width:184px;min-height:96px;background:#fff;border:1px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-1);padding:10px 12px;touch-action:none;user-select:none;cursor:grab;border-top:4px solid var(--accent)}.pnode.bn{border:2px solid var(--red);border-top-width:4px;box-shadow:0 6px 18px rgba(220,38,38,.15)}.pnode.dragging{cursor:grabbing;box-shadow:var(--shadow-2);z-index:5}.pnode.link-src{outline:3px dashed var(--accent);outline-offset:3px}body.linking .pnode:not(.link-src){cursor:crosshair}.pnode .ct{display:flex;justify-content:space-between;align-items:center;background:#f2f7f4;border-radius:8px;padding:5px 8px;margin-top:8px;font-size:12px}.pnode.bn .ct{background:var(--red-tint);color:var(--red-ink)}.pnode .port{position:absolute;right:-11px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:99px;background:#fff;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.pnode .port:hover{background:var(--accent);color:#fff}.pnode .node-tools{position:absolute;top:6px;right:6px;display:flex;gap:2px;opacity:0;transition:opacity .15s}.pnode:focus-within .node-tools,.pnode:hover .node-tools{opacity:1}.node-tools button{width:26px;height:26px;border:0;border-radius:6px;background:#eef3f0;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.node-tools button:hover{background:#dce8e0;color:var(--text)}.staging-item{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:grab}.canvas-shell.drop-hover{outline:2px dashed var(--accent);outline-offset:-6px}@keyframes dash{to{stroke-dashoffset:-20}}.flow-path{animation:dash 1.2s linear infinite}.overlay{position:fixed;inset:0;background:rgba(15,31,23,.45);backdrop-filter:blur(3px);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .15s}.modal{background:#fff;border-radius:18px;width:100%;max-width:640px;max-height:calc(100vh - 32px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:smooth;box-shadow:0 24px 60px rgba(15,31,23,.25)}.modal-head{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 14px;border-bottom:1px solid var(--border);background:#f7faf8}.modal-body{padding:20px 24px}.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--border);background:#f7faf8;position:sticky;bottom:0}.drawer-overlay{position:fixed;inset:0;background:rgba(15,31,23,.4);z-index:55}.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100vw);background:#fff;z-index:56;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(15,31,23,.18);animation:slideIn .2s ease-out;will-change:transform}@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}#toast-zone{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--side);color:var(--side-bright);box-shadow:var(--shadow-2);font-size:13.5px;animation:slideIn .2s ease-out}.toast.t-error{background:#7f1d1d}.toast.t-warn{background:#78350f}.popover{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:calc(100vw - 32px);background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-2);z-index:50}.hbar-track{position:relative;height:30px;background:#eef3f0;border-radius:8px}.hbar{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:12px;font-weight:700;min-width:44px;transition:width .4s ease}.takt-line{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed #6e7a6c}.progress{height:8px;background:#e4ede7;border-radius:99px;overflow:hidden}.progress>span{display:block;height:100%;background:var(--primary);border-radius:99px}.skeleton{background:linear-gradient(90deg,#e9efeb 25%,#f3f7f4 37%,#e9efeb 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite;border-radius:8px}@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}.empty{padding:40px 16px;text-align:center;color:var(--text2)}.print-sheet{width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:14mm 14mm 12mm;box-shadow:var(--shadow-2);color:#111;font-size:12px}.print-sheet .tbl thead th{background:#dcefe2;color:#0d1912}.print-sheet .tbl{font-size:11px}.print-sheet .tbl thead th{padding:8px;font-size:9.5px;white-space:normal}.print-sheet .tbl tbody td,.print-sheet .tbl tfoot td{padding:6px 8px}.ctr-sheet{min-width:980px;color:#111;font-size:11.5px}.ctr-title{display:grid;grid-template-columns:90px 1fr 90px;align-items:center;margin-bottom:8px}.ctr-title img{height:40px;width:auto;object-fit:contain}.ctr-title .t1{text-align:center;font-weight:700;font-size:12px}.ctr-title .t2{text-align:center;font-weight:800;font-size:16px;letter-spacing:.02em}.ctr-head{width:100%;border-collapse:collapse}.ctr-head td,.ctr-head th{border:1px solid #111;padding:4px 6px;font-size:11px;vertical-align:middle}.ctr-head th{background:#c9c9c9;text-align:left;font-weight:700;white-space:nowrap;width:1%}.ctr-head td.b{font-weight:700}.ctr-head td.c,.ctr-tbl td.c{text-align:center}.ctr-head .ctr-img{width:140px;text-align:center;background:#fff}.ctr-head .ctr-img [data-img-ph],.ctr-head .ctr-img img{margin:0 auto}.ctr-head .ctr-big{font-size:18px;font-weight:800;text-align:center;white-space:nowrap}.ctr-head .ctr-sp{border-left:0;width:1%}.ctr-head .ctr-top-h{background:#ff0;font-weight:800;text-align:center;width:24%}.ctr-head .ctr-top{font-size:10.5px}.ctr-strip{display:flex;flex-wrap:wrap;gap:6px 18px;padding:6px 2px 10px;font-size:11px}.ctr-ket{margin-left:auto;display:inline-flex;align-items:center;gap:6px}.ctr-ket i{display:inline-block;width:28px;height:10px;border:1px solid #999}.ctr-tbl{width:100%;border-collapse:collapse;table-layout:fixed}.ctr-tbl td,.ctr-tbl th{border:1px solid #111;padding:3px 5px;font-size:10.5px;vertical-align:middle}.ctr-tbl thead th{background:#c9c9c9;font-weight:800;text-align:center;font-size:9.5px;line-height:1.15;overflow-wrap:anywhere}.ctr-tbl td.b,.ctr-tbl tfoot td{font-weight:700}.ctr-tbl tfoot td{background:#f2f2f2}.ctr-sub{padding:0!important;text-align:center}.ctr-sub span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;font-size:10.5px;letter-spacing:.05em;white-space:nowrap;display:inline-block;padding:6px 0}.ctr-graph{padding:2px 4px!important}.dpo-tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:1100px}.dpo-tbl td,.dpo-tbl th{border:1px solid #c9d5cd;padding:5px 7px;vertical-align:middle}.dpo-tbl thead th{background:#d9e1f2;font-weight:700;text-align:center;font-size:12px}.dpo-tbl td.c{text-align:center}.dpo-tbl td.r{text-align:right;white-space:nowrap}.dpo-tbl td.b{font-weight:700}.dpo-tbl td.nw{white-space:nowrap}.dpo-tbl tr.dpo-cur td:not([rowspan]){background-color:#e7f5da}.dpo-leg{font-style:italic;color:#6b7f73}.dpo-pot-link{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,107,40,.45);text-underline-offset:2px;transition:filter .12s,box-shadow .12s}.dpo-pot-link:focus-visible,.dpo-pot-link:hover{box-shadow:inset 0 0 0 2px #006b28;filter:brightness(.97)}.dpo-sw{display:inline-block;width:26px;height:12px;border:1px solid #555}.dpo-run{font-size:10.5px;font-weight:700;color:#05324a;white-space:nowrap}.ct-final{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-radius:12px;border:1px solid;font-size:13.5px}.ct-final>i{flex:none}.ct-final-open{background:#fff8eb;border-color:#f3d19b;color:#7a4a06}.ct-final-ok{background:#ecf8f0;border-color:#a7ddb8;color:#14532d}.ct-final-chg{background:#f4faf6;border-color:#f3d19b;color:#14532d}#rp-final:empty{display:none}.fob-sug-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;margin-top:10px}.fob-sug-wrap:empty{display:none}.rp-param-warn{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:9px 12px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:13px;font-weight:600}.btn[data-lygate][aria-disabled=true],.btn[data-rpgate][aria-disabled=true]{opacity:.45;cursor:not-allowed}.fob-sug{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #f3c98b;background:#fff7eb;color:#7a4a06;cursor:pointer;line-height:1.5}.fob-sug:hover{background:#fdebcf}.fob-sug b{color:#0d1912}.ctr-bar{position:relative;height:15px}.ctr-bar b{position:absolute;left:0;top:2px;bottom:2px;border:1px solid #1f4e79}.ctr-bar em{position:absolute;top:0;font-style:normal;font-size:9.5px;font-weight:700;background:#ff0;padding:0 2px;z-index:2}.ctr-graph{position:relative}.ctr-vls{position:absolute;left:4px;right:4px;top:-1px;bottom:-1px;pointer-events:none;z-index:1}.ctr-vls .ctr-akt,.ctr-vls .ctr-pot,.ctr-vls .ctr-tgt{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed #dc2626}.ctr-vls .ctr-pot{border-left-color:#16a34a}.ctr-vls .ctr-akt{border-left-color:#7030a0}.ctr-bar{z-index:2}.ctr-bar b{z-index:1}.ctr-low{display:inline-block;width:7px;height:7px;margin-left:3px;border-radius:50%;background:#10b981;box-shadow:0 0 0 1.5px #d1fae5;vertical-align:middle}.ctr-scale{position:relative;height:12px;margin:4px 4px 0;font-weight:600;color:#b91c1c;font-size:9px}.ctr-scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}.ctr-scale span:first-child{transform:none}.ctr-scale span:last-child{transform:translateX(-100%)}.ctr-legend{font-size:9.5px;font-weight:600!important}.ctr-legend i{display:inline-block;width:10px;height:0;margin:0 3px 2px 6px;vertical-align:middle}.ctr-tgt-l{border-top:2px dashed #dc2626}.ctr-pot-l{border-top:2px dashed #16a34a}.ctr-akt-l{border-top:2px dashed #7030a0}.ctr-ket-c{font-size:10px!important;line-height:1.25}.ctr-ket-e{cursor:text;position:relative}.ctr-ket-e:hover{box-shadow:inset 0 0 0 1.5px #22a447}.ctr-ket-e:empty::after{content:'+ keterangan';color:#9ca3af;font-size:9.5px;opacity:0}.ctr-ket-e:hover:empty::after{opacity:1}.ctr-ket-in{min-height:34px;resize:vertical;font-size:10.5px;line-height:1.25}.ctr-name-t{position:relative;padding-right:30px!important}.ctr-tg{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:22px;height:12px;border-radius:99px;background:#d1d5db;border:0;padding:0;cursor:pointer;transition:background .15s}.ctr-tg i{position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}.ctr-tg.on{background:#047857}.ctr-tg.on i{left:12px}.ctr-tg:hover{box-shadow:0 0 0 2px rgba(34,164,71,.35)}.ctr-edit{padding:2px!important}.ctr-in{width:100%;border:1px solid #c8d9ce;border-radius:6px;padding:3px 6px;font-size:11px;background:#fff}.ctr-in+.ctr-in{margin-top:2px}.ctr-foot{display:flex;justify-content:space-between;font-size:9.5px;color:#555;margin-top:8px}.print-sheet.print-ctr{width:297mm;min-height:210mm;padding:8mm}.print-ctr .ctr-sheet,.print-sheet.print-ctr>.ctr-title{min-width:0}.ly-sheet{min-width:980px;color:#111;font-size:10.5px}.ly-banner{background:#92d050;text-align:center;font-weight:800;font-size:16px;padding:4px;border:1px solid #111}.ly-head{display:grid;grid-template-columns:minmax(220px,1fr) 200px minmax(240px,1fr);gap:14px;align-items:start;margin-top:8px}.ly-mesin-t,.ly-meta{width:auto;border-collapse:collapse}.ly-mesin-t th,.ly-meta th{text-align:left;font-weight:800;padding:1px 8px 1px 0;white-space:nowrap}.ly-meta td{font-weight:700;padding:1px 0}.ly-mesin-t td{padding:1px 4px}.ly-mesin-t td.b{font-weight:800;text-align:right;min-width:36px}.ly-mesin-t td.u{text-align:right;padding-right:0}.ly-img{display:flex;justify-content:center}.ly-legend{border-collapse:collapse;margin-top:8px;min-width:170px}.ly-legend td,.ly-legend th{border:1px solid #111;padding:1px 8px;font-weight:800;text-align:center;font-size:10px}.ly-grid{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px}.ly-grid td{font-size:10px;vertical-align:middle}.ly-zone{border:1px solid #111;text-align:center;font-weight:800;padding:8px}.ly-sp td{height:6px}.ly-pos{border:1px solid #111;font-weight:800;text-align:center;padding:2px}.ly-band{border:1px solid #111;height:14px}.ly-mesin{border:1px solid #111;text-align:center;font-weight:700;padding:2px;word-break:break-word}.ly-info{border:1px solid #111;padding:0!important;text-align:center}.ly-info>div{border-bottom:1px solid #111;padding:1px 2px;min-height:14px}.ly-info>div:last-child{border-bottom:0}.ly-op{font-weight:800;font-size:9.5px;overflow-wrap:anywhere}.ly-ct{font-weight:700}.ly-out{color:#1d4ed8;font-weight:700}.ly-out.ly-bn{background:#ff0}.ly-proc{border:1px solid #111;text-align:center;font-weight:700;padding:3px 4px;line-height:1.2;height:46px}.ctr-1op{color:#dc2626;font-weight:700;font-size:10px;white-space:nowrap}.ly-lane{padding:0!important}.ly-bc{position:relative}.ly-bc-in{position:absolute;inset:3px 0;display:flex;align-items:stretch;justify-content:center;gap:1px}.ly-bc-in.tr{flex-direction:row-reverse}.ly-bc-in svg{width:8px;height:100%;flex-shrink:0;overflow:visible}.ly-bc-in span{align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);color:#dc2626;font-weight:800;font-size:9.5px;white-space:nowrap;line-height:1}.ly-band-op{height:26px!important;padding:0!important}.ly-bh-in{display:flex;flex-direction:column;align-items:center;padding:1px 8px 2px}.ly-bh-in span{color:#dc2626;font-weight:800;font-size:9.5px;line-height:1.1;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff}.ly-bh-in svg{width:100%;height:8px;display:block;overflow:visible}.ly-pos-op{color:#dc2626;box-shadow:inset 0 0 0 1.5px #dc2626}[data-st-drag="1"]{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ly-dd-on,.ly-dd-on *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}td.ly-st-dragging{opacity:.45!important;outline:2px dashed #006B28;outline-offset:-2px}td.ly-st-drop{outline:2.5px solid #006B28;outline-offset:-2px;box-shadow:inset 0 0 0 999px rgba(34,164,71,.16)}.ly-dd-ghost{position:fixed;z-index:90;pointer-events:none;background:#0f1f17;color:#eafbf1;border:1px solid #22a447;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:600;box-shadow:0 8px 24px rgba(15,31,23,.24);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ly-extra-row{display:none}.ly-grid-dd .ly-extra-row{display:table-row}.ly-extra-row td[data-st]{background:#f7faf8;color:#5f7a6b;border-style:dashed}.ly-unplaced{margin-top:10px;padding:8px 10px;border:1px dashed #b45309;background:#fffbeb;font-size:10.5px;border-radius:6px}.print-sheet.print-ly{width:210mm;padding:6mm}.print-ly .ly-sheet{min-width:0;font-size:9px}.print-ly .ly-proc{height:38px;font-size:8.5px}.print-ly .ly-op{font-size:8px}@media print{#lyr-sheet,#rp-sheet{zoom:1!important}}@media print{@page{size:letter portrait;margin:6mm}.print-sheet.print-ctr{width:auto!important}html.printing,html.printing body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}html.printing body :not(.print-chain):not(.print-target):not(.print-target *){display:none!important}html.printing .print-chain{display:block!important;position:static!important;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;box-shadow:none!important;background:#fff!important}#ly-board.print-target{display:block!important;overflow:visible!important;border:0!important}#ly-board.print-target .canvas-shell{height:auto!important;max-height:none!important;overflow:visible!important}body{background:#fff!important}body *{visibility:hidden!important}.print-target,.print-target *{visibility:visible!important}.print-target{position:absolute!important;left:0;top:0;width:100%!important;box-shadow:none!important;margin:0!important;transform:none!important}.print-sheet{padding:0;min-height:0}.no-print{display:none!important}.card,.card-dark,.card-red,.card-tint{box-shadow:none!important}.tbl tbody tr.row-bn td{background:#fee2e2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}body[data-role=Viewer] .role-capture{display:none!important}body:not([data-role=Admin]) .role-admin{display:none!important}body:not([data-role=Admin]):not([data-role=Observer]) .role-edit{display:none!important}body[data-role=Admin] .role-nonadmin{display:none!important}@media (prefers-reduced-motion:reduce){#print-preview,.cbx-list,.drawer,.modal,.scroll-thin,.tbl-wrap,html{scroll-behavior:auto!important}*,::after,::before{animation-duration:NaNs!important;animation-iteration-count:1!important;transition-duration:NaNs!important}}.scroll-thin{-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#C8D9CE transparent}.scroll-thin::-webkit-scrollbar{width:8px;height:8px}.scroll-thin::-webkit-scrollbar-thumb{background:#c8d9ce;border-radius:99px}.lang-seg{display:inline-flex;border:1px solid #c8d9ce;border-radius:10px;overflow:hidden;background:#fff;flex-shrink:0}.lang-seg button{padding:0 12px;min-height:34px;font-size:12px;font-weight:700;letter-spacing:.04em;color:#4b6355;background:0 0}.lang-seg button+button{border-left:1px solid #c8d9ce}.lang-seg button:hover{background:#f4f8f5}.lang-seg button.active{background:#006b28;color:#fff}.lang-seg-sm button{padding:0 9px;min-height:30px;font-size:11px}@media (pointer:coarse){.lang-seg button{min-height:40px}.lang-seg-sm button{min-height:38px}}html[data-lang-active=ko] body{word-break:keep-all}.pp-grid{display:grid;grid-template-columns:1fr 1fr 18px 1fr 1fr;gap:6px}.pp-h{text-align:center;font-weight:800;font-size:12px;letter-spacing:.08em;color:#14532d;padding:4px 0;background:#eef3f0;border-radius:8px}.pp-c{position:relative;text-align:left;min-height:62px;border:1px solid #c8d9ce;border-radius:10px;padding:5px 7px;background:#fff;font-size:11px;line-height:1.25;overflow:hidden}.pp-c:hover{border-color:#006b28;box-shadow:0 0 0 2px rgba(0,107,40,.15)}.pp-c .pp-code{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:12px;color:#0f1f17}.pp-c .pp-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;color:#1f2937;margin-top:1px}.pp-c .pp-meta{color:#4b6355;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-c.pp-empty .pp-code{color:#7a9b87;font-weight:600}.pp-c.pp-sel{border:2.5px solid #006b28;box-shadow:0 0 0 3px rgba(0,107,40,.18)}.pp-c.pp-mine::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#006b28}.pp-aisle{background:repeating-linear-gradient(180deg,#e2ebe5 0 6px,transparent 6px 12px);border-radius:4px}@media (max-width:900px){.pp-c{min-height:54px;font-size:10px;padding:4px 5px}.pp-grid{gap:4px;grid-template-columns:1fr 1fr 10px 1fr 1fr}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}#sw-card-hint:empty,#sw-final:empty,#sw-mesin-hint:empty,#sw-pos-hint:empty,#sw-proc-info:empty,#sw-style-hint:empty,#sw-sub:empty{display:none}.ctr-dd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}.ctr-dd-on,.ctr-dd-on *{cursor:grabbing!important}tr.ctr-dragging>td{opacity:.55;outline:2px dashed #006B28;outline-offset:-2px}.ctr-dd-line{position:absolute;height:4px;background:#006b28;border-radius:2px;z-index:80;pointer-events:none;box-shadow:0 0 0 2px rgba(0,107,40,.2)}.sk-modal{display:grid;grid-template-columns:minmax(0,1fr)}@media (min-width:860px){.sk-modal{grid-template-columns:minmax(340px,430px) minmax(0,1fr)}}.sk-left{padding:20px 22px;background:#fff;border-bottom:1px solid var(--border)}@media (min-width:860px){.sk-left{border-bottom:0;border-right:1px solid var(--border)}}.sk-right{padding:18px 20px;background:#f7faf8;display:flex;flex-direction:column;min-width:0}.sk-crit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media (min-width:520px){.sk-crit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}.sk-crit{text-align:left;padding:8px 10px;border-radius:12px;border:1px solid #e2ebe5;background:#fff;transition:border-color .15s,background-color .15s,box-shadow .15s;cursor:pointer}.sk-crit:hover{border-color:#22a447}.sk-crit.on{border-color:#006b28;background:#dcefe2;box-shadow:0 0 0 2px rgba(0,107,40,.14)}.sk-crit.empty{opacity:.72}.sk-list{max-height:360px;overflow-y:auto}.sk-proc{background:#fff;border:1px solid #e2ebe5;border-radius:12px;padding:10px 12px}.sk-proc+.sk-proc{margin-top:8px}.sk-axis{cursor:pointer;transition:opacity .15s}.sk-axis:hover{opacity:.75}</style>
+</head>
+<body data-role="">
+
+
+<div id="login-view" class="min-h-screen flex items-center justify-center p-4 lg:p-8" style="background:#EEF4F0">
+  <div class="w-full max-w-[1280px] grid lg:grid-cols-[1fr_1.05fr] rounded-[24px] overflow-hidden" style="box-shadow:0 30px 70px rgba(15,31,23,.14)">
+    <div class="flex hide-lg flex-col justify-between p-12 text-white relative" style="background:radial-gradient(120% 90% at 20% 0%,#1B4D2E 0%,#0F1F17 55%,#0B1711 100%)">
+      <div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-[84px] h-[52px] rounded-xl bg-white flex items-center justify-center p-2"><img class="logo-corp w-full h-full object-contain" alt="Logo"></div>
+            <div>
+              <div class="flex items-center gap-2"><span class="text-xl font-bold">Smart IE</span><span class="badge" data-appver style="background:rgba(74,222,128,.15);color:#4ADE80">v5.0</span></div>
+              <div class="text-xs tracking-[.12em] font-semibold" style="color:#7A9B87">INDUSTRIAL ENGINEERING DEPARTMENT</div>
+            </div>
+          </div>
+          <span class="badge" style="background:#172A20;color:#EAFBF1;border:1px solid #1E362A"><span class="dot" style="background:#4ADE80"></span>Think Smart</span>
+        </div>
+        <div class="mt-20">
+          <span class="badge" style="background:rgba(74,222,128,.12);color:#4ADE80"><i data-lucide="factory" class="i-sm"></i>Work Study</span>
+          <h2 class="mt-5 text-5xl font-extrabold tracking-tight leading-[1.05]">Measure. Balance. Improve.</h2>
+          <p class="mt-5 text-[15px] leading-relaxed max-w-md" style="color:#9DB8A8">Sistem terintegrasi pengukuran waktu siklus (time study), penyeimbangan lini produksi, dan pelacakan mutasi style antar line &mdash; satu sumber data untuk observer, admin IE, dan manajemen.</p>
+        </div>
+      </div>
+      <p class="text-xs mt-10" style="color:#7A9B87"><span data-ct-credit></span></p>
+    </div>
+
+    <div class="bg-[#F4F8F5] flex items-center justify-center p-5 sm:p-10">
+      <div id="login-form" class="card w-full max-w-[520px] p-7 sm:p-10">
+        <div class="flex items-center justify-between gap-3"><div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:#DCEFE2"><i data-lucide="timer" style="color:#006B28"></i></div><div class="lang-seg" role="group" aria-label="Language"><button type="button" data-lang="id" data-no-i18n>ID</button><button type="button" data-lang="en" data-no-i18n>EN</button><button type="button" data-lang="ko" data-no-i18n>KR</button><button type="button" data-lang="zh" data-no-i18n>中</button><button type="button" data-lang="ja" data-no-i18n>日</button><button type="button" data-lang="vi" data-no-i18n>VI</button></div></div>
+        <h1 class="h1 mt-5">Masuk ke akun Anda</h1>
+        <p class="muted mt-1">Gunakan akun Google yang sudah diundang ke portal.</p>
+        <div id="login-msg" class="field-error mt-5 hidden" role="alert"></div>
+        <button id="login-google" type="button" class="btn btn-primary btn-xl w-full mt-6" onclick="window.CTB.google()"><span>Lanjutkan dengan Google</span><i data-lucide="arrow-right"></i></button>
+        <p class="text-[12px] muted mt-4" data-ct-credit-login></p>
+        <div class="hidden"><input id="login-username"><input id="login-password" type="password"><input id="login-remember" type="checkbox"><div id="login-error"><span id="login-error-text"></span></div><button id="login-submit"></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="main-view" class="hidden">
+  <aside id="sidebar" aria-label="Navigasi utama">
+    <div class="px-5 pt-5 pb-4 flex items-center gap-3">
+      <div class="w-[64px] h-[44px] rounded-lg bg-white flex items-center justify-center p-1.5 shrink-0"><img class="logo-corp w-full h-full object-contain" alt="Logo"></div>
+      <div class="min-w-0">
+        <div class="font-bold text-[17px] leading-tight whitespace-nowrap">Smart IE</div>
+        <div class="text-[12px] leading-tight" style="color:#7A9B87">Production Analytics</div>
+        <div class="text-[10.5px] font-bold leading-tight mt-0.5" style="color:#4ADE80"><span data-appver>v5.0</span> &middot; <span id="mode-tag">Prod</span></div>
+      </div>
+    </div>
+    <nav class="flex-1 overflow-y-auto px-3 mt-4 space-y-1 scroll-thin" id="nav-list">
+      <button class="nav-btn" data-section="dashboard" onclick="window.navigateTo('dashboard')"><i data-lucide="layout-grid"></i>Dashboard</button>
+      <button class="nav-btn" data-section="master" onclick="window.navigateTo('master')"><i data-lucide="layers"></i>Master List</button>
+      <div id="nav-line-grp">
+        <button type="button" class="nav-grp-btn" id="nav-line-btn" aria-expanded="false" onclick="window.toggleNavGroup('line')"><i data-lucide="activity"></i><span>IE Line</span><i data-lucide="chevron-down" class="chev"></i></button>
+        <div class="nav-sub hidden" id="nav-line-sub">
+          <button class="nav-btn" data-section="stopwatch" onclick="window.navigateTo('stopwatch')"><i data-lucide="timer"></i>Observasi CT<span class="live-pill" id="nav-live"><span class="dot"></span>Live</span></button>
+          <button class="nav-btn" data-section="layout" onclick="window.navigateTo('layout')"><i data-lucide="workflow"></i>Layout Alur Proses</button>
+          <button class="nav-btn" data-section="report" onclick="window.navigateTo('report')"><i data-lucide="chart-no-axes-combined"></i>Cycle Time Report</button>
+          <button class="nav-btn" data-section="dpo" onclick="window.navigateTo('dpo')"><i data-lucide="gauge"></i>Daily Potensial Output</button>
+          <button class="nav-btn" data-section="bank" onclick="window.navigateTo('bank')"><i data-lucide="database"></i>Bank Data Report</button>
+        </div>
+      </div>
+      <div id="nav-sup-grp">
+        <button type="button" class="nav-grp-btn" id="nav-sup-btn" aria-expanded="false" onclick="window.toggleNavGroup('sup')"><i data-lucide="package"></i><span>IE Supply</span><i data-lucide="chevron-down" class="chev"></i></button>
+        <div class="nav-sub hidden" id="nav-sup-sub">
+          <button class="nav-btn" data-section="obs_sup" onclick="window.navigateTo('obs_sup')"><i data-lucide="timer"></i>Observasi CT Supply<span class="live-pill" id="nav-live-sup"><span class="dot"></span>Live</span></button>
+          <button class="nav-btn" data-section="rep_sup" onclick="window.navigateTo('rep_sup')"><i data-lucide="chart-no-axes-combined"></i>Cycle Time Report Supply</button>
+          <button class="nav-btn" data-section="pct_proc" onclick="window.navigateTo('pct_proc')"><i data-lucide="percent"></i>Persentase Proses</button>
+          <button class="nav-btn" data-section="pct_ct" onclick="window.navigateTo('pct_ct')"><i data-lucide="chart-pie"></i>Persentase Cycle Time</button>
+          <button class="nav-btn" data-section="bank_sup" onclick="window.navigateTo('bank_sup')"><i data-lucide="archive"></i>Bank Data Report Supply</button>
+        </div>
+      </div>
+      <button class="nav-btn" data-section="prod" onclick="window.navigateTo('prod')"><i data-lucide="bar-chart-3"></i>Productivity</button>
+      <button class="nav-btn" data-section="reward" onclick="window.navigateTo('reward')"><i data-lucide="award"></i>Reward System</button>
+      <button class="nav-btn" data-section="perf" onclick="window.navigateTo('perf')"><i data-lucide="trophy"></i>Performa Karyawan</button>
+      <button class="nav-btn" data-section="mutasi" onclick="window.navigateTo('mutasi')"><i data-lucide="arrow-left-right"></i>Mutasi Line</button>
+      <button class="nav-btn" data-section="users" onclick="window.navigateTo('users')"><i data-lucide="users"></i>Manajemen User</button>
+    </nav>
+    <div class="p-3">
+      <div class="rounded-xl p-3" style="background:#172A20;border:1px solid #1E362A">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm" style="background:#22A447;color:#fff" id="side-avatar">--</div>
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold text-sm truncate" id="side-name">-</div>
+            <div class="flex items-center gap-2 mt-0.5"><span class="badge !text-[10px] !px-2 !py-0.5" id="side-role">-</span><span class="text-xs truncate" style="color:#7A9B87" id="side-sub">-</span></div>
+          </div>
+        </div>
+        <div class="flex justify-between mt-3 pt-3" style="border-top:1px solid #1E362A">
+          <button class="flex items-center gap-2 text-sm min-h-[36px] px-1 hover:text-white" style="color:#7A9B87" onclick="window.openSettings()"><i data-lucide="settings" class="i-sm"></i>Pengaturan</button>
+          <button class="flex items-center gap-2 text-sm min-h-[36px] px-1 hover:text-white" style="color:#7A9B87" onclick="window.handleLogout()"><i data-lucide="log-out" class="i-sm"></i>Keluar</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div id="sidebar-overlay" class="hidden" onclick="window.toggleNav(false)"></div>
+
+  <div id="main-wrap">
+    <header id="topbar" class="no-print">
+      <div class="flex items-center gap-3 px-4 sm:px-6 h-[68px]">
+        <button class="btn btn-ghost btn-icon nav-toggle" onclick="window.toggleNav(true)" aria-label="Buka menu"><i data-lucide="menu"></i></button>
+        <button class="btn btn-soft btn-sm hidden shrink-0" id="btn-back" onclick="window.navBack()" aria-label="Kembali" title="Kembali ke tampilan sebelumnya (Alt + panah kiri)"><i data-lucide="arrow-left" class="i-sm"></i><span class="hide-sm">Kembali</span></button>
+        <nav class="flex items-center gap-2 min-w-0 text-sm" aria-label="Breadcrumb">
+          <i data-lucide="factory" class="i-sm muted block hide-sm"></i>
+          <span class="muted inline hide-sm" id="crumb-plant">Smart IE</span><span class="muted inline hide-sm">/</span>
+          <span class="font-semibold text-[16px] truncate" id="crumb-section">Dashboard</span>
+        </nav>
+        <div class="ml-auto flex items-center gap-2">
+          <div class="lang-seg lang-seg-sm" role="group" aria-label="Language"><button type="button" data-lang="id" data-no-i18n>ID</button><button type="button" data-lang="en" data-no-i18n>EN</button><button type="button" data-lang="ko" data-no-i18n>KR</button><button type="button" data-lang="zh" data-no-i18n>中</button><button type="button" data-lang="ja" data-no-i18n>日</button><button type="button" data-lang="vi" data-no-i18n>VI</button></div>
+          <span class="pill hide-sm" id="sync-pill" title="Status sinkronisasi"><i data-lucide="cloud" class="i-sm" style="color:#006B28"></i><span id="sync-text">Tersinkron</span></span>
+          <div class="relative">
+            <button class="btn btn-ghost btn-icon relative" onclick="window.toggleNotif()" aria-label="Notifikasi bottleneck" id="btn-notif" style="display:none"><i data-lucide="bell"></i><span id="notif-dot" class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#DC2626] border-2 border-white hidden"></span></button>
+            <div id="notif-pop" class="popover hidden"></div>
+          </div>
+          <button class="w-10 h-10 rounded-full flex items-center justify-center" style="background:#006B28;color:#fff" onclick="window.openSettings()" aria-label="Profil &amp; pengaturan"><i data-lucide="user"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page" id="page">
+
+      
+      <section id="sec-dashboard" class="section hidden" aria-labelledby="t-dash">
+        <div class="page-head">
+          <div><p class="eyebrow">Engineering Telemetry &middot; Real-time IE Overview</p><h1 class="h1" id="t-dash">Executive Dashboard</h1></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-soft" onclick="window.refreshData()"><i data-lucide="refresh-cw" class="i-sm"></i><span id="dash-sync">Sinkronkan</span></button>
+          </div>
+        </div>
+        <div id="dash-rw" class="card p-4 hidden"></div>
+        
+        <div id="dash-prod-wrap" class="mt-3 hidden">
+          <div class="card p-4 mb-3">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="h2 flex items-center gap-2"><i data-lucide="chart-column" class="muted"></i>Productivity</h2>
+                <p class="muted text-[13px] mt-0.5">Ringkasan Grand Total Amount, output, performa, dan karyawan.</p>
+              </div>
+              <div class="flex flex-wrap items-end gap-2">
+                <div class="field"><label for="dash-prod-year">Tahun</label><select id="dash-prod-year" class="input tnum" style="min-width:118px" onchange="window.prodSetYear(this.value)"></select></div>
+                <div class="field"><label for="dash-prod-month">Bulan</label><select id="dash-prod-month" class="input" style="min-width:155px" onchange="window.prodSetMonth(this.value)"></select></div>
+                <div class="field"><label>Tampilan</label>
+                  <div class="seg" style="margin:0">
+                    <button type="button" id="dash-prod-mode-day" class="on" onclick="window.prodSetMode('day')">Per Tanggal</button>
+                    <button type="button" id="dash-prod-mode-month" onclick="window.prodSetMode('month')">Per Bulan</button>
+                    <button type="button" id="dash-prod-mode-year" onclick="window.prodSetMode('year')">Per Tahun</button>
+                  </div>
+                </div>
+                <button class="btn btn-soft btn-icon" onclick="window.prodSync()" title="Muat ulang data" aria-label="Muat ulang"><i data-lucide="refresh-cw" class="i-sm"></i></button>
+                <button class="btn btn-soft" onclick="window.navigateTo('prod')"><i data-lucide="arrow-right" class="i-sm"></i>Buka Productivity</button>
+              </div>
+            </div>
+          </div>
+          <div id="dash-prod-charts" class="prod-charts-grid"></div>
+        </div>
+        <div id="dash-gender-solo" class="mt-3"></div>
+      </section>
+
+      
+      <section id="sec-master" class="section hidden" aria-labelledby="t-master">
+        <div class="text-sm muted mb-2 flex items-center gap-2"><span id="m-crumb-plant">Plant</span> / Master Data / <span class="font-semibold text-[#006B28]" id="m-crumb">Master Line</span></div>
+        <div class="page-head">
+          <div>
+            <div class="flex flex-wrap items-center gap-3"><h1 class="h1" id="t-master">Master Line Produksi</h1><span class="badge b-green">IE Configuration</span><span class="badge b-gray role-nonadmin"><i data-lucide="eye" class="i-sm"></i>Hanya baca</span></div>
+            <p class="muted mt-1" id="m-sub">Kelola lini perakitan dan status operasional pabrik.</p>
+          </div>
+          <button class="btn btn-primary role-admin" id="m-add-btn" onclick="window.masterAdd()"><i data-lucide="circle-plus"></i><span id="m-add-text">Tambah Line Baru</span></button>
+        </div>
+        <div class="seg mb-5 scroll-thin" role="tablist" style="max-width:100%;overflow-x:auto;white-space:nowrap">
+          <button role="tab" id="tab-line" class="on" onclick="window.setMasterTab('line')"><span class="flex items-center gap-2"><i data-lucide="list" class="i-sm"></i>Master Line</span></button>
+          <button role="tab" id="tab-proc" onclick="window.setMasterTab('process')"><span class="flex items-center gap-2"><i data-lucide="network" class="i-sm"></i>Master Process</span></button>
+          <button role="tab" id="tab-sup" onclick="window.setMasterTab('supply')"><span class="flex items-center gap-2"><i data-lucide="package" class="i-sm"></i>Master Proses Supply</span></button>
+          <button role="tab" id="tab-supdept" onclick="window.setMasterTab('supdept')"><span class="flex items-center gap-2"><i data-lucide="building-2" class="i-sm"></i>Master Departemen Supply</span></button>
+          <button role="tab" id="tab-mesin" onclick="window.setMasterTab('mesin')"><span class="flex items-center gap-2"><i data-lucide="cog" class="i-sm"></i>Master Tipe Mesin</span></button>
+          <button role="tab" id="tab-mgr" onclick="window.setMasterTab('manager')"><span class="flex items-center gap-2"><i data-lucide="user-cog" class="i-sm"></i>Master Manager</span></button>
+          <button role="tab" id="tab-kary" onclick="window.setMasterTab('kary')"><span class="flex items-center gap-2"><i data-lucide="contact" class="i-sm"></i>Master Data Karyawan</span></button>
+        </div>
+
+        <div id="m-line-pane">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <div class="input-icon flex-1 min-w-[220px]"><i data-lucide="search"></i><input id="ml-search" class="input" placeholder="Cari nama line" oninput="window.debounced('ml',window.renderMasterLines)"></div>
+            <span class="text-[13px] muted" id="ml-info"></span>
+            <button class="btn btn-secondary role-admin" onclick="window.openLineGroupModal()"><i data-lucide="settings-2" class="i-sm"></i>Atur Grup Line</button>
+          </div>
+          <div class="card mt-4 p-3" id="ml-table"></div>
+        </div>
+
+        <div id="m-proc-pane" class="hidden">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <label class="sr-only" for="mp-style">Style</label>
+            <div style="flex:7 1 0;min-width:260px"><select id="mp-style" class="input w-full" onchange="window.mpStyleChanged()"></select></div>
+            <label class="sr-only" for="mp-sub">Sub Komponen</label>
+            <select id="mp-sub" class="input !w-auto max-w-full hidden" onchange="window.renderMasterProcesses()"></select>
+            <div class="input-icon" style="flex:3 1 0;min-width:180px"><i data-lucide="search"></i><input id="mp-search" class="input" placeholder="Cari nama / kode proses" oninput="window.debounced('mp',window.renderMasterProcesses)"></div>
+            <select id="mp-status" class="input !w-auto hidden" onchange="window.renderMasterProcesses()" aria-label="Filter status proses"><option value="">Semua Status</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select>
+            <div class="flex flex-wrap gap-2 role-edit"><button class="btn btn-primary" onclick="window.openImportProcess()"><i data-lucide="upload" class="i-sm"></i>Upload Master Proses</button></div>
+          </div>
+          <div class="card mt-4 p-5 hidden" id="mp-style-card"></div>
+          <div class="card mt-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 p-5 pb-3"><div class="min-w-0"><h2 class="h2" id="mp-title">Master Proses per Style</h2><p class="text-[13px] muted mt-0.5" id="mp-desc"></p></div><span class="text-[13px] muted" id="mp-info"></span></div>
+            <div class="tbl-wrap" id="mp-table"></div>
+          </div>
+          <div class="card mt-4 p-5 hidden" id="mp-strip-card">
+            <div class="flex flex-wrap justify-between gap-2"><h3 class="h3 flex items-center gap-2"><i data-lucide="layers" class="muted"></i>Ringkasan Sub Komponen</h3><span class="text-[13px] muted" id="mp-strip-takt"></span></div>
+            <div id="mp-strip" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4"></div>
+          </div>
+        </div>
+        <div id="m-sup-pane" class="hidden">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <label class="sr-only" for="ms-style">Style Supply</label>
+            <div style="flex:5 1 0;min-width:220px"><select id="ms-style" class="input w-full" onchange="window.supStyleChanged()"></select></div>
+            <label class="sr-only" for="ms-dept">Departemen</label>
+            <select id="ms-dept" class="input !w-auto max-w-full" onchange="window.renderMasterSupply()"></select>
+            <div class="input-icon" style="flex:4 1 0;min-width:180px"><i data-lucide="search"></i><input id="ms-search" class="input" placeholder="Cari style / proses supply / panel / mesin" oninput="window.debounced('ms',window.renderMasterSupply)"></div>
+            <div class="flex flex-wrap gap-2 role-edit">
+              <button class="btn btn-secondary" onclick="window.supOpenProcModal(null)"><i data-lucide="circle-plus" class="i-sm"></i>Tambah Proses</button>
+              <button class="btn btn-primary" onclick="window.supOpenImportModal()"><i data-lucide="upload" class="i-sm"></i>Upload Master Proses Supply</button>
+            </div>
+          </div>
+          <div class="card mt-4 p-5 hidden" id="ms-style-card"></div>
+          <div class="card mt-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 p-5 pb-3"><div class="min-w-0"><h2 class="h2" id="ms-title">Master Proses Supply per Style</h2><p class="text-[13px] muted mt-0.5" id="ms-desc">Proses Supply lengkap dengan Departemen dan Cycle Time Referensi pre-production.</p></div><span class="text-[13px] muted" id="ms-info"></span></div>
+            <div class="tbl-wrap" id="ms-table"></div>
+          </div>
+        </div>
+        <div id="m-supdept-pane" class="hidden">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <div class="input-icon flex-1 min-w-[220px]"><i data-lucide="search"></i><input id="sd-search" class="input" placeholder="Cari nama departemen supply" oninput="window.debounced('sd',window.renderMasterSupDept)"></div>
+            <span class="text-[13px] muted" id="sd-info"></span>
+            <button class="btn btn-primary role-edit" onclick="window.supOpenDeptModal(null)"><i data-lucide="circle-plus" class="i-sm"></i>Tambah Departemen</button>
+          </div>
+          <div class="card mt-4" id="sd-table"></div>
+        </div>
+        <div id="m-kary-pane" class="hidden">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <div class="input-icon flex-1 min-w-[220px]"><i data-lucide="search"></i><input id="ky-search" class="input" placeholder="Cari Card No / NIK / nama" oninput="window.debounced('ky',function(){window.karyUi.page=1;window.renderMasterKary();})"></div>
+            <select id="ky-status" class="input" style="width:auto" onchange="window.karyUi.page=1;window.renderMasterKary()"><option value="">Semua status</option><option value="1" selected>Aktif</option><option value="0">Tidak Aktif</option></select>
+            <span class="flex-1"></span>
+            <button class="btn btn-secondary" onclick="window.loadKaryawan(true).then(window.renderMasterKary)" title="Muat ulang dari server" aria-label="Muat ulang"><i data-lucide="refresh-cw" class="i-sm"></i></button>
+            <button class="btn btn-secondary" onclick="window.downloadKary()" title="Unduh data karyawan sesuai filter (Excel)"><i data-lucide="download" class="i-sm"></i>Download</button>
+            <button class="btn btn-secondary role-capture" onclick="window.openAddKary()"><i data-lucide="user-plus" class="i-sm"></i>Tambah Karyawan</button>
+            <button class="btn btn-primary role-admin" onclick="window.openImportKary()"><i data-lucide="upload" class="i-sm"></i>Upload Data Karyawan</button>
+          </div>
+          <div class="card mt-4 overflow-hidden"><div class="tbl-wrap" id="ky-table"></div><div class="px-4 py-3 border-t border-[#EEF3F0]" id="ky-pager"></div></div>
+        </div>
+        <div id="m-mgr-pane" class="hidden">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <div class="input-icon flex-1 min-w-[200px]"><i data-lucide="search"></i><input id="mg-search" class="input" placeholder="Cari nama manager / produksi" oninput="window.debounced('mg',window.renderMasterManagers)"></div>
+            <span class="text-[13px] muted" id="mg-info"></span>
+          </div>
+          <div class="mg-wrap mt-4">
+            <div class="card p-3 min-w-0"><div id="mg-table"></div></div>
+            <div class="card p-4" id="mg-side"></div>
+          </div>
+        </div>
+        <div id="m-mesin-pane" class="hidden">
+          <div class="card p-4 flex flex-wrap gap-3 items-center">
+            <div class="input-icon flex-1 min-w-[200px]"><i data-lucide="search"></i><input id="mm-search" class="input" placeholder="Cari tipe mesin / kategori" oninput="window.debounced('mm',window.renderMasterMesin)"></div>
+            <span class="text-[13px] muted" id="mm-info"></span>
+            <div class="flex flex-wrap gap-2 role-edit"><button class="btn btn-primary" onclick="window.openImportMesin()"><i data-lucide="upload" class="i-sm"></i>Upload Master Tipe Mesin</button></div>
+          </div>
+          <div class="mm-wrap mt-4">
+            <div class="card p-3 min-w-0"><div id="mm-table"></div></div>
+            <div id="mm-orphan" class="card hidden" style="border:1px solid #FCD34D"></div>
+          </div>
+        </div>
+      </section>
+
+      
+      <section id="sec-stopwatch" class="section hidden" aria-labelledby="t-sw">
+        <div class="page-head">
+          <div><p class="eyebrow flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#22A447]"></span>Modul Pengukuran Waktu Baku <span class="text-[#22A447]">&middot; Time Study Live</span></p><h1 class="h1" id="t-sw">Pengambilan Data Siklus (Observasi CT)</h1></div>
+          <div class="flex flex-wrap gap-2">
+                        <span class="pill !bg-white border border-[#E2EBE5]" style="display:none"><i data-lucide="cloud" class="i-sm muted"></i>Draft: <b class="text-[#006B28]" id="sw-draft-state">Tersimpan lokal</b></span>
+          </div>
+        </div>
+        <div class="sw-grid grid gap-5 items-start">
+          <div class="space-y-5 min-w-0">
+            <div class="card p-5">
+              <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center bg-[#DCEFE2]"><i data-lucide="crosshair" class="i-sm text-[#006B28]"></i></div><h2 class="h2 flex-1">Target Pengamatan</h2><span id="sw-lock-badge" class="badge b-gray">Form Bebas</span></div>
+              <div class="grid grid-cols-2 gap-3 mt-4">
+                <div class="field"><label for="sw-date">Tanggal Observasi</label><input id="sw-date" type="date" class="input tnum" onchange="window.swDateInput()"></div>
+                <div class="field"><label for="sw-observer">Observer (IE)</label><input id="sw-observer" class="input" readonly></div>
+              </div>
+              <div class="sw-row2 mt-3">
+              <div class="field"><label for="sw-line" class="req">Line Produksi</label><select id="sw-line" class="input" onchange="window.swSelectLine()"></select></div>
+              <div class="field"><label for="sw-style" class="req">Style</label><div class="input-icon"><i data-lucide="shirt"></i><input id="sw-style" class="input font-mono uppercase" list="sw-style-list" autocomplete="off" maxlength="40" placeholder="Pilih / ketik style, cth: ST0001" oninput="window.swStyleInput()"></div><datalist id="sw-style-list"></datalist><p id="sw-style-hint" class="text-xs muted2 mt-1"></p></div>
+              </div>
+              <div class="field mt-3"><label for="sw-style-desc">Style Description <span class="muted2 font-normal">(otomatis)</span></label><input id="sw-style-desc" class="input" autocomplete="off" maxlength="120" placeholder="Terisi otomatis dari master style" oninput="window.swStyleDescInput()"></div>
+              <div class="field mt-3"><label for="sw-proc" class="req">Nama Proses</label><div class="relative" id="sw-proc-box" style="position:relative;z-index:35"><div class="input-icon"><i data-lucide="search"></i><input id="sw-proc" class="input" role="combobox" aria-expanded="false" aria-controls="sw-proc-menu" aria-autocomplete="list" autocomplete="off" maxlength="160" placeholder="Ketik kata kunci proses, cth: binding" oninput="window.swProcSearch()" onfocus="window.swProcOpen()" onkeydown="window.swProcKey(event)"></div><div id="sw-proc-menu" role="listbox" class="hidden scroll-thin" style="position:absolute;z-index:60;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid #C8D9CE;border-radius:12px;box-shadow:0 16px 40px rgba(15,31,23,.18);max-height:340px;overflow-y:auto"></div></div><div id="sw-proc-info" class="mt-1.5 text-xs muted2"></div><div id="sw-sub-chg" class="hidden mt-2"></div><div id="sw-proc-manual-wrap" class="hidden mt-2 p-3 rounded-xl bg-[#FEF9E7] border border-[#FDE68A]"><div class="text-[12.5px] text-[#92400E] font-semibold flex items-center gap-1.5"><i data-lucide="pencil-line" class="i-sm"></i>Proses manual (tidak ada di master style)</div><div class="field mt-2"><label for="sw-proc-sub" class="req">Sub Komponen</label><select id="sw-proc-sub" class="input" onchange="window.swProcSubInput()"></select><div id="sw-proc-sub-new-wrap" class="hidden mt-2"><input id="sw-proc-sub-new" class="input uppercase" autocomplete="off" maxlength="60" placeholder="Nama sub komponen baru, cth: BACK PANEL" oninput="window.swProcSubNewInput()"></div><p id="sw-proc-sub-hint" class="text-xs text-[#92400E] mt-1.5">&nbsp;</p></div><p class="text-xs text-[#92400E] mt-1.5">Saat disimpan, proses ini otomatis ditambahkan ke Master Process style tersebut, di dalam kelompok sub komponen yang dipilih.</p></div></div>
+              <div class="grid grid-cols-2 gap-3 mt-3"><div class="field"><label for="sw-pos">Posisi</label><div class="input-icon"><i data-lucide="map-pin"></i><input id="sw-pos" class="input font-mono uppercase cursor-pointer" readonly autocomplete="off" maxlength="3" placeholder="Pilih dari layout" onclick="window.swPosPicker()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.swPosPicker();}" aria-haspopup="dialog"></div><datalist id="sw-pos-list"></datalist><p id="sw-pos-hint" class="text-xs muted2 mt-1"></p></div><div class="field"><label for="sw-mesin">Tipe Mesin</label><div class="input-icon"><i data-lucide="cog"></i><input id="sw-mesin" class="input font-mono uppercase" list="sw-mesin-list" autocomplete="off" maxlength="60" placeholder="Cari tipe mesin" oninput="window.swMesinInput()"></div><datalist id="sw-mesin-list"></datalist><p id="sw-mesin-hint" class="text-xs muted2 mt-1"></p></div></div>
+              <div class="field mt-3"><label for="sw-card">Card No</label><div class="input-icon sw-card-wrap"><i data-lucide="credit-card"></i><input id="sw-card" class="input font-mono tnum" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Scan / ketik 8 digit Card No" oninput="window.swCardInput(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();window.swCardInput(true);}"><button type="button" id="sw-card-clear" class="btn btn-ghost btn-icon btn-sm clr hidden" onclick="window.swCardClear()" aria-label="Kosongkan Card No" title="Kosongkan Card No (input manual)"><i data-lucide="x" class="i-sm"></i></button></div><p id="sw-card-hint" class="text-xs muted2 mt-1"></p></div>
+              <div class="sw-opr-row mt-3">
+                <div class="field"><label for="sw-nik" class="req">NIK</label><input id="sw-nik" class="input font-mono tnum" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="NIK / Employee No" oninput="window.swNikInput()" onblur="window.swOpHint()" onkeydown="if(event.key==='Enter'){event.preventDefault();window.swNikInput();window.swOpHint();}"></div>
+                <div class="field"><label for="sw-operator" class="req">Nama Operator</label><div id="sw-op-box" style="position:relative;z-index:34"><div class="input-icon"><i data-lucide="user-round"></i><input id="sw-operator" class="input" role="combobox" aria-expanded="false" aria-controls="sw-op-menu" aria-autocomplete="list" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" maxlength="80" placeholder="Nama operator yang diamati" oninput="window.swOperatorInput()" onfocus="window.swOpOpen()" onblur="setTimeout(window.swOpBlur,120)" onkeydown="window.swOpKey(event)"></div><div id="sw-op-menu" role="listbox" class="hidden scroll-thin" style="position:absolute;z-index:60;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid #C8D9CE;border-radius:12px;box-shadow:0 16px 40px rgba(15,31,23,.18);max-height:300px;overflow-y:auto"></div></div></div>
+              </div>
+              <p id="sw-op-hint" class="text-xs mt-1 font-semibold hidden" style="color:#B91C1C"></p>
+              <div id="sw-op2-box" class="hidden mt-4 p-3 rounded-xl" style="background:#F2F7F4;border:1px solid #D6E6DB">
+                <div class="text-[13px] font-semibold flex items-center gap-1.5"><i data-lucide="users" class="i-sm"></i><span>Operator ke-2 (CT grup)</span></div>
+                <p class="text-xs muted mt-1 mb-2">Dikerjakan 2 operator bersamaan di 1 mesin: CT yang direkam hanya 1 (CT grup). Kosongkan bila hanya 1 operator.</p>
+                              <div class="field"><label for="sw-card2">Card No 2</label><div class="input-icon sw-card-wrap"><i data-lucide="credit-card"></i><input id="sw-card2" class="input font-mono tnum" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Scan / ketik 8 digit Card No 2" oninput="window.swCard2Input(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();window.swCard2Input(true);}"><button type="button" id="sw-card2-clear" class="btn btn-ghost btn-icon btn-sm clr hidden" onclick="window.swCard2Clear()" aria-label="Kosongkan Card No 2" title="Kosongkan Card No 2 (input manual)"><i data-lucide="x" class="i-sm"></i></button></div><p id="sw-card2-hint" class="text-xs muted2 mt-1"></p></div>
+                <div class="sw-opr-row mt-3">
+                  <div class="field"><label for="sw-nik2">NIK 2</label><input id="sw-nik2" class="input font-mono tnum" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="NIK / Employee No 2" oninput="window.swNik2Input()" onblur="window.swOp2Fix()"></div>
+                  <div class="field"><label for="sw-operator2">Nama Operator 2</label><div class="input-icon"><i data-lucide="user-round"></i><input id="sw-operator2" class="input" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" maxlength="100" placeholder="Nama operator ke-2" oninput="window.swOp2Input()" onblur="window.swOp2Fix()"></div></div>
+                </div>
+                <p id="sw-op2-hint" class="text-xs mt-1 font-semibold hidden" style="color:#B91C1C"></p>
+              </div>
+            </div>
+            <div id="sw-card" class="card-dark sw-card p-5 sm:p-7" style="background:radial-gradient(120% 80% at 50% 0%,#173A26 0%,#0F1F17 60%)">
+              <div class="flex flex-wrap gap-2 justify-between">
+                <span class="pill !bg-[#172A20] !text-[#EAFBF1]"><span class="w-2 h-2 rounded-full bg-[#4ADE80]" id="sw-run-dot"></span><span id="sw-status-text">Siap</span></span>
+                <span class="pill !bg-[#172A20] !text-[#EAFBF1] font-mono"><i data-lucide="hash" class="i-sm" style="color:#7A9B87"></i><span id="sw-sesi">-</span></span>
+              </div>
+              <div class="sw-center text-center my-8">
+                <div class="sw-display" id="sw-display" aria-live="off">00:00</div>
+                <div class="sw-labels flex justify-center gap-10 mt-3 text-[12px] font-semibold tracking-[.12em]" style="color:#7A9B87"><span>MENIT</span><span>DETIK</span></div>
+                <div class="sw-totalline text-[13px] mt-3" style="color:#9DB8A8">Total sesi berjalan: <span class="tnum font-semibold text-white" id="sw-total">00:00</span></div>
+              </div>
+              <div class="sw-btns grid grid-cols-2 gap-3">
+                <button class="btn btn-primary sw-btn" id="sw-start" onclick="window.swMain()" style="background:#0B7A33"><i data-lucide="play"></i><span id="sw-start-text">Start</span></button>
+                <button class="btn btn-lap sw-btn" id="sw-lap" onclick="window.swLap()"><i data-lucide="flag"></i>Lap / Rekam</button>
+                <button class="btn btn-danger sw-btn" id="sw-stop" onclick="window.swStop()"><i data-lucide="square"></i>Stop</button>
+                <button class="btn btn-dark sw-btn" id="sw-reset" onclick="window.swReset()"><i data-lucide="rotate-ccw"></i>Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-5 min-w-0">
+            <div id="sw-history"></div>
+            <div class="card p-5">
+              <div class="flex flex-wrap items-start gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-[#EEF3F0]"><i data-lucide="history" class="i-sm"></i></div>
+                <div class="flex-1 min-w-[180px]"><h2 class="h2">Siklus Tercatat (Sesi Aktif)</h2><p class="text-[13px] muted" id="sw-sub">Pilih line &amp; proses untuk memulai.</p></div>
+                
+              </div>
+              <div class="mt-4 rounded-xl p-4 flex flex-wrap gap-x-6 gap-y-2 items-center bg-[#DCEFE2] border border-[#C8DFCF] tnum" id="sw-stats"></div>
+              <div class="mt-3 flex flex-wrap items-center gap-2" id="sw-mct-row"><label for="sw-mct" class="text-[13px] font-semibold" style="color:#14532D">Input CT manual</label><div class="input-icon" style="max-width:170px"><i data-lucide="keyboard"></i><input id="sw-mct" class="input tnum" type="number" inputmode="numeric" min="1" max="3600" step="1" placeholder="detik" onkeydown="if(event.key==='Enter'){event.preventDefault();window.swAddManualCT();}"></div><button type="button" class="btn btn-soft" id="sw-mct-btn" onclick="window.swAddManualCT()"><i data-lucide="plus" class="i-sm"></i>Tambah Siklus</button></div>
+              <div class="tbl-wrap mt-3 max-h-[420px] overflow-y-auto scroll-thin" id="sw-table"></div>
+              <div id="sw-adequacy" class="mt-4"></div>
+              <div class="flex flex-wrap gap-3 justify-between mt-5">
+                <button class="btn btn-soft btn-xl !text-base" onclick="window.swReset()"><i data-lucide="x"></i>Batal &amp; Reset</button>
+                <button class="btn btn-primary btn-xl !text-base flex-1 sm:flex-none" id="sw-save" onclick="window.swSave()"><i data-lucide="save"></i><span id="sw-save-text">Simpan ke Raw Data</span></button>
+              </div>
+              <div id="sw-final" class="mt-4"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="card p-5">
+                <div class="flex justify-between gap-3"><h3 class="text-[13px] font-semibold muted">Potensi Tempel</h3><span class="text-[13px] font-semibold text-[#006B28]" id="sw-balance"></span></div>
+                <div id="sw-bars" class="min-h-[150px] mt-3 flex flex-col"></div>
+              </div>
+              <div class="card p-5">
+                <div class="flex items-center gap-2"><i data-lucide="notebook-pen" class="i-sm muted"></i><h3 class="h3">Catatan Observer</h3></div>
+                <label for="sw-note" class="sr-only">Catatan observer</label>
+                <textarea id="sw-note" class="input mt-3" placeholder="cth: Siklus 4 benang tersangkut di bobbin case (delay)." oninput="window.swPersist()"></textarea>
+              </div>
+            </div>
+            <div id="sw-monitor"></div>
+          </div>
+        </div>
+      </section>
+
+      
+      <section id="sec-layout" class="section hidden" aria-labelledby="t-layout">
+        <h1 class="sr-only" id="t-layout">Layout Alur Proses</h1>
+        <div id="ly-view-report">
+          <div class="card p-4 flex flex-wrap items-end gap-3 no-print">
+            <div class="field min-w-[180px]"><label for="lyr-line">Lini Produksi</label><select id="lyr-line" class="input" onchange="window.lyrChanged('line')"></select></div>
+            <div class="field min-w-[220px] flex-1"><label for="lyr-style">Style</label><select id="lyr-style" class="input" onchange="window.lyrChanged('style')"></select></div>
+            <button class="btn btn-primary" data-lygate onclick="window.printLayoutReport()"><i data-lucide="printer" class="i-sm"></i>Cetak Layout</button>
+            <button class="btn btn-secondary" data-lygate onclick="window.openXlsxCombo('layout')"><i data-lucide="file-spreadsheet" class="i-sm"></i>Excel CT + Layout</button>
+          </div>
+          <div id="lyr-warn" class="rp-param-warn hidden" style="margin:12px 0"></div>
+          <div class="card mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-5 pb-3"><h2 class="h2 flex items-center gap-2"><span class="w-1.5 h-5 rounded bg-[#22A447]"></span>Layout Posisi Stasiun</h2><span class="text-[13px] muted" id="lyr-info"></span></div>
+            <div class="px-3 sm:px-5 pb-5 scroll-thin" style="overflow-x:auto;max-width:100%"><div id="lyr-sheet"></div></div>
+          </div>
+        </div>
+      </section>
+
+      
+      <section id="sec-report" class="section hidden" aria-labelledby="t-report">
+        <div class="page-head">
+          <div><span class="badge b-green">AUDIT RESMI IE</span><h1 class="h1 mt-2" id="t-report">Laporan Analisis Cycle Time</h1><p class="muted mt-1">Analisis efisiensi stasiun kerja, kebutuhan operator, dan identifikasi bottleneck lini.</p></div>
+          <div class="flex gap-2"><button class="btn btn-primary btn-xl !text-base" data-rpgate onclick="window.openPrintPreview()"><i data-lucide="printer"></i>Cetak Laporan</button>
+            <button class="btn btn-secondary btn-xl !text-base" id="rp-pdf-btn" data-rpgate onclick="window.saveReportPdf()"><i data-lucide="file-down"></i>Save PDF</button>
+            <button class="btn btn-secondary btn-xl !text-base" data-rpgate onclick="window.openXlsxCombo('report')"><i data-lucide="sheet"></i>Excel CT + Layout</button>
+            </div>
+        </div>
+        <div class="card p-5">
+          <div class="flex flex-wrap justify-end items-center gap-3">
+            <span class="text-[13px] muted flex items-center gap-2"><i data-lucide="refresh-cw" class="i-sm"></i>Sinkronisasi terakhir: <span id="rp-sync">-</span></span>
+          </div>
+          <div class="rp-filter-row gap-3 mt-4 items-end">
+            <div class="field"><label for="rp-line">Lini Produksi</label><select id="rp-line" class="input" onchange="window.reportLineChanged()"></select></div>
+            <div class="field"><label for="rp-style">Style</label><select id="rp-style" class="input" onchange="window.reportStyleChanged()"></select></div>
+            <div class="flex gap-2"><button class="btn btn-primary btn-icon !min-h-[42px]" onclick="window.renderReport()" aria-label="Terapkan filter"><i data-lucide="filter"></i></button><button class="btn btn-soft btn-icon !min-h-[42px]" onclick="window.reportPeriod('all')" aria-label="Reset filter"><i data-lucide="rotate-ccw"></i></button><button class="btn btn-secondary !min-h-[42px] role-capture" onclick="window.openCtCopy()" title="Salin data Cycle Time dari style yang pernah diambil di line ini ke style baru"><i data-lucide="copy" class="i-sm"></i>Salin CT ke Style Baru</button></div>
+          </div>
+        </div>
+        <div class="card p-5 mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="h3 flex items-center gap-2"><i data-lucide="sliders-horizontal" class="i-sm"></i>Parameter Laporan</h2></div>
+          <div class="rp-param-grid mt-3">
+            <div class="field"><label for="rp-amount">Target Amount ($) <span class="muted2 font-normal">- global</span></label><div class="rp-amt"><input id="rp-amount" class="input tnum" readonly tabindex="-1" style="background:#F2F7F4"><button type="button" class="btn btn-secondary btn-icon role-admin" id="rp-amount-btn" onclick="window.openTargetAmountModal()" title="Ubah Target Amount global" aria-label="Ubah Target Amount global"><i data-lucide="square-pen" class="i-sm"></i></button></div></div>
+            <div class="field"><label for="rp-allow">Allowance <span class="muted2 font-normal">- global</span></label><div class="rp-amt"><input id="rp-allow" class="input tnum" readonly tabindex="-1" style="background:#F2F7F4"><button type="button" class="btn btn-secondary btn-icon hidden" id="rp-allow-btn" onclick="window.openAllowanceModal()" title="Ubah Allowance global (Super Admin)" aria-label="Ubah Allowance global"><i data-lucide="square-pen" class="i-sm"></i></button></div></div>
+            <div class="field"><label for="rp-fob">FOB ($) <span id="rp-fob-ref" class="font-normal" style="color:#B45309"></span></label><input id="rp-fob" type="number" min="0" step="0.01" class="input tnum" placeholder="cth: 9.78" oninput="window.rpParamInput()"></div>
+            <div class="field"><label for="rp-aktual">Aktual / Jam (pcs)</label><input id="rp-aktual" type="number" min="0" step="1" class="input tnum" placeholder="cth: 21" oninput="window.rpParamInput()"></div>
+            <div class="field"><label for="rp-target">Target / Jam (pcs) <span class="muted2 font-normal">- otomatis</span></label><input id="rp-target" class="input tnum" readonly tabindex="-1" style="background:#F2F7F4" placeholder="Isi FOB"></div>
+            <div class="field" style="display:none"><label for="rp-tgl-layout">Tgl Layout</label><input id="rp-tgl-layout" type="date" class="input tnum" oninput="window.rpParamInput()"></div>
+            <div class="flex flex-wrap gap-2"><button class="btn btn-primary" id="rp-param-save" onclick="window.rpSaveMeta()"><i data-lucide="save" class="i-sm"></i>Simpan Parameter</button></div>
+          </div>
+          <div id="rp-fob-sug" class="fob-sug-wrap"></div>
+          <div id="rp-param-warn" class="rp-param-warn hidden"></div>
+        </div>
+        <div id="rp-final" class="mt-4"></div>
+        <div class="card mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-5 pb-3"><h2 class="h2 flex items-center gap-2"><span class="w-1.5 h-5 rounded bg-[#22A447]"></span>Cycle Time Report</h2>
+            <div class="flex flex-wrap gap-2"><button class="btn btn-soft btn-sm hidden" id="rp-edit-cancel" onclick="window.rpCancelEdit()">Batal</button><button class="btn btn-secondary btn-sm" id="rp-edit-btn" onclick="window.rpToggleEdit()"></button><button class="btn btn-secondary btn-sm" data-rpgate onclick="window.openXlsxCombo('report')"><i data-lucide="sheet" class="i-sm"></i>Excel CT + Layout</button></div></div>
+          <div class="px-3 sm:px-5 pb-5 scroll-thin" style="overflow-x:auto;max-width:100%"><div id="rp-sheet" class="ctr-sheet"></div></div>
+        </div>
+      </section>
+
+      
+      <section id="sec-bank" class="section hidden" aria-labelledby="t-bank">
+        <div class="text-sm muted mb-2"><span class="bk-plant">Plant</span> / Bank Data / <b class="text-[#0D1912]">Raw Data Pengamatan</b></div>
+        <div class="page-head">
+          <div><h1 class="h1" id="t-bank">Bank Data Pengamatan IE</h1>
+            <p class="text-[13px] font-semibold text-[#006B28] mt-1 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#22A447]"></span>Total <span id="bk-total-raw" class="tnum">0</span> Raw Data Terarsip</p>
+            <p class="text-[13px] muted flex items-center gap-2"><i data-lucide="refresh-ccw" class="i-sm"></i>Database historis Google Sheets &amp; validasi otomatis (sinkronisasi terakhir: <span id="bk-sync">-</span>)</p></div>
+          <div class="flex flex-wrap gap-2">
+            
+            <button class="btn btn-secondary" id="bk-adv-btn" onclick="document.getElementById('bk-adv').classList.toggle('hidden')"><i data-lucide="sliders-horizontal" class="i-sm"></i>Filter Lanjutan</button>
+            <button class="btn btn-primary" onclick="window.refreshData()"><i data-lucide="refresh-cw" class="i-sm"></i>Refresh Data</button>
+          </div>
+        </div>
+        <div class="seg mb-4 flex-wrap" role="tablist" aria-label="Tampilan Bank Data">
+          <button id="bk-tab-list" class="on" role="tab" aria-selected="true" onclick="window.bankTab('list')"><i data-lucide="table-2" class="i-sm inline-block align-[-3px] mr-1"></i>Pengamatan per Style &amp; Line</button>
+          <button id="bk-tab-sub" role="tab" aria-selected="false" onclick="window.bankTab('sub')"><i data-lucide="layers" class="i-sm inline-block align-[-3px] mr-1"></i>Average CT per Sub Komponen</button>
+        </div>
+        <div id="bk-sub-wrap" class="hidden">
+          <div class="card p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div><h2 class="h2 flex items-center gap-2"><i data-lucide="layers" class="text-[#006B28]"></i>Average CT per Sub Komponen</h2>
+                <p class="text-[13px] muted mt-1">CT Sub Komponen per style = jumlah <b>Average CT per proses</b> dalam sub komponen tsb. Average CT per proses: 1 operator = CT apa adanya; 2 operator atau lebih = Total CT semua operator &divide; jumlah operator. Avg CT / Style = rata-rata CT Sub Komponen dari semua style yang pernah diambil.</p></div>
+              <button class="btn btn-primary" onclick="window.subCtExportXlsx()"><i data-lucide="sheet" class="i-sm"></i>Download Excel</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-3 mt-4">
+              <div class="field"><label for="sc-q">Cari</label><div class="input-icon"><i data-lucide="search"></i><input id="sc-q" class="input" placeholder="Sub komponen atau style" oninput="window.debounced('sc',window.renderBankSub)"></div></div>
+              <div class="field"><label for="sc-buyer">Buyer</label><select id="sc-buyer" class="input" onchange="window.renderBankSub()"></select></div>
+              <div class="field"><label for="sc-sort">Urutkan</label><select id="sc-sort" class="input" onchange="window.renderBankSub()"><option value="flow">Urutan alur proses</option><option value="ct-desc">Avg CT tertinggi</option><option value="ct-asc">Avg CT terendah</option><option value="n-desc">Jumlah style terbanyak</option><option value="name">Nama sub komponen</option></select></div>
+            </div>
+            <div id="sc-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4"></div>
+          </div>
+          <div class="card mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
+              <h2 class="h2 flex items-center gap-2"><i data-lucide="table-2" class="text-[#006B28]"></i>Ringkasan per Sub Komponen <span class="badge b-gray" id="sc-count">0</span></h2>
+              <span class="text-[12.5px] muted">Klik baris untuk melihat rincian per style &amp; Average CT tiap proses. Proses &gt;1 operator: Total CT &divide; jumlah operator.</span>
+            </div>
+            <div class="tbl-wrap" id="sc-table"></div>
+          </div>
+        </div>
+        <div id="bk-list-wrap">
+        <div id="bk-kpis" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        <div class="card p-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[2fr_1fr] gap-3">
+            <div class="field"><label for="bk-q">Cari Data</label><div class="input-icon"><i data-lucide="search"></i><input id="bk-q" class="input" placeholder="Nama proses, line, operator, observer, sesi" oninput="window.debounced('bk',window.bankApply)"></div></div>
+            <div class="field hidden"><label for="bk-from">Tanggal Mulai</label><input id="bk-from" type="date" class="input tnum" onchange="window.bankApply()"></div>
+            <div class="field hidden"><label for="bk-to">Tanggal Akhir</label><input id="bk-to" type="date" class="input tnum" onchange="window.bankApply()"></div>
+            <div class="field"><label for="bk-line">Lini Produksi</label><select id="bk-line" class="input" onchange="window.bankApply()"></select></div>
+            <div class="field hidden"><label for="bk-style">Style</label><select id="bk-style" class="input" onchange="window.bankApply()"></select></div>
+            <div class="field hidden"><label for="bk-shift">Shift</label><select id="bk-shift" class="input" onchange="window.bankApply()"><option value="">Semua Shift</option><option value="1">Shift 1</option><option value="2">Shift 2</option><option value="3">Shift 3</option></select></div>
+          </div>
+          <div id="bk-adv" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div class="field hidden"><label for="bk-status">Status Validasi</label><select id="bk-status" class="input" onchange="window.bankApply()"><option value="">Semua Status</option><option>Tervalidasi</option><option>Terkunci</option><option value="over">Over Takt</option></select></div>
+            <div class="field"><label for="bk-sort">Urutkan</label><select id="bk-sort" class="input" onchange="window.bankApply()"><option value="new">Sesi Terbaru</option><option value="old">Sesi Terlama</option><option value="ct-desc">CT Tertinggi</option><option value="ct-asc">CT Terendah</option></select></div>
+            <div class="field"><label for="bk-observer">Observer</label><select id="bk-observer" class="input" onchange="window.bankApply()"></select></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-4">
+            <span class="label-caps mr-1">Filter Aktif:</span><span id="bk-chips" class="flex flex-wrap gap-2"></span>
+            <button class="text-sm font-semibold text-[#006B28] hover:underline min-h-[32px] px-1" onclick="window.bankReset()">Reset Semua</button>
+          </div>
+          <div id="bk-date-err" class="field-error hidden"><i data-lucide="circle-x" class="i-sm"></i>Tanggal akhir tidak boleh lebih awal dari tanggal mulai.</div>
+        </div>
+        <div id="bk-unf-bar" class="hidden mt-4 flex flex-wrap items-center gap-3">
+          <button id="bk-unf-btn" type="button" class="btn btn-secondary" aria-pressed="false" onclick="window.bankToggleUnfinished()"><i data-lucide="hourglass" class="i-sm"></i><span id="bk-unf-label">Lihat yang Belum Selesai Observasi</span><span class="badge b-gray" id="bk-unf-n">0</span></button>
+          <span class="text-[12.5px] muted">Style &amp; line yang Status CT-nya belum final.</span>
+        </div>
+        <div class="card mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
+            <h2 class="h2 flex items-center gap-2"><i data-lucide="table-2" class="text-[#006B28]"></i><span id="bk-title">Daftar Pengamatan per Style &amp; Line</span> <span class="badge b-gray" id="bk-count">0 entri</span></h2>
+            <div class="seg hidden"><button id="bk-v-style" class="on" onclick="window.bankView('style')">Per Style &amp; Line</button><button id="bk-v-group" onclick="window.bankView('group')">Per Sesi</button><button id="bk-v-flat" onclick="window.bankView('flat')">Per Siklus</button></div>
+          </div>
+          <div class="tbl-wrap" id="bk-table"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-[#EEF3F0]" id="bk-pager"></div>
+        </div>
+        </div>
+      </section>
+
+      
+      <section id="sec-obs_sup" class="section hidden" aria-labelledby="t-obssup">
+        <div class="page-head">
+          <div><p class="eyebrow flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#22A447]"></span>IE Supply <span class="text-[#22A447]">&middot; Pengukuran Waktu Supply / Pre-Production</span></p><h1 class="h1" id="t-obssup">Observasi CT Supply</h1></div>
+          <div class="flex flex-wrap gap-2"><span id="sup-edit-badge" class="badge b-amber hidden">Mode Revisi</span></div>
+        </div>
+        <div class="sup-grid">
+          <div class="space-y-5 min-w-0">
+            <div class="card p-5">
+              <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center bg-[#DCEFE2]"><i data-lucide="package" class="i-sm text-[#006B28]"></i></div><h2 class="h2 flex-1">Target Pengamatan Supply</h2><span class="badge b-green" id="so-ref-badge">Master Proses Supply</span></div>
+              <div class="grid grid-cols-2 gap-3 mt-4">
+                <div class="field"><label for="so-date">Tanggal Observasi</label><input id="so-date" type="date" class="input tnum" onchange="window.supObsSaveDraft()"></div>
+                <div class="field"><label for="so-observer">Observer (IE)</label><input id="so-observer" class="input" readonly></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div class="field"><label for="so-style" class="req">Style</label><div class="input-icon"><i data-lucide="shirt"></i><input id="so-style" class="input font-mono uppercase" list="so-style-list" autocomplete="off" maxlength="60" placeholder="Pilih / ketik style, cth: ST0002" oninput="window.supObsStyleInput()" onchange="window.supObsStyleInput()"></div><datalist id="so-style-list"></datalist><p id="so-style-hint" class="text-xs muted2 mt-1"></p></div>
+                <div class="field"><label for="so-dept">Departemen</label><select id="so-dept" class="input" onchange="window.supObsDeptChange()"></select></div>
+              </div>
+              <div id="so-style-preview" class="hidden mt-3 p-3 rounded-xl bg-[#F4F8F5] border border-[#DCE8E0] flex items-center gap-3"></div>
+              <div class="field mt-3"><label for="so-proc" class="req">Nama Proses Supply</label>
+                <div class="relative" id="so-proc-box" style="position:relative;z-index:35">
+                  <div class="input-icon"><i data-lucide="search"></i><input id="so-proc" class="input" role="combobox" aria-expanded="false" aria-controls="so-proc-menu" autocomplete="off" maxlength="160" placeholder="Pilih departemen, lalu pilih / ketik nama proses..." oninput="window.supObsProcSearch()" onfocus="window.supObsProcOpen()" onkeydown="window.supObsProcKey(event)"></div>
+                  <div id="so-proc-menu" role="listbox" class="hidden scroll-thin" style="position:absolute;z-index:60;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid #C8D9CE;border-radius:12px;box-shadow:0 16px 40px rgba(15,31,23,.18);max-height:320px;overflow-y:auto"></div>
+                </div>
+                <div id="so-proc-info" class="mt-1.5 text-xs muted2"></div>
+                <div id="so-new-box" class="hidden mt-2 p-3 rounded-xl border border-[#F2D7A6] bg-[#FFF8EB]">
+                  <div class="text-[12px] text-[#7C4A03] mb-2 flex items-center gap-1.5"><i data-lucide="file-plus-2" class="i-sm"></i><span>Proses baru (belum ada di Master Proses Supply). Saat disimpan, proses ini otomatis ditambahkan ke master.</span></div>
+                  <div class="field"><label for="so-newsub" class="req">Sub Komponen</label><select id="so-newsub" class="input" onchange="window.supObsNewSub()"></select></div>
+                </div>
+              </div>
+              <div class="field mt-3"><label for="so-mesin">Tipe Mesin</label><div class="input-icon"><i data-lucide="cog"></i><input id="so-mesin" class="input font-mono uppercase" list="sw-mesin-list" autocomplete="off" maxlength="60" placeholder="Tipe mesin (otomatis dari master)" oninput="window.supObsSaveDraft()"></div></div>
+            </div>
+            <div class="card-dark sw-card p-5 sm:p-7" style="background:radial-gradient(120% 80% at 50% 0%,#173A26 0%,#0F1F17 60%)">
+              <div class="flex flex-wrap gap-2 justify-between">
+                <span class="pill !bg-[#172A20] !text-[#EAFBF1]"><span class="w-2 h-2 rounded-full bg-[#4ADE80]" id="so-run-dot"></span><span id="so-status-text">Siap</span></span>
+                <span class="pill !bg-[#172A20] !text-[#EAFBF1] font-mono"><i data-lucide="hash" class="i-sm" style="color:#7A9B87"></i><span id="so-sesi">-</span></span>
+              </div>
+              <div class="sw-center text-center my-7">
+                <div class="sw-display" id="so-display" aria-live="off">00:00</div>
+                <div class="sw-labels flex justify-center gap-10 mt-3 text-[12px] font-semibold tracking-[.12em]" style="color:#7A9B87"><span>MENIT</span><span>DETIK</span></div>
+                <div class="sw-totalline text-[13px] mt-3" style="color:#9DB8A8">Total sesi berjalan: <span class="tnum font-semibold text-white" id="so-total">00:00</span></div>
+              </div>
+              <div class="sw-btns grid grid-cols-2 gap-3">
+                <button class="btn btn-primary sw-btn" id="so-start" onclick="window.supSwMain()" style="background:#0B7A33"><i data-lucide="play"></i><span id="so-start-text">Start</span></button>
+                <button class="btn btn-lap sw-btn" id="so-lap" onclick="window.supSwLap()"><i data-lucide="flag"></i>Lap / Rekam</button>
+                <button class="btn btn-danger sw-btn" id="so-stop" onclick="window.supSwStop()"><i data-lucide="square"></i>Stop</button>
+                <button class="btn btn-dark sw-btn" id="so-reset" onclick="window.supSwReset()"><i data-lucide="rotate-ccw"></i>Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-5 min-w-0">
+            <div class="card p-5">
+              <div class="flex flex-wrap items-start gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-[#EEF3F0]"><i data-lucide="history" class="i-sm"></i></div>
+                <div class="flex-1 min-w-[180px]"><h2 class="h2">Siklus Tercatat (Sesi Supply)</h2><p class="text-[13px] muted" id="so-sub">Pilih style &amp; proses Supply untuk memulai.</p></div>
+              </div>
+              <div class="mt-4 rounded-xl p-4 flex flex-wrap gap-x-6 gap-y-2 items-center bg-[#DCEFE2] border border-[#C8DFCF] tnum" id="so-stats"></div>
+              <div class="mt-3 flex flex-wrap items-center gap-2"><label for="so-mct" class="text-[13px] font-semibold" style="color:#14532D">Input CT manual</label><div class="input-icon" style="max-width:170px"><i data-lucide="keyboard"></i><input id="so-mct" class="input tnum" type="number" inputmode="decimal" min="0.1" max="3600" step="0.1" placeholder="detik" onkeydown="if(event.key==='Enter'){event.preventDefault();window.supObsAddManualCT();}"></div><button type="button" class="btn btn-soft" onclick="window.supObsAddManualCT()"><i data-lucide="plus" class="i-sm"></i>Tambah Siklus</button></div>
+              <div class="tbl-wrap mt-3 max-h-[420px] overflow-y-auto scroll-thin" id="so-table"></div>
+              <div class="flex flex-wrap gap-3 justify-between mt-5">
+                <button class="btn btn-soft btn-xl !text-base" onclick="window.supSwReset()"><i data-lucide="x"></i>Batal &amp; Reset</button>
+                <button class="btn btn-primary btn-xl !text-base flex-1 sm:flex-none" id="so-save" onclick="window.supObsSave()"><i data-lucide="save"></i><span id="so-save-text">Simpan ke Raw Data Supply</span></button>
+              </div>
+            </div>
+            <div id="so-htl-box" class="card p-5 hidden" style="border-color:#F2D7A6;background:#FFFBF2">
+              <div class="flex flex-wrap items-center gap-2 mb-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center bg-[#FDEBC8]"><i data-lucide="calculator" class="i-sm text-[#B45309]"></i></div><h3 class="h3 flex-1" id="so-calc-title">Perhitungan CT</h3><span class="text-[11px] text-[#92400E]" id="so-calc-formula">CT (calc) = CT &divide; Qty &times; Pemakaian per Tas</span></div>
+              <div id="so-calc-std">
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="so-std-grid">
+                <div class="field"><label for="so-qtyjig" class="req" id="so-qty-label">Qty Jig/Meja</label><input id="so-qtyjig" class="input tnum" type="number" inputmode="decimal" min="0.01" step="any" placeholder="cth: 4" oninput="window.supObsHtlInput()"></div>
+                <div class="field"><label for="so-cons" class="req">Pemakaian per Tas</label><input id="so-cons" class="input tnum" type="number" inputmode="decimal" min="0.0001" step="any" placeholder="cth: 2" oninput="window.supObsHtlInput()"></div>
+                <div class="field hidden" id="so-cttotal-wrap"><label for="so-cttotal">CT Total <span class="muted2 font-normal">= Opt + Helper</span></label><input id="so-cttotal" class="input tnum font-bold" readonly tabindex="-1" placeholder="otomatis" style="background:#F4F8F5;color:#B45309"></div>
+                <div class="field"><label for="so-ctcalc" id="so-ctcalc-label">CT (calc)</label><input id="so-ctcalc" class="input tnum font-bold" readonly tabindex="-1" placeholder="otomatis" style="background:#F4F8F5;color:#006B28"></div>
+                <div class="field"><label for="so-stdpot">Potensi Output <span class="muted2 font-normal">pcs/jam</span></label><input id="so-stdpot" class="input tnum font-bold" readonly tabindex="-1" placeholder="otomatis" style="background:#F4F8F5;color:#0369A1"></div>
+              </div>
+              <div id="so-apt-rows" class="hidden space-y-2 mt-3">
+                <p class="text-[11px] text-[#92400E]">Stopwatch &amp; Input CT manual di atas merekam ke komponen yang aktif (tombol hijau). Tiap komponen juga bisa diisi manual di barisnya.</p>
+                  <div class="rounded-xl border border-[#E8D3A8] bg-white p-3 flex flex-wrap items-center gap-2" id="so-ac-0">
+                    <button type="button" class="btn btn-soft btn-sm min-w-[130px] justify-start" id="so-ac-0-btn" onclick="window.supObsSetCompA(0)" aria-pressed="false"><i data-lucide="timer" class="i-sm"></i>CT Opt</button>
+                    <span class="text-xs muted tnum" id="so-ac-0-n">0 siklus</span>
+                    <span class="text-sm font-bold tnum text-[#B45309]" id="so-ac-0-avg">-</span>
+                    <div class="ml-auto flex items-center gap-2"><div class="input-icon" style="max-width:120px"><i data-lucide="keyboard"></i><input id="so-act-0" class="input tnum" type="number" inputmode="decimal" min="0.1" max="3600" step="0.1" placeholder="detik" aria-label="Input manual CT Opt" onkeydown="if(event.key==='Enter'){event.preventDefault();window.supObsAddCompCTA(0);}"></div><button type="button" class="btn btn-soft btn-sm" onclick="window.supObsAddCompCTA(0)"><i data-lucide="plus" class="i-sm"></i>Tambah</button></div>
+                  </div>
+                  <div class="rounded-xl border border-[#E8D3A8] bg-white p-3 flex flex-wrap items-center gap-2" id="so-ac-1">
+                    <button type="button" class="btn btn-soft btn-sm min-w-[130px] justify-start" id="so-ac-1-btn" onclick="window.supObsSetCompA(1)" aria-pressed="false"><i data-lucide="timer" class="i-sm"></i>CT Helper</button>
+                    <span class="text-xs muted tnum" id="so-ac-1-n">0 siklus</span>
+                    <span class="text-sm font-bold tnum text-[#B45309]" id="so-ac-1-avg">-</span><span class="text-[11px] muted">(boleh 0)</span>
+                    <div class="ml-auto flex items-center gap-2"><div class="input-icon" style="max-width:120px"><i data-lucide="keyboard"></i><input id="so-act-1" class="input tnum" type="number" inputmode="decimal" min="0" max="3600" step="0.1" placeholder="detik" aria-label="Input manual CT Helper" onkeydown="if(event.key==='Enter'){event.preventDefault();window.supObsAddCompCTA(1);}"></div><button type="button" class="btn btn-soft btn-sm" onclick="window.supObsAddCompCTA(1)"><i data-lucide="plus" class="i-sm"></i>Tambah</button></div>
+                  </div>
+              </div>
+              <p id="so-htl-hint" class="text-[11px] mt-2 text-[#92400E]"></p>
+              </div>
+              <div id="so-calc-bordir" class="hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="field"><label for="so-opt" class="req">Jumlah Opt</label><input id="so-opt" class="input tnum" type="number" inputmode="numeric" min="1" step="1" placeholder="cth: 2" oninput="window.supObsHtlInput()"></div>
+                  <div class="field"><label for="so-head">Jumlah Head Seharusnya <i data-lucide="lock" class="i-sm inline-block align-[-2px] muted"></i></label><input id="so-head" class="input tnum font-bold" readonly tabindex="-1" value="20" style="background:#F4F8F5"></div>
+                  <div class="field"><label for="so-headjalan" class="req">Jumlah Head Jalan</label><input id="so-headjalan" class="input tnum" type="number" inputmode="numeric" min="1" step="1" placeholder="cth: 18" oninput="window.supObsHtlInput()"></div>
+                  <div class="field"><label for="so-bctcalc">CT (calc) <span class="muted2 font-normal">total</span></label><input id="so-bctcalc" class="input tnum font-bold" readonly tabindex="-1" placeholder="otomatis" style="background:#F4F8F5;color:#B45309"></div>
+                  <div class="field"><label for="so-bavg">Avg CT <span class="muted2 font-normal">= CT (calc) &divide; 20</span></label><input id="so-bavg" class="input tnum font-bold" readonly tabindex="-1" placeholder="otomatis" style="background:#F4F8F5;color:#006B28"></div>
+                  <div class="field"><label for="so-bpot">Potensi Output <span class="muted2 font-normal">pcs/jam</span></label><input id="so-bpot" class="input tnum font-bold" readonly tabindex="-1" placeholder="otomatis" style="background:#F4F8F5;color:#0369A1"></div>
+                </div>
+                <p class="text-[11px] mt-2 mb-2 text-[#92400E]">CT (calc) = (CT Penataan &times; Jml Opt &divide; Head Jalan &times; Head Seharusnya) + (CT Potong Benang &times; Jml Opt &divide; Head Jalan &times; Head Seharusnya) + CT Mesin. Avg CT = CT (calc) &divide; Jumlah Head Seharusnya. Potensi Output = (2400 + 2400 &times; Allowance) &divide; Avg CT. Stopwatch &amp; Input CT manual di atas merekam ke komponen yang aktif (tombol hijau). Tiap komponen juga bisa diisi manual di barisnya.</p>
+                <div class="space-y-2">
+                  <div class="rounded-xl border border-[#E8D3A8] bg-white p-3 flex flex-wrap items-center gap-2" id="so-bc-0">
+                    <button type="button" class="btn btn-soft btn-sm min-w-[150px] justify-start" id="so-bc-0-btn" onclick="window.supObsSetComp(0)" aria-pressed="false"><i data-lucide="timer" class="i-sm"></i>CT Penataan</button>
+                    <span class="text-xs muted tnum" id="so-bc-0-n">0 siklus</span>
+                    <span class="text-sm font-bold tnum text-[#B45309]" id="so-bc-0-avg">-</span><span class="text-xs tnum text-[#7C4A03]" id="so-bc-0-adj"></span>
+                    <div class="ml-auto flex items-center gap-2"><div class="input-icon" style="max-width:120px"><i data-lucide="keyboard"></i><input id="so-bct-0" class="input tnum" type="number" inputmode="decimal" min="0.1" max="3600" step="0.1" placeholder="detik" aria-label="Input manual CT Penataan" onkeydown="if(event.key==='Enter'){event.preventDefault();window.supObsAddCompCT(0);}"></div><button type="button" class="btn btn-soft btn-sm" onclick="window.supObsAddCompCT(0)"><i data-lucide="plus" class="i-sm"></i>Tambah</button></div>
+                  </div>
+                  <div class="rounded-xl border border-[#E8D3A8] bg-white p-3 flex flex-wrap items-center gap-2" id="so-bc-1">
+                    <button type="button" class="btn btn-soft btn-sm min-w-[150px] justify-start" id="so-bc-1-btn" onclick="window.supObsSetComp(1)" aria-pressed="false"><i data-lucide="timer" class="i-sm"></i>CT Potong Benang</button>
+                    <span class="text-xs muted tnum" id="so-bc-1-n">0 siklus</span>
+                    <span class="text-sm font-bold tnum text-[#B45309]" id="so-bc-1-avg">-</span><span class="text-[11px] muted">(boleh 0)</span><span class="text-xs tnum text-[#7C4A03]" id="so-bc-1-adj"></span>
+                    <div class="ml-auto flex items-center gap-2"><div class="input-icon" style="max-width:120px"><i data-lucide="keyboard"></i><input id="so-bct-1" class="input tnum" type="number" inputmode="decimal" min="0" max="3600" step="0.1" placeholder="detik" aria-label="Input manual CT Potong Benang (boleh 0)" onkeydown="if(event.key==='Enter'){event.preventDefault();window.supObsAddCompCT(1);}"></div><button type="button" class="btn btn-soft btn-sm" onclick="window.supObsAddCompCT(1)"><i data-lucide="plus" class="i-sm"></i>Tambah</button></div>
+                  </div>
+                  <div class="rounded-xl border border-[#E8D3A8] bg-white p-3 flex flex-wrap items-center gap-2" id="so-bc-2">
+                    <button type="button" class="btn btn-soft btn-sm min-w-[150px] justify-start" id="so-bc-2-btn" onclick="window.supObsSetComp(2)" aria-pressed="false"><i data-lucide="timer" class="i-sm"></i>CT Mesin</button>
+                    <span class="text-xs muted tnum" id="so-bc-2-n">0 siklus</span>
+                    <span class="text-sm font-bold tnum text-[#B45309]" id="so-bc-2-avg">-</span>
+                    <div class="ml-auto flex items-center gap-2"><div class="input-icon" style="max-width:120px"><i data-lucide="keyboard"></i><input id="so-bct-2" class="input tnum" type="number" inputmode="decimal" min="0.1" max="3600" step="0.1" placeholder="detik" aria-label="Input manual CT Mesin" onkeydown="if(event.key==='Enter'){event.preventDefault();window.supObsAddCompCT(2);}"></div><button type="button" class="btn btn-soft btn-sm" onclick="window.supObsAddCompCT(2)"><i data-lucide="plus" class="i-sm"></i>Tambah</button></div>
+                  </div>
+                </div>
+                <p id="so-bordir-hint" class="text-[11px] mt-2 text-[#92400E]"></p>
+              </div>
+            </div>
+            <div class="card p-5">
+              <div class="flex items-center gap-2"><i data-lucide="notebook-pen" class="i-sm muted"></i><h3 class="h3">Catatan Observer Supply</h3></div>
+              <textarea id="so-note" class="input mt-3" placeholder="cth: Panel tebal butuh penyesuaian guide." oninput="window.supObsSaveDraft()"></textarea>
+            </div>
+            <div id="so-monitor"></div>
+          </div>
+        </div>
+      </section>
+
+      
+      <section id="sec-rep_sup" class="section hidden" aria-labelledby="t-repsup">
+        <div class="page-head">
+          <div><span class="badge b-green">IE SUPPLY &middot; AUDIT RESMI IE</span><h1 class="h1 mt-2" id="t-repsup">Cycle Time Report Supply</h1><p class="muted mt-1">Analisis Cycle Time Supply per Style &amp; Departemen / Line (gabungan seluruh observer), kebutuhan operator, dan identifikasi bottleneck.</p></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-primary btn-xl !text-base" onclick="window.supPrintReport()"><i data-lucide="printer"></i>Cetak Laporan</button>
+            <button class="btn btn-secondary btn-xl !text-base" onclick="window.supExportReportCsv()"><i data-lucide="file-spreadsheet"></i>Export CSV</button>
+            <button class="btn btn-secondary btn-xl !text-base" onclick="window.supExportReportXlsx()"><i data-lucide="sheet"></i>Excel CT Supply</button>
+          </div>
+        </div>
+        <div class="card p-5">
+          <div class="flex flex-wrap justify-end items-center gap-3">
+            <span class="text-[13px] muted flex items-center gap-2"><i data-lucide="refresh-cw" class="i-sm"></i>Sinkronisasi terakhir: <span id="rs-sync">-</span></span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.4fr_1.2fr_auto] gap-3 mt-4 items-end">
+            <div class="field"><label for="rs-style">Style</label><select id="rs-style" class="input" onchange="window.supRepStyleChanged()"></select></div>
+            <div class="field"><label for="rs-dept">Departemen</label><select id="rs-dept" class="input" onchange="window.renderRepSup()"></select></div>
+            <div class="flex gap-2"><button class="btn btn-primary btn-icon !min-h-[42px]" onclick="window.renderRepSup()" aria-label="Terapkan filter"><i data-lucide="filter"></i></button><button class="btn btn-soft btn-icon !min-h-[42px]" onclick="window.supRepReset()" title="Reset filter" aria-label="Reset filter"><i data-lucide="rotate-ccw"></i></button></div>
+          </div>
+        </div>
+        <div class="card p-5 mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="h3 flex items-center gap-2"><i data-lucide="sliders-horizontal" class="i-sm"></i>Parameter Laporan Supply</h2></div>
+          <div class="rp-param-grid mt-3">
+            <div class="field"><label for="rs-amount">Target Amount ($) <span class="muted2 font-normal">- global</span></label><input id="rs-amount" class="input tnum" readonly tabindex="-1" style="background:#F2F7F4"></div>
+            <div class="field"><label for="rs-allow">Allowance <span class="muted2 font-normal">- global Supply</span></label><div class="rp-amt"><input id="rs-allow" class="input tnum" readonly tabindex="-1" style="background:#F2F7F4"><button type="button" class="btn btn-secondary btn-icon hidden" id="rs-allow-btn" onclick="window.openSupAllowanceModal()" title="Ubah Allowance global Supply (Super Admin)" aria-label="Ubah Allowance global Supply"><i data-lucide="pencil" class="i-sm"></i></button></div></div>
+            <div class="field"><label for="rs-fob">FOB ($)</label><input id="rs-fob" type="number" min="0" step="0.01" class="input tnum" placeholder="cth: 9.78" oninput="window.supRepParamInput()"></div>
+            <div class="field"><label for="rs-target">Target / Jam (pcs) <span class="muted2 font-normal">- otomatis</span></label><input id="rs-target" class="input tnum" readonly tabindex="-1" style="background:#F2F7F4" placeholder="Isi FOB"></div>
+            <div class="flex flex-wrap gap-2"><button class="btn btn-primary" id="rs-param-save" onclick="window.supRepSaveMeta()"><i data-lucide="save" class="i-sm"></i>Simpan Parameter</button></div>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-5 pb-3"><h2 class="h2 flex items-center gap-2"><span class="w-1.5 h-5 rounded bg-[#22A447]"></span>Cycle Time Report Supply</h2>
+            <div class="flex flex-wrap gap-2"><button class="btn btn-secondary btn-sm" onclick="window.supExportReportXlsx()"><i data-lucide="sheet" class="i-sm"></i>Excel CT Supply</button></div></div>
+          <div class="px-3 sm:px-5 pb-5 scroll-thin" style="overflow-x:auto;max-width:100%"><div id="rs-sheet" class="ctr-sheet"></div></div>
+        </div>
+      </section>
+
+      
+      <section id="sec-pct_proc" class="section hidden" aria-labelledby="t-pctproc">
+        <div class="text-sm muted mb-2"><span class="bk-plant">Plant</span> / IE Supply / <b class="text-[#0D1912]">Persentase Proses</b></div>
+        <div class="page-head">
+          <div><h1 class="h1" id="t-pctproc">Persentase Proses</h1>
+            <p class="muted mt-1">Jumlah proses Supply per departemen pada tiap style dan persentasenya terhadap total proses style tersebut (sumber: Master Proses Supply, proses aktif).</p></div>
+          <div class="flex flex-wrap gap-2"><button class="btn btn-secondary" id="pp-refresh" onclick="window.supPctRefresh(this)" title="Muat ulang data Master Proses Supply dari server"><i data-lucide="refresh-cw" class="i-sm"></i>Refresh</button><button class="btn btn-primary" onclick="window.supPctExport('proc')"><i data-lucide="sheet" class="i-sm"></i>Unduh Excel</button></div>
+        </div>
+        <div class="seg pct-tabs mb-4" role="tablist" id="pp-tabs"><button type="button" data-tab="all" onclick="window.supPctTab('proc','all')"><i data-lucide="list" class="i-sm"></i>Semua Style (Master)</button><button type="button" data-tab="run" onclick="window.supPctTab('proc','run')"><i data-lucide="activity" class="i-sm"></i>Style Jalan (Status J)</button></div>
+        <div class="card p-5">
+          <div class="grid grid-cols-1 md:grid-cols-[1.6fr_1fr_1fr] gap-3 items-end">
+            <div class="field"><label for="pp-q">Cari Style</label><div class="input-icon"><i data-lucide="search"></i><input id="pp-q" class="input" autocomplete="off" placeholder="Kode style, deskripsi, atau buyer" oninput="window.supPctRender('proc')"></div></div>
+            <div class="field"><label for="pp-buyer">Buyer</label><select id="pp-buyer" class="input" onchange="window.supPctRender('proc')"></select></div>
+            <div class="field"><label for="pp-sort">Urutkan</label><select id="pp-sort" class="input" onchange="window.supPctRender('proc')"><option value="style">Kode style (A-Z)</option><option value="desc">Total terbanyak</option><option value="asc">Total tersedikit</option><option value="j">Jumlah J terbanyak</option></select></div>
+          </div>
+        </div>
+        <div id="pp-run" class="mt-4"></div>
+        <div class="card mt-4">
+          <div class="p-5 pb-3 flex flex-wrap items-center gap-2"><h2 class="h3 flex-1 flex items-center gap-2"><i data-lucide="percent" class="i-sm"></i>Proses per Departemen per Style</h2><span id="pp-count" class="badge b-gray"></span></div>
+          <div class="px-3 pb-3" id="pp-table"></div>
+        </div>
+      </section>
+
+      <section id="sec-pct_ct" class="section hidden" aria-labelledby="t-pctct">
+        <div class="text-sm muted mb-2"><span class="bk-plant">Plant</span> / IE Supply / <b class="text-[#0D1912]">Persentase Cycle Time</b></div>
+        <div class="page-head">
+          <div><h1 class="h1" id="t-pctct">Persentase Cycle Time</h1>
+            <p class="muted mt-1">Total Cycle Time Supply per departemen pada tiap style dan persentasenya terhadap total CT style tersebut.</p></div>
+          <div class="flex flex-wrap gap-2"><button class="btn btn-secondary" id="pc-refresh" onclick="window.supPctRefresh(this)" title="Muat ulang data Master Proses Supply dari server"><i data-lucide="refresh-cw" class="i-sm"></i>Refresh</button><button class="btn btn-primary" onclick="window.supPctExport('ct')"><i data-lucide="sheet" class="i-sm"></i>Unduh Excel</button></div>
+        </div>
+        <div class="seg pct-tabs mb-4" role="tablist" id="pc-tabs"><button type="button" data-tab="all" onclick="window.supPctTab('ct','all')"><i data-lucide="list" class="i-sm"></i>Semua Style (Master)</button><button type="button" data-tab="run" onclick="window.supPctTab('ct','run')"><i data-lucide="activity" class="i-sm"></i>Style Jalan (Status J)</button></div>
+        <div class="card p-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.4fr_1.3fr_1fr_1fr] gap-3 items-end">
+            <div class="field"><label for="pc-q">Cari Style</label><div class="input-icon"><i data-lucide="search"></i><input id="pc-q" class="input" autocomplete="off" placeholder="Kode style, deskripsi, atau buyer" oninput="window.supPctRender('ct')"></div></div>
+            <div class="field"><label for="pc-src">Sumber CT</label><select id="pc-src" class="input" onchange="window.supPctRender('ct')"><option value="ref">CT Referensi Pre-Prod (Master Proses Supply)</option><option value="act">CT Aktual (Observasi CT Supply)</option></select></div>
+            <div class="field"><label for="pc-buyer">Buyer</label><select id="pc-buyer" class="input" onchange="window.supPctRender('ct')"></select></div>
+            <div class="field"><label for="pc-sort">Urutkan</label><select id="pc-sort" class="input" onchange="window.supPctRender('ct')"><option value="style">Kode style (A-Z)</option><option value="desc">Total CT terbesar</option><option value="asc">Total CT terkecil</option><option value="j">Jumlah J terbanyak</option></select></div>
+          </div>
+          <p class="text-[12.5px] muted mt-3" id="pc-note"></p>
+        </div>
+        <div id="pc-run" class="mt-4"></div>
+        <div class="card mt-4">
+          <div class="p-5 pb-3 flex flex-wrap items-center gap-2"><h2 class="h3 flex-1 flex items-center gap-2"><i data-lucide="timer" class="i-sm"></i>Cycle Time per Departemen per Style</h2><span id="pc-count" class="badge b-gray"></span></div>
+          <div class="px-3 pb-3" id="pc-table"></div>
+        </div>
+      </section>
+
+      <section id="sec-bank_sup" class="section hidden" aria-labelledby="t-banksup">
+        <div class="text-sm muted mb-2"><span class="bk-plant">Plant</span> / IE Supply / <b class="text-[#0D1912]">Bank Data Report Supply</b></div>
+        <div class="page-head">
+          <div><h1 class="h1" id="t-banksup">Bank Data Report Supply</h1>
+            <p class="text-[13px] font-semibold text-[#006B28] mt-1 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#22A447]"></span>Total <span id="bs-total-raw" class="tnum">0</span> Raw Data Supply Terarsip</p>
+            <p class="text-[13px] muted flex items-center gap-2"><i data-lucide="refresh-ccw" class="i-sm"></i>Gabungan pengamatan beberapa observer lintas departemen (sinkronisasi terakhir: <span id="bs-sync">-</span>)</p></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-secondary" onclick="document.getElementById('bs-adv').classList.toggle('hidden')"><i data-lucide="sliders-horizontal" class="i-sm"></i>Filter Lanjutan</button>
+            <button class="btn btn-secondary" onclick="window.supExportBankCsv()"><i data-lucide="download" class="i-sm"></i>Export CSV</button>
+            <button class="btn btn-primary" onclick="window.supReload(true)"><i data-lucide="refresh-cw" class="i-sm"></i>Refresh Data</button>
+          </div>
+        </div>
+        <div class="card p-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr] gap-3">
+            <div class="field"><label for="bs-q">Cari Data</label><div class="input-icon"><i data-lucide="search"></i><input id="bs-q" class="input" placeholder="Nama proses, style, departemen, operator, observer, sesi" oninput="window.debounced('bs',window.renderBankSup)"></div></div>
+            <div class="field"><label for="bs-dept">Departemen</label><select id="bs-dept" class="input" onchange="window.bsPageReset();window.renderBankSup()"></select></div>
+            <div class="field"><label for="bs-style">Style</label><select id="bs-style" class="input" onchange="window.bsPageReset();window.renderBankSup()"></select></div>
+          </div>
+          <div id="bs-adv" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+            <div class="field"><label for="bs-sort">Urutkan</label><select id="bs-sort" class="input" onchange="window.renderBankSup()"><option value="new">Terbaru</option><option value="old">Terlama</option><option value="ct-desc">CT Tertinggi</option><option value="ct-asc">CT Terendah</option></select></div>
+            <div class="field"><label for="bs-observer">Observer</label><select id="bs-observer" class="input" onchange="window.bsPageReset();window.renderBankSup()"></select></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+            <div class="flex flex-wrap items-center gap-2"><span class="label-caps mr-1">Filter Aktif:</span><span id="bs-chips" class="flex flex-wrap gap-2"></span><button class="text-sm font-semibold text-[#006B28] hover:underline min-h-[32px] px-1" onclick="window.bsReset()">Reset Semua</button></div>
+            <div class="seg" style="margin:0"><button id="bs-v-style" class="on" onclick="window.bsSetView('style')">Per Style &amp; Dept</button><button id="bs-v-group" onclick="window.bsSetView('group')">Per Sesi</button><button id="bs-v-flat" onclick="window.bsSetView('flat')">Per Siklus</button></div>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-5 pb-3"><h2 class="h2 flex items-center gap-2"><i data-lucide="table-2" class="text-[#006B28]"></i><span id="bs-title">Daftar Pengamatan Supply per Style &amp; Departemen</span> <span class="badge b-gray" id="bs-count">0 entri</span></h2></div>
+          <div class="tbl-wrap" id="bs-table"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-[#EEF3F0]" id="bs-pager"></div>
+        </div>
+      </section>
+
+      
+      <section id="sec-perf" class="section hidden" aria-labelledby="t-perf">
+        <div class="page-head">
+          <div><h1 class="h1" id="t-perf">Performa Karyawan</h1>
+            <p class="text-[13px] muted mt-1">Semua operator yang pernah diambil cycle time-nya. Potensial output per operator dibandingkan dengan target line &amp; style.</p></div>
+          <div class="flex flex-wrap gap-2"><button class="btn btn-primary" onclick="window.refreshData()"><i data-lucide="refresh-cw" class="i-sm"></i>Refresh Data</button></div>
+        </div>
+        <div class="card p-4 flex flex-wrap gap-3 items-end">
+          <div class="field flex-1 min-w-[240px]"><label for="pf-q">Cari</label><div class="input-icon"><i data-lucide="search"></i><input id="pf-q" class="input" placeholder="Ketik NIK, nama operator, atau nama proses" autocomplete="off" oninput="window.debounced('pf',function(){window.perfUi.page=1;window.renderPerf();})"></div></div>
+          <div class="field" style="min-width:230px"><label for="pf-mk">Masa Kerja</label><select id="pf-mk" class="input" onchange="window.perfUi.page=1;window.renderPerf()"><option value="">Semua masa kerja</option></select></div>
+          <div class="field" style="min-width:200px"><label for="pf-sort">Urutkan</label><select id="pf-sort" class="input" onchange="window.perfUi.page=1;window.renderPerf()"><option value="nama">Nama (A-Z)</option><option value="hi">% Performa tertinggi</option><option value="lo">% Performa terendah</option><option value="mk">Masa kerja terlama</option></select></div>
+          <span class="text-[13px] muted pb-3" id="pf-info"></span>
+        </div>
+        <div class="card mt-4 overflow-hidden"><div class="tbl-wrap" id="pf-table"></div><div class="px-4 py-3 border-t border-[#EEF3F0]" id="pf-pager"></div></div>
+      </section>
+
+      <section id="sec-dpo" class="section hidden" aria-labelledby="t-dpo">
+        <div class="page-head">
+          <div><h1 class="h1" id="t-dpo">Daily Potensial Output</h1>
+            <p class="text-[13px] muted mt-1">Style dominan per line dari file produksi harian (Google Drive), dibandingkan dengan target dan potential output hasil cycle time.</p></div>
+          <div class="flex flex-wrap gap-2">
+            <div id="dpo-admin" class="flex flex-wrap gap-2">
+              <button class="btn btn-soft btn-icon" onclick="window.dpoSettings()" title="Pengaturan" aria-label="Pengaturan"><i data-lucide="settings-2" class="i-sm"></i></button>
+            </div>
+            <button class="btn btn-secondary role-capture" onclick="window.openCtCopy()" title="Salin data Cycle Time dari style yang pernah diambil di line ini ke style baru"><i data-lucide="copy" class="i-sm"></i>Salin CT ke Style Baru</button>
+            <button class="btn btn-secondary role-capture" onclick="window.openCtLegacyImport()" title="Upload laporan Cycle Time format Excel lama"><i data-lucide="file-up" class="i-sm"></i>Upload CT Format Lama</button>
+            <button class="btn btn-primary" onclick="window.dpoExport()"><i data-lucide="sheet" class="i-sm"></i>Export Excel</button>
+          </div>
+        </div>
+        <div id="dpo-files" class="mb-3"></div>
+        <div class="seg mb-4"><button id="dpo-tab-daily" class="on" onclick="window.dpoTab('daily')">Laporan Harian</button><button id="dpo-tab-sum" onclick="window.dpoTab('sum')">Summary</button></div>
+        <div id="dpo-body"></div>
+      </section>
+
+
+      <section id="sec-prod" class="section hidden" aria-labelledby="t-prod">
+        <div class="page-head">
+          <div>
+            <div class="flex flex-wrap items-center gap-3"><h1 class="h1" id="t-prod">Productivity</h1><span class="badge b-green">Summary</span></div>
+            <p class="text-[13px] muted mt-1 max-w-3xl">Ringkasan <b>Grand Total Amount</b> dari sheet Summary bulan (upload file Excel harian / bulanan), dapat difilter per tanggal, per bulan, maupun per tahun.</p>
+          </div>
+          <div class="flex flex-wrap items-end gap-2">
+            <div class="field"><label for="prod-year">Tahun</label><select id="prod-year" class="input tnum" style="min-width:118px" onchange="window.prodSetYear(this.value)"></select></div>
+            <div class="field"><label for="prod-month">Bulan</label><select id="prod-month" class="input" style="min-width:155px" onchange="window.prodSetMonth(this.value)"></select></div>
+            <div class="field"><label>Tampilan</label>
+              <div class="seg" style="margin:0">
+                <button type="button" id="prod-mode-day" class="on" onclick="window.prodSetMode('day')">Per Tanggal</button>
+                <button type="button" id="prod-mode-month" onclick="window.prodSetMode('month')">Per Bulan</button>
+                <button type="button" id="prod-mode-year" onclick="window.prodSetMode('year')">Per Tahun</button>
+              </div>
+            </div>
+            <input id="prod-file-in" type="file" accept=".xlsx,.xlsm,.xls" multiple class="hidden" onchange="window.prodHandleUpload(this.files)">
+            <button id="prod-up-btn" class="btn btn-primary" onclick="window.prodTriggerUpload()" title="Upload file Excel Summary Productivity (harian / bulanan)"><i data-lucide="upload" class="i-sm"></i>Upload Excel</button>
+            <button class="btn btn-soft btn-icon" onclick="window.prodSync()" title="Muat ulang data" aria-label="Muat ulang"><i data-lucide="refresh-cw" class="i-sm"></i></button>
+            <button class="btn btn-soft" onclick="window.prodExportExcel()"><i data-lucide="download" class="i-sm"></i>Export Excel</button>
+          </div>
+        </div>
+        <div id="prod-status"></div>
+        <div id="prod-charts" class="prod-charts-grid mb-4"></div>
+      </section>
+
+      <section id="sec-reward" class="section hidden" aria-labelledby="t-reward">
+        <div class="page-head">
+          <div><div class="flex flex-wrap items-center gap-3"><h1 class="h1" id="t-reward">Reward System</h1><span class="badge b-admin"><i data-lucide="lock" class="i-sm"></i>Khusus Super Admin</span></div>
+            <p class="text-[13px] muted mt-1 max-w-3xl">Penilaian mingguan (Jumat s/d Kamis, closing setiap Kamis).</p></div>
+          <div class="flex flex-wrap items-end gap-2">
+            <div class="field"><label for="rw-week">Periode Closing (Jumat-Kamis)</label><select id="rw-week" class="input" style="min-width:230px" onchange="window.rwPickWeek(this.value)"></select></div>
+            <div class="field"><label for="rw-from">Dari (Jum)</label><input id="rw-from" type="date" class="input tnum" style="width:142px" onchange="window.rwSetRange()"></div>
+            <div class="field"><label for="rw-to">Sampai (Kam)</label><input id="rw-to" type="date" class="input tnum" style="width:142px" onchange="window.rwSetRange()"></div>
+            <button class="btn btn-soft btn-icon" onclick="window.rwReload(true)" title="Muat ulang folder Drive" aria-label="Muat ulang"><i data-lucide="refresh-cw" class="i-sm"></i></button>
+            <button id="rw-sync-all" class="btn btn-secondary" onclick="window.rwSyncAll()"><i data-lucide="cloud-download" class="i-sm"></i>Sync Semua Drive</button>
+            
+            <button id="rw-dl" class="btn btn-primary" onclick="window.rwExportExcel()"><i data-lucide="download" class="i-sm"></i>Export Excel</button>
+          </div>
+        </div>
+        <div id="rw-sources" class="mb-4"></div>
+        <div id="rw-params-bar" class="mb-4"></div>
+        <div class="seg mb-4">
+          <button id="rw-tab-rank" class="on" onclick="window.rwSetTab('rank')">Ranking &amp; Juara</button>
+          <button id="rw-tab-detail" onclick="window.rwSetTab('detail')">Detail Harian</button>
+          <button id="rw-tab-inv" onclick="window.rwSetTab('inv')">Tracking Inventory</button>
+        </div>
+        <div id="rw-body"></div>
+      </section>
+
+      <section id="sec-mutasi" class="section hidden" aria-labelledby="t-mutasi">
+        <div class="text-xs font-semibold tracking-[.06em] uppercase muted mb-2"><span class="bk-plant">Plant</span> / Operasional IE / <span class="text-[#006B28]">Mutasi Line</span></div>
+        <div class="page-head">
+          <div><div class="flex flex-wrap items-center gap-3"><h1 class="h1" id="t-mutasi">Mutasi Line</h1><span class="badge b-admin"><i data-lucide="lock" class="i-sm"></i>Akses Khusus Admin</span></div>
+            <p class="muted mt-1 max-w-3xl">Memindahkan seluruh data pengamatan (Bank Data) dari satu line ke line lain. Jika line tujuan sudah punya data, data kedua line saling ditukar.</p></div>
+          <div class="card-dark px-5 py-3"><div class="text-xs" style="color:#7A9B87">Target Imbas</div><div class="font-semibold flex items-center gap-2" id="mt-target"><span class="w-2 h-2 rounded-full bg-[#4ADE80]"></span>-</div></div>
+        </div>
+        <form id="mt-form" class="card p-5 sm:p-6" onsubmit="window.handleMutasi(event)" novalidate>
+          <div class="flex flex-wrap items-start gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center bg-[#006B28]"><i data-lucide="arrow-left-right" class="text-white"></i></div>
+            <div class="flex-1"><h2 class="h2">Form Mutasi Line</h2><p class="text-[13px] muted">Pilih line asal dan line tujuan. Semua data pengamatan line asal ikut pindah.</p></div>
+          </div>
+          <div id="mt-alert" class="form-alert hidden mt-4" role="alert"></div>
+          <div class="mt-row gap-4 mt-5 items-start">
+            <div class="field"><label for="mt-asal" class="req">Line Asal</label><select id="mt-asal" class="input" onchange="window.mutasiAsalChanged()"></select><p class="text-[13px] muted mt-1.5" id="mt-asal-info">&nbsp;</p></div>
+            <div class="flex hide-lg flex-col items-center pt-6"><div class="w-12 h-12 rounded-full flex items-center justify-center bg-[#006B28] text-white"><i data-lucide="arrow-right-left" id="mt-arrow"></i></div><span class="text-xs muted mt-1" id="mt-mode">Pindah</span></div>
+            <div class="field"><label for="mt-tujuan" class="req">Line Tujuan</label><select id="mt-tujuan" class="input" onchange="window.mutasiPreview()"></select><p class="text-[13px] muted mt-1.5" id="mt-tujuan-info">&nbsp;</p></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-4 mt-2">
+            <div class="space-y-4"><div class="field"><label for="mt-mdate" class="req">Tanggal Mutasi</label><input id="mt-mdate" type="date" class="input tnum"><p class="text-[13px] muted mt-1.5">Tanggal mutasi dilakukan / dicatat.</p></div><div class="field"><label for="mt-date" class="req">Tanggal Aktif</label><input id="mt-date" type="date" class="input tnum" onchange="window.mutasiPreview()"><p class="text-[13px] muted mt-1.5" id="mt-date-info">Data sebelum tanggal aktif tetap milik line semula; data sejak tanggal aktif dipindah.</p></div></div>
+            <div class="field"><label for="mt-note" class="req">Alasan &amp; Keterangan Mutasi</label><textarea id="mt-note" class="input" maxlength="300" placeholder="cth: Line 12 dipindah ke gedung B, nomor line berubah menjadi Line 40." oninput="document.getElementById('mt-count').textContent=this.value.length"></textarea><p class="text-xs muted2 text-right mt-1"><span id="mt-count">0</span> / 300 karakter</p></div>
+          </div>
+          <div class="card-tint p-4 mt-3 flex gap-3">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-[#006B28] shrink-0"><i data-lucide="shield-check" class="i-sm text-white"></i></div>
+            <div class="text-[13.5px] text-[#14532D]"><b>Aturan Mutasi Line</b> <span class="badge b-gray ml-1">SYSTEM RULE</span><br>Seluruh data <b>Line Asal</b> dan <b>Line Tujuan</b> saling <b>ditukar</b>: Cycle Time / Bank Data, layout, parameter Cycle Time Report, Daily Potensial Output, Summary dan Reward System. Data berdasarkan tanggal hanya ditukar bila bertanggal <b>sebelum Tanggal Aktif</b>. Master proses mengikuti Style. Setiap mutasi tercatat di riwayat.</div>
+          </div>
+          <div class="flex flex-wrap justify-end gap-3 mt-5"><button type="button" class="btn btn-soft btn-xl !text-base" onclick="window.mutasiReset()"><i data-lucide="rotate-ccw"></i>Reset Form</button><button type="submit" class="btn btn-primary btn-xl !text-base"><i data-lucide="circle-check"></i>Proses &amp; Simpan Mutasi</button></div>
+        </form>
+        <div class="card p-5 sm:p-6 mt-5">
+          <div class="flex flex-wrap items-start gap-3 justify-between">
+            <div class="flex gap-3"><div class="w-11 h-11 rounded-xl flex items-center justify-center bg-[#EEF3F0]"><i data-lucide="history"></i></div><div><h2 class="h2 flex flex-wrap items-center gap-2">Riwayat Mutasi Line <span class="badge b-gray" id="mt-total">0</span></h2><p class="text-[13px] muted">Audit log setiap perpindahan Style antar line.</p></div></div>
+            
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-3 mt-4 p-3 rounded-xl bg-[#F2F7F4]">
+            <div class="input-icon"><i data-lucide="search"></i><input id="mh-q" class="input !bg-white" placeholder="Cari berdasarkan line, keterangan, atau admin..." oninput="window.debounced('mh',window.renderMutasiHistory)" aria-label="Cari riwayat mutasi"></div>
+            <input id="mh-from" type="date" class="input !bg-white tnum" onchange="window.renderMutasiHistory()" aria-label="Dari tanggal">
+            <input id="mh-to" type="date" class="input !bg-white tnum" onchange="window.renderMutasiHistory()" aria-label="Sampai tanggal">
+          </div>
+          <div class="tbl-wrap mt-4" id="mh-table"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3 mt-3" id="mh-pager"></div>
+        </div>
+      </section>
+
+      
+      <section id="sec-users" class="section hidden" aria-labelledby="t-users">
+        <div class="text-sm muted mb-2 flex items-center gap-2"><span class="bk-plant">Plant</span><i data-lucide="chevron-right" class="i-sm"></i>Pengaturan Sistem<i data-lucide="chevron-right" class="i-sm"></i><span class="font-semibold text-[#006B28]">Manajemen User</span></div>
+        <div class="page-head">
+          <div class="flex flex-wrap items-center gap-3"><h1 class="h1" id="t-users">Manajemen Pengguna &amp; Hak Akses</h1><span class="pill !bg-[#E4EDE7] text-[13px]"><span class="w-2 h-2 rounded-full bg-[#22A447]"></span>Total <b id="us-total" class="tnum">0</b> Pengguna</span></div>
+          <button class="btn btn-primary btn-xl !text-base" onclick="window.openUserModal()"><i data-lucide="user-plus"></i>Tambah Pengguna Baru</button>
+        </div>
+        <div id="us-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        <div class="card p-4 mt-4 flex flex-wrap gap-3 items-center">
+          <div class="input-icon flex-1 min-w-[240px]"><i data-lucide="search"></i><input id="us-q" class="input" placeholder="Cari nama lengkap, username, atau NIK" oninput="window.debounced('us',window.renderUsers)"></div>
+          <select id="us-role" class="input !w-auto" onchange="window.renderUsers()" aria-label="Filter role"><option value="">Semua Role (Admin, Observer, Viewer)</option><option>Admin</option><option>Observer</option><option>Viewer</option></select>
+          <select id="us-status" class="input !w-auto" onchange="window.renderUsers()" aria-label="Filter status"><option value="">Semua Status (Aktif &amp; Nonaktif)</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select>
+          <span id="us-chips" class="flex gap-2 flex-wrap w-full"></span>
+        </div>
+        <div class="card mt-4"><div class="tbl-wrap" id="us-table"></div><div class="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-[#EEF3F0]" id="us-pager"></div></div>
+        <div class="card-dark p-6 mt-5 flex flex-wrap items-center gap-5">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:#172A20"><i data-lucide="shield-check" style="color:#4ADE80"></i></div>
+          <div class="flex-1 min-w-[260px]"><h3 class="text-[18px] font-semibold">Kebijakan Otentikasi &amp; Akses</h3><p class="text-[14px] mt-1" style="color:#9DB8A8">Kata sandi disimpan sebagai hash SHA-256. Setiap aksi di server memeriksa role pengguna, dan akun nonaktif langsung kehilangan akses pada permintaan berikutnya.</p></div>
+          
+        </div>
+      </section>
+      <footer class="no-print text-center text-[12px] muted2 mt-10 pb-6" data-no-i18n><span data-ct-credit></span></footer>
+    </main>
+  </div>
+</div>
+
+
+<div id="print-preview" class="hidden fixed inset-0 z-[70] overflow-auto scroll-thin" style="background:#E4EDE7;overscroll-behavior:contain">
+  <div class="sticky top-3 z-10 mx-auto max-w-[980px] px-3 no-print">
+    <div class="card-dark rounded-[28px] px-5 py-3 flex flex-wrap items-center gap-3">
+      <button class="btn btn-ghost !text-[#9DB8A8] hover:!bg-[#172A20] hover:!text-white" onclick="window.closePrintPreview()"><i data-lucide="arrow-left"></i>Kembali ke Laporan</button>
+      <span class="flex items-center gap-2 font-semibold"><span class="w-2 h-2 rounded-full bg-[#4ADE80]"></span>Mode Pratinjau Cetak Resmi (<span id="print-orient">Letter</span> &middot; Fit 1 halaman)</span>
+      <button class="btn btn-primary ml-auto" onclick="window.printNow('print-sheet', { orient: window.appState.ui.printOrient })"><i data-lucide="printer"></i>Cetak</button><button class="btn btn-secondary" id="pp-pdf-btn" onclick="window.saveReportPdf(true)"><i data-lucide="file-down"></i>Save PDF</button>
+    </div>
+  </div>
+  <div class="py-6 px-3"><div id="print-sheet" class="print-sheet"></div></div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-zone" aria-live="polite" aria-atomic="false"></div>
 <script src="shared/sb.js"></script>
 <script src="shared/drafts.js"></script>
-<script src="shared/i18n.js"></script>
 <script src="host.js"></script>
-<script src="i18n.js"></script>
-<script src="demo.js"></script>
 <script src="keys.js"></script>
-<script src="sheet.js"></script>
-<script src="observe.js"></script>
-<script src="workers.js"></script>
-<script src="report.js"></script>
-<script src="app.js"></script>
-</body></html>
+<script src="gas.js"></script>
+<script src="server.js"></script>
+<script src="corp.js"></script>
+<script src="bridge.js"></script>
+<script src="ui.js"></script>
+<script src="ui-after.js"></script>
+</body>
+</html>

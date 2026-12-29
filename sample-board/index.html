@@ -17,7 +17,7 @@
 <div id="demoBar" class="demo-bar" data-notr hidden data-t="demoBar"></div>
 <header class="appbar">
  <button type="button" id="sidebarToggle" class="flat" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <div class="brand"><img class="brand-logo" id="firmLogo" src="icons/icon.svg" alt=""><h1>Monitor Produksi PPS</h1></div>
+ <div class="brand"><img class="brand-logo" id="firmLogo" src="icons/icon.svg" alt=""><h1>Monitor Produksi</h1></div>
 
  <div class="appbar-clock"><time id="wallClock" title="Waktu Indonesia Barat"><span id="wallTime">--:--</span><span class="wall-sep" aria-hidden="true">·</span><span id="wallDate">—</span></time><span id="feedback" aria-live="polite">Menghubungkan ke dashboard lokal…</span></div>
  <button type="button" id="tvLine" data-notr hidden></button>
@@ -66,7 +66,7 @@
  </section>
  <section class="monthly-screen card" id="monthlyScreen" aria-labelledby="monthlyScreenTitle">
   <div class="zone-head monthly-screen-head">
-   <h2 id="monthlyScreenTitle">Summary Order Line PPS</h2>
+   <h2 id="monthlyScreenTitle">Summary Order Line</h2>
    <span class="monthly-screen-note">3 bulan terakhir · per bulan start · qty pcs</span>
   </div>
   <div id="monthlyCards" class="monthly-cards"></div>
@@ -180,7 +180,7 @@
  <div id="screenTimer" class="screen-timer" aria-hidden="true"><span></span></div>
 </main>
 <main id="orderWorkspace" class="order-workspace" hidden>
- <header class="desk-heading"><div><h2 id="deskTitle" tabindex="-1">Detail Order Jalan</h2><p class="secondary">Schedule PPS</p></div><span class="desk-right"><button type="button" class="flat" id="deskDownload" data-notr data-t="dl" hidden></button><span id="deskCount" class="desk-count" aria-live="polite"></span></span></header>
+ <header class="desk-heading"><div><h2 id="deskTitle" tabindex="-1">Detail Order Jalan</h2><p class="secondary">Schedule</p></div><span class="desk-right"><button type="button" class="flat" id="deskDownload" data-notr data-t="dl" hidden></button><span id="deskCount" class="desk-count" aria-live="polite"></span></span></header>
  <div class="desk-grid">
   <section class="card desk-list" aria-label="Daftar order">
    <div class="desk-filters">
@@ -205,7 +205,7 @@
 <main id="filesWorkspace" class="own" data-notr hidden></main>
 <main id="linesWorkspace" class="own" data-notr hidden></main>
 <main id="summaryWorkspace" hidden>
- <header class="desk-heading"><div><h2 id="summaryTitle" tabindex="-1">Summary Schedule</h2><p class="secondary">Schedule PPS</p></div><span id="sumResult" class="desk-count" aria-live="polite"></span></header>
+ <header class="desk-heading"><div><h2 id="summaryTitle" tabindex="-1">Summary Schedule</h2><p class="secondary">Schedule</p></div><span id="sumResult" class="desk-count" aria-live="polite"></span></header>
  <form id="sumFilters" class="card sum-filters" aria-label="Filter Summary">
   <label>Periode berdasarkan<select id="sumDateField"><option value="start">Start</option><option value="finish">Finish</option><option value="setmat">Setmat</option></select></label>
   <label>Dari<input id="sumFrom" type="date"></label>
@@ -314,8 +314,8 @@
   <div class="display-field"><label for="displayMainScreen">Tampilan utama</label><input id="displayMainScreen" name="mainScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
   <div class="display-field"><label for="displayRunningScreen">Running</label><input id="displayRunningScreen" name="runningScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
   <div class="display-field"><label for="displayPreparationScreen">Preparation</label><input id="displayPreparationScreen" name="preparationScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
-  <div class="display-field"><label for="displayMonthlyScreen">Summary Order Line PPS</label><input id="displayMonthlyScreen" name="monthlyScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
-  <p class="secondary">Tampilan utama, Running, Preparation, dan Summary Order Line PPS bergantian otomatis selama di menu Dashboard. Isi 0 pada salah satu agar tampilan itu dilewati.</p>
+  <div class="display-field"><label for="displayMonthlyScreen">Summary Order Line</label><input id="displayMonthlyScreen" name="monthlyScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
+  <p class="secondary">Tampilan utama, Running, Preparation, dan Summary Order Line bergantian otomatis selama di menu Dashboard. Isi 0 pada salah satu agar tampilan itu dilewati.</p>
   <p class="secondary">Di layar Running dan Preparation, tiap style tampil otomatis 7 detik bila jumlahnya 10 atau kurang, dan 5 detik bila lebih dari 10. Layar bertahan sampai semua style tampil sekali, tidak kurang dari durasi Running/Preparation di atas.</p>
   <div class="display-field"><label for="displayPrep">Kartu kiri</label><input id="displayPrep" name="preparation" type="number" min="1" max="86400" step="1" required><span>detik</span></div>
   <div class="display-field"><label for="displayRunning">Order Jalan Utama</label><input id="displayRunning" name="running" type="number" min="1" max="86400" step="1" required><span>detik</span></div>

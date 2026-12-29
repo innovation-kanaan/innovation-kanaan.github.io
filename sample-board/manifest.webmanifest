@@ -1,8 +1,8 @@
 {
   "id": "/sample-board/",
-  "name": "Sample board",
-  "short_name": "Sample board",
-  "description": "Sample board",
+  "name": "Line board",
+  "short_name": "Line board",
+  "description": "Line board",
   "start_url": "/sample-board/",
   "scope": "/sample-board/",
   "display": "standalone",

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="id" data-bs-theme="light">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.googleapis.com; connect-src 'self' https://tidzulhmfcsupzxoxicd.supabase.co https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; media-src 'self' blob:; font-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#33424e">
+<title>Sample board</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="adminlte.min.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="own.css">
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary is-starting">
+<div id="gate" data-notr><div class="gate-box"><img src="icons/icon.svg" alt="" width="56" height="56"><h1 data-t="app"></h1><div id="gateText"><p data-t="loading"></p></div></div></div>
+<div id="demoBar" class="demo-bar" data-notr hidden data-t="demoBar"></div>
+<header class="appbar">
+ <button type="button" id="sidebarToggle" class="flat" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <div class="brand"><img class="brand-logo" id="firmLogo" src="icons/icon.svg" alt=""><h1>Monitor Produksi</h1></div>
+
+ <div class="appbar-clock"><time id="wallClock" title="Waktu Indonesia Barat"><span id="wallTime">--:--</span><span class="wall-sep" aria-hidden="true">·</span><span id="wallDate">—</span></time><span id="feedback" aria-live="polite">Menghubungkan ke dashboard lokal…</span></div>
+ <button type="button" id="tvLine" data-notr hidden></button>
+ <div class="screen-arrows" aria-label="Pergantian layar"><button type="button" id="screenPrev" aria-label="Layar sebelumnya" title="Layar sebelumnya: utama / Running / Preparation / Summary"><span aria-hidden="true">‹</span></button><button type="button" id="screenNext" aria-label="Layar berikutnya" title="Layar berikutnya: utama / Running / Preparation / Summary"><span aria-hidden="true">›</span></button></div>
+ <div class="toolbar"><button id="refresh" aria-label="Muat ulang" title="Muat ulang" class="upload" type="button"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5m5 0a8 8 0 1 0-2 5"/></svg><span>Muat ulang</span></button>
+ <button id="switchScreen" type="button" class="motion" aria-pressed="false" aria-label="Ganti tampilan" title="Ganti tampilan: utama / detail full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13m0 0-3-3m3 3-3 3M20 17H7m0 0 3-3m-3 3 3 3"/></svg><span>Ganti tampilan</span></button>
+ <button id="openDisplaySettings" type="button" class="motion" aria-haspopup="dialog" aria-label="Durasi Tampilan" title="Durasi Tampilan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg><span>Durasi</span></button>
+ <button id="motion" class="motion" type="button" aria-pressed="false" aria-label="Jeda gerak" title="Jeda gerak"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="motionIcon" d="M9 5v14m6-14v14"/></svg><span>Jeda gerak</span></button>
+ <button id="fullscreen" class="fullscreen" type="button" aria-label="Mode monitor" title="Mode monitor"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span>Mode monitor</span></button>
+ </div>
+</header>
+<div id="scheduleError" class="schedule-error" role="alert" hidden></div>
+<aside class="workspace-sidebar" id="sidebar">
+ <nav aria-label="Menu dashboard">
+  <button type="button" data-view="dashboard" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>Dashboard</span></button>
+  <button type="button" data-view="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4M8 14h3m2 0h3m-8 3h3"/></svg><span>Schedule</span><strong id="sideSchedule">0</strong></button>
+  <button type="button" data-view="summary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m4 4V8m4 8V5"/></svg><span>Summary</span></button>
+  <button type="button" data-view="Jalan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 10 7-10 7z"/></svg><span>Detail Order Jalan</span><strong id="sideRunning">0</strong></button>
+  <button type="button" data-view="Persiapan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg><span>Detail Order Persiapan</span><strong id="sidePrep">0</strong></button>
+  <button type="button" data-view="quality"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Quality Concern</span><strong id="sideQuality">0</strong></button>
+ </nav>
+ <div class="side-own" data-notr>
+  <button type="button" data-view="entry" id="sideEntry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M9.5 5v14"/></svg><span data-t="n_entry"></span></button>
+  <button type="button" data-view="files" id="sideFiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 15v4h14v-4"/></svg><span data-t="n_files"></span></button>
+  <button type="button" data-view="lines" id="sideLines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4M7 9h5M7 12h8"/></svg><span data-t="n_lines"></span></button>
+ </div>
+ <div class="side-foot" data-notr>
+  <p id="corp"></p>
+  <button type="button" id="swap" hidden data-t="swap"></button>
+  <select id="lang" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option><option value="vi">Tiếng Việt</option><option value="id">Indonesia</option></select>
+  <a href="manual.html" target="_blank" rel="noopener" data-t="help"></a>
+  <a href="/home/" data-t="home"></a>
+  <button type="button" id="out" data-t="logout"></button>
+ </div>
+</aside>
+<main id="dashboard" class="screen-main">
+ <div class="production-grid">
+ <section class="detail-screen card" id="detailScreen" aria-labelledby="detailScreenTitle">
+  <div class="zone-head detail-screen-head">
+   <h2 id="detailScreenTitle">Running</h2>
+   <span class="detail-updated"><i aria-hidden="true"></i><span id="detailUpdated"></span></span>
+   <div class="panel-nav detail3-nav" aria-label="Navigasi detail style"><button type="button" id="detailPrev" class="panel-arrow" aria-label="Style sebelumnya" title="Style sebelumnya" disabled><span aria-hidden="true">‹</span></button><span id="detailPosition" class="detail-position">0 / 0</span><button type="button" id="detailNext" class="panel-arrow" aria-label="Style berikutnya" title="Style berikutnya" disabled><span aria-hidden="true">›</span></button></div>
+  </div>
+  <div id="detailStage" class="detail-stage"></div>
+  <div id="detailTimer" class="detail-timer" aria-hidden="true" hidden><span></span></div>
+ </section>
+ <section class="monthly-screen card" id="monthlyScreen" aria-labelledby="monthlyScreenTitle">
+  <div class="zone-head monthly-screen-head">
+   <h2 id="monthlyScreenTitle">Summary Order Line</h2>
+   <span class="monthly-screen-note">3 bulan terakhir · per bulan start · qty pcs</span>
+  </div>
+  <div id="monthlyCards" class="monthly-cards"></div>
+ </section>
+ <section class="prep card" id="preparation" aria-labelledby="prepTitle">
+  <header class="zone-head report-head">
+   <div><h2 id="prepTitle">Order Persiapan</h2><p id="prepSubtitle" class="secondary">Semua order Persiapan</p></div>
+  </header>
+  <div id="finishedReport" class="prep-list" hidden>
+   <div class="prep-head">
+    <div class="prep-order-count">
+     <span id="finishedDateRange"></span>
+     <strong id="finishedCount"></strong>
+    </div>
+   </div>
+   <div id="finishedScroll" class="prep-order-scroll">
+    <div id="finishedOrders" class="prep-order-list"></div>
+    <div id="finishedRepeat" class="prep-order-list" aria-hidden="true" hidden></div>
+   </div>
+  </div>
+  <div id="prepList" class="prep-list">
+   <div class="prep-head">
+    <div class="prep-order-count">
+     <span id="tableMeta"></span>
+     <div class="panel-nav" aria-label="Navigasi daftar Persiapan">
+      <button id="overdueLink" type="button" class="flat" aria-pressed="false">Terlambat <span id="overdueCount">0</span></button>
+      <button id="autoPrep" type="button" class="flat" aria-pressed="false">Gulir</button>
+      <button id="prepPrev" type="button" class="panel-arrow" aria-controls="scroll" aria-label="Order Persiapan sebelumnya" disabled>‹</button>
+      <button id="prepNext" type="button" class="panel-arrow" aria-controls="scroll" aria-label="Order Persiapan berikutnya" disabled>›</button>
+     </div>
+    </div>
+   </div>
+   <div class="prep-order-scroll" id="scroll">
+    <div id="prepRows" class="prep-order-list"></div>
+    <div id="prepRepeat" class="prep-order-list" aria-hidden="true" hidden></div>
+   </div>
+  </div>
+  <div id="prepCycleTimer" class="prep-cycle-timer" aria-hidden="true" hidden><span></span></div>
+ </section>
+  <section class="featured-panel card" id="running" aria-labelledby="featuredTitle">
+    <div class="zone-head featured-head">
+     <h2 id="featuredTitle">Order Jalan Utama</h2>
+     <div class="panel-head-end"><span class="zone-meta featured-meta"><span id="featuredPosition"></span><span id="orderTimerText" hidden></span></span><div class="panel-nav" aria-label="Navigasi Order Jalan"><button type="button" id="orderPrev" class="panel-arrow" aria-controls="featuredOrder" aria-label="Order Jalan sebelumnya" title="Order Jalan sebelumnya" disabled><span aria-hidden="true">‹</span></button><button type="button" id="orderNext" class="panel-arrow" aria-controls="featuredOrder" aria-label="Order Jalan berikutnya" title="Order Jalan berikutnya" disabled><span aria-hidden="true">›</span></button></div></div>
+    </div>
+    <div class="featured-content" id="featuredOrder"></div>
+    <div class="running-styles">
+     <strong id="runningStyleCount" class="running-style-count">RUNNING</strong>
+     <div id="runningStyleLane" class="running-style-lane" aria-label="Daftar style berjalan">
+      <div id="runningStyleTrack" class="running-style-track"></div>
+     </div>
+    </div>
+   <div id="orderTimer" class="order-timer" role="progressbar" aria-label="Waktu tersisa sebelum kartu berganti" aria-valuemin="0" hidden><span></span></div>
+  </section>
+ <section class="quality-panel card" id="qualityPane" aria-labelledby="qualityTitle">
+  <div class="quality-panel-head">
+    <h2 id="qualityTitle">Quality Concern &amp; Defect Issue <span id="qualityPanelStyle" class="quality-panel-style" hidden></span></h2><div class="panel-nav" aria-label="Navigasi Materi Quality Concern"><button type="button" id="issuePrev" class="panel-arrow" aria-controls="qualityRailViewport" aria-label="Materi Quality Concern sebelumnya" title="Materi Quality Concern sebelumnya" disabled><span aria-hidden="true">‹</span></button><button type="button" id="issueNext" class="panel-arrow" aria-controls="qualityRailViewport" aria-label="Materi Quality Concern berikutnya" title="Materi Quality Concern berikutnya" disabled><span aria-hidden="true">›</span></button></div>
+  </div>
+  <div class="quality-split">
+   <figure id="qualityRequestFrame" class="quality-request-frame quality-zone-top" aria-label="Defect Issue">
+    <figcaption class="quality-zone-head"><span>Defect Issue</span><strong id="qualityRequestTitle"></strong><span id="defectCounter" class="zone-counter"></span><span class="zone-nav"><button type="button" id="defectPrev" aria-label="Foto Defect Issue sebelumnya" title="Foto sebelumnya" disabled>‹</button><button type="button" id="defectNext" aria-label="Foto Defect Issue berikutnya" title="Foto berikutnya" disabled>›</button></span></figcaption>
+    <button type="button" id="qualityRequestImage" class="quality-request-image qc-card-open" aria-haspopup="dialog" aria-label="Perbesar foto Request" title="Perbesar foto Request"></button>
+    <p id="qualityRequestEmpty" class="quality-zone-empty">Mencari foto Defect Issue…</p><span class="zone-hint">Klik untuk perbesar</span><div class="zone-progress" aria-hidden="true"><i id="defectProgress"></i></div>
+   </figure>
+   <div class="quality-zone-bottom" aria-label="PowerPoint Quality Concern untuk style berjalan">
+    <div class="quality-zone-head quality-bottom-head"><span>Quality Concern</span><strong id="qualityBottomTitle"></strong><span id="qualityCounter" class="zone-counter"></span><span class="zone-nav"><button type="button" id="qualityPrev" aria-label="Quality Concern sebelumnya" title="Sebelumnya" disabled>‹</button><button type="button" id="qualityNext" aria-label="Quality Concern berikutnya" title="Berikutnya" disabled>›</button></span></div>
+    <div class="quality-rail-viewport" id="qualityRailViewport">
+     <div class="quality-rail" id="qualityRail" aria-label="Daftar presentasi Quality Concern"></div>
+     <p id="qualityRailEmpty" class="empty quality-waiting">Menunggu PowerPoint Quality Concern untuk style berjalan…</p>
+     <span class="zone-hint">Klik untuk perbesar</span><div class="zone-progress" aria-hidden="true"><i id="qualityProgress"></i></div>
+    </div>
+   </div>
+  </div>
+  <div id="qualityParking" hidden>
+  <div id="qualityViewport" class="quality-preview">
+   <div id="qualityFrame" class="quality-frame">
+    <span id="qualityPreviewEmpty" class="quality-preview-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 2.5-5 2.5zM12 17v3m-4 0h8"/></svg><span id="qualityPreviewEmptyText">Menyiapkan slide…</span></span>
+    <button type="button" id="qualityOpenMedia" class="qc-card-open qc-card-video-open" aria-haspopup="dialog" aria-label="Buka slide PowerPoint" hidden>
+    <video id="qualityVideo" muted playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-label="Animasi PowerPoint order terpilih" hidden></video>
+    <img id="qualitySlideImage" class="quality-slide-image" alt="Slide PowerPoint order terpilih" hidden>
+    </button>
+   </div>
+  </div>
+  </div>
+  <div class="quality-panel-foot">
+    <div class="quality-controls">
+      <button id="qualityPause" class="flat primary" type="button" disabled>Putar</button>
+      <div class="quality-timeline">
+        <input id="qualitySeek" type="range" min="0" max="0" value="0" step="0.1" disabled aria-label="Posisi pemutaran">
+        <span id="qualityTime">0:00 / 0:00</span>
+      </div>
+      <details id="qualityOptions" class="quality-options">
+        <summary class="flat" aria-label="Opsi pemutaran Quality Concern" title="Opsi pemutaran">⋯</summary>
+        <div class="quality-options-popover">
+          <label class="quality-auto"><input id="qualityAuto" type="checkbox" checked> Rotasi Quality Concern</label>
+          <div class="quality-buttons">
+            <button id="qualityRewind" class="flat" type="button" aria-label="Mundur 5 detik" disabled>−5 dtk</button>
+            <button id="qualityForward" class="flat" type="button" aria-label="Maju 5 detik" disabled>+5 dtk</button>
+            <select id="qualitySpeed" aria-label="Kecepatan pemutaran" disabled><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option></select>
+            <button id="qualityTurn" class="flat" type="button" title="Putar tampilan searah jarum jam" disabled>Putar 90°</button>
+            <button id="qualitySound" class="flat" type="button" aria-pressed="false" disabled>Suara</button>
+          </div>
+          <p class="quality-status" id="qualityStatus"></p>
+        </div>
+      </details>
+    </div>
+    <p class="quality-status quality-notice" id="qualityNotice" aria-live="polite">Menyiapkan slide…</p>
+    <p id="qualityRequestNotice" class="quality-status quality-notice" aria-live="polite" hidden></p>
+  </div>
+ </section>
+ </div>
+ <div id="screenTimer" class="screen-timer" aria-hidden="true"><span></span></div>
+</main>
+<main id="orderWorkspace" class="order-workspace" hidden>
+ <header class="desk-heading"><div><h2 id="deskTitle" tabindex="-1">Detail Order Jalan</h2><p class="secondary">Schedule</p></div><span class="desk-right"><button type="button" class="flat" id="deskDownload" data-notr data-t="dl" hidden></button><span id="deskCount" class="desk-count" aria-live="polite"></span></span></header>
+ <div class="desk-grid">
+  <section class="card desk-list" aria-label="Daftar order">
+   <div class="desk-filters">
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><input type="search" id="deskQuery" aria-label="Cari order" placeholder="Cari style, buyer, atau KT-Order"></label>
+    <select id="deskStatus" aria-label="Filter status Schedule" hidden><option value="">Semua status</option></select>
+    <div class="desk-selects">
+     <select id="deskPriority" aria-label="Filter prioritas"><option value="">Semua prioritas</option><option value="TERLAMBAT">TERLAMBAT</option><option value="JATUH TEMPO">JATUH TEMPO</option><option value="TOP URGENT">TOP URGENT</option><option value="URGENT">URGENT</option><option value="NORMAL">NORMAL</option></select>
+     <select id="deskSort" aria-label="Urutkan order"><option id="deskWorkbookSort" value="workbook" hidden disabled>Urutan status</option><option value="finish">Finish terdekat</option><option value="buyer">Buyer A–Z</option><option value="priority">Prioritas</option></select>
+    </div>
+   </div>
+   <div id="deskOrders" class="desk-orders"></div>
+   <div class="desk-pagination">
+    <button type="button" id="deskPreviousPage" class="flat" aria-label="Halaman order sebelumnya">‹</button>
+    <span id="deskPageNumber" aria-live="polite"></span>
+    <button type="button" id="deskNextPage" class="flat" aria-label="Halaman order berikutnya">›</button>
+   </div>
+  </section>
+  <section class="card desk-detail compact-order-detail" id="deskDetail" aria-label="Informasi order"></section>
+ </div>
+</main>
+<main id="entryWorkspace" class="own" data-notr hidden></main>
+<main id="filesWorkspace" class="own" data-notr hidden></main>
+<main id="linesWorkspace" class="own" data-notr hidden></main>
+<main id="summaryWorkspace" hidden>
+ <header class="desk-heading"><div><h2 id="summaryTitle" tabindex="-1">Summary Schedule</h2><p class="secondary">Schedule</p></div><span id="sumResult" class="desk-count" aria-live="polite"></span></header>
+ <form id="sumFilters" class="card sum-filters" aria-label="Filter Summary">
+  <label>Periode berdasarkan<select id="sumDateField"><option value="start">Start</option><option value="finish">Finish</option><option value="setmat">Setmat</option></select></label>
+  <label>Dari<input id="sumFrom" type="date"></label>
+  <label>Sampai<input id="sumTo" type="date"></label>
+  <label>Status<select id="sumStatus"><option value="">Semua status</option></select></label>
+  <label>Buyer<select id="sumBuyer"><option value="">Semua buyer</option></select></label>
+  <label>Tipe order<select id="sumType"><option value="">Semua tipe</option></select></label>
+  <button id="sumReset" class="flat" type="reset">Reset filter</button>
+  <p id="sumNotice" role="status" hidden></p>
+ </form>
+ <div class="sum-metrics" aria-label="Ringkasan angka">
+  <div class="card sum-metric"><span class="sum-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg></span><span class="sum-metric-body"><span>Jumlah order</span><strong id="sumOrders">0</strong></span></div>
+  <div class="card sum-metric"><span class="sum-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg></span><span class="sum-metric-body"><span>Jumlah style</span><strong id="sumStyles">0</strong></span></div>
+  <div class="card sum-metric sum-metric-qty"><span class="sum-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="sum-metric-body"><span>Qty order</span><strong><span id="sumQty">0</span> <small>pcs</small></strong></span></div>
+  <div class="card sum-metric"><span class="sum-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5.5a3.5 3.5 0 0 1 0 6M17.5 15.3c2 .6 3.4 2 4 4.7"/></svg></span><span class="sum-metric-body"><span>Jumlah buyer</span><strong id="sumBuyers">0</strong></span></div>
+  <div class="card sum-metric"><span class="sum-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6"/></svg></span><span class="sum-metric-body"><span>Rata-rata progres</span><strong id="sumProgress">—</strong></span></div>
+ </div>
+ <div class="sum-grid">
+  <section class="card sum-chart sum-timeline" aria-labelledby="sumTrendTitle">
+   <div class="sum-card-head"><div><h3 id="sumTrendTitle">Tren periode</h3><p class="secondary" id="sumTrendNote"></p></div><select id="sumMetric" aria-label="Ukuran grafik"><option value="qty">Qty order</option><option value="orders">Jumlah order</option></select></div>
+   <div id="sumTrend" class="sum-timeline-bars"></div>
+  </section>
+  <section class="card sum-chart" aria-labelledby="sumStatusTitle">
+   <div class="sum-card-head"><h3 id="sumStatusTitle">Per status</h3></div><div id="sumStatusChart" class="sum-bars"></div>
+  </section>
+  <section class="card sum-chart" aria-labelledby="sumBuyerTitle">
+   <div class="sum-card-head"><h3 id="sumBuyerTitle">Qty order per buyer (pcs)</h3><span id="sumBuyerNote" class="secondary"></span></div><div id="sumBuyerChart" class="sum-bars"></div>
+  </section>
+  <section class="card sum-chart sum-breakdown" aria-labelledby="sumBreakdownTitle">
+   <div class="sum-card-head"><h3 id="sumBreakdownTitle">Rincian buyer dan status</h3><span id="sumBreakdownNote" class="secondary"></span></div>
+   <div class="table-scroll"><table><thead><tr><th scope="col">Buyer</th><th scope="col">Rincian status</th><th scope="col">Order</th><th scope="col">Style</th><th scope="col">Qty (pcs)</th><th scope="col">Rata-rata progres</th></tr></thead><tbody id="sumBreakdown"></tbody></table></div>
+  </section>
+ </div>
+</main>
+<main id="qualityWorkspace" hidden>
+ <header class="desk-heading"><div><h2 id="qcDeskTitle" tabindex="-1">Quality Concern</h2><p class="secondary" id="qcDeskSources">Semua PowerPoint yang tersedia</p></div><span id="qcDeskCount" class="desk-count" aria-live="polite"></span></header>
+ <div class="desk-grid">
+  <section class="card desk-list" aria-label="Buyer dan style">
+   <div class="desk-filters">
+    <label class="qc-desk-buyer">Buyer<select id="qcDeskBuyer" aria-label="Pilih buyer"></select></label>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><input type="search" id="qcDeskQuery" aria-label="Cari style Quality Concern" placeholder="Cari style"></label>
+   </div>
+   <div id="qcDeskStyles" class="desk-orders"></div>
+  </section>
+  <section class="card desk-detail qc-desk-player" aria-labelledby="qcDeskStyle">
+   <header class="qc-desk-heading"><div><span class="buyer" id="qcDeskSelectedBuyer"></span><h3 class="style" id="qcDeskStyle">Quality Concern</h3></div><label id="qcDeskFiles" class="qc-desk-buyer" hidden>PowerPoint<select id="qcDeskFile" aria-label="Pilih file PowerPoint"></select></label></header>
+   <div class="qc-desk-stage">
+    <button type="button" id="qcOpenSlide" class="qc-slide-open" aria-label="Tampilkan slide layar penuh" aria-haspopup="dialog" title="Tampilkan layar penuh" hidden><img id="qcDeskSlide" alt=""></button>
+    <video id="qcDeskVideo" controls playsinline preload="metadata" hidden aria-label="Video Quality Concern"></video>
+    <div id="qcDeskPlaceholder">Pilih style untuk melihat presentasinya.</div>
+   </div>
+   <div class="qc-slide-controls" id="qcSlideControls" hidden>
+    <button type="button" id="qcPrevSlide" class="flat" aria-label="Slide sebelumnya">‹</button>
+    <span id="qcSlideNumber" aria-live="polite"></span>
+    <button type="button" id="qcNextSlide" class="flat" aria-label="Slide berikutnya">›</button>
+    <button type="button" id="qcDeskPlayVideo" class="flat" hidden>Putar video</button>
+   </div>
+   <p class="secondary" id="qcDeskStatus" role="status"></p>
+  </section>
+ </div>
+</main>
+<dialog id="qcSlideDialog" aria-label="Slide Quality Concern layar penuh">
+ <div id="qcFullStage" class="qc-full-slide">
+  <form method="dialog" class="qc-full-close"><button type="submit" class="flat" aria-label="Tutup layar penuh" autofocus>×</button></form>
+  <img id="qcFullSlide" alt="">
+  <div class="qc-full-controls">
+   <button type="button" id="qcFullPrev" class="flat" aria-label="Slide sebelumnya">‹</button>
+   <span id="qcFullNumber" aria-live="polite"></span>
+   <button type="button" id="qcFullNext" class="flat" aria-label="Slide berikutnya">›</button>
+  </div>
+ </div>
+</dialog>
+<dialog id="qualityDetailDialog" aria-labelledby="qualityDetailTitle">
+ <div class="qc-full-slide qc-card-detail">
+  <header class="dialog-head">
+   <h2 id="qualityDetailTitle">Quality Concern &amp; Defect Issue</h2>
+   <div class="panel-nav detail3-nav" id="qualityDetailFiles" aria-label="Navigasi file Quality Concern" hidden>
+    <button id="qualityFilePrev" type="button" class="panel-arrow" aria-label="File sebelumnya">‹</button>
+    <span id="qualityFilePosition" aria-live="polite"></span>
+    <button id="qualityFileNext" type="button" class="panel-arrow" aria-label="File berikutnya">›</button>
+   </div>
+   <form method="dialog"><button type="submit" class="flat" autofocus>Tutup</button></form>
+  </header>
+  <div class="qc-card-detail-stage">
+   <img id="qualityDetailImage" alt="" hidden>
+   <p id="qualityDetailStatus" class="empty" role="status" hidden></p>
+  </div>
+  <div class="qc-full-controls" id="qualityDetailControls" hidden>
+   <button id="qualityDetailPrev" type="button" class="flat" aria-label="Slide sebelumnya">‹</button>
+   <span id="qualityDetailNumber" aria-live="polite"></span>
+   <button id="qualityDetailNext" type="button" class="flat" aria-label="Slide berikutnya">›</button>
+  </div>
+ </div>
+</dialog>
+<dialog id="visualDialog" aria-labelledby="visualTitle">
+  <div class="dialog-head">
+    <div><h2 id="visualTitle">Tampilan Tas</h2><span class="secondary" id="visualCaption"></span></div>
+    <div class="visual-actions"><button id="spin" type="button" class="flat" aria-pressed="true">Jeda</button><form method="dialog"><button class="flat" aria-label="Tutup tampilan tas">Tutup</button></form></div>
+  </div>
+    <div id="stage" class="stage"><canvas id="bag" width="444" height="336" tabindex="0" aria-label="Putar ilustrasi tas. Geser atau gunakan panah kiri dan kanan."></canvas><img id="photo" alt="Foto style" hidden><div id="imageState" class="image-state" hidden></div><span id="angleLabel" class="angle-label">Tampilan 360°</span></div>
+    <div id="angles" class="angles" aria-label="Pilihan sudut kamera"><button data-frame="0">Depan</button><button data-frame="9">Samping</button><button data-frame="14">Atas</button><button data-frame="21">Belakang</button></div>
+</dialog>
+<dialog id="displaySettingsDialog" aria-labelledby="displaySettingsTitle">
+ <form id="displaySettingsForm">
+  <h2 id="displaySettingsTitle">Durasi Tampilan</h2>
+  <div class="display-field"><label for="displayMainScreen">Tampilan utama</label><input id="displayMainScreen" name="mainScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
+  <div class="display-field"><label for="displayRunningScreen">Running</label><input id="displayRunningScreen" name="runningScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
+  <div class="display-field"><label for="displayPreparationScreen">Preparation</label><input id="displayPreparationScreen" name="preparationScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
+  <div class="display-field"><label for="displayMonthlyScreen">Summary Order Line</label><input id="displayMonthlyScreen" name="monthlyScreen" type="number" min="0" max="86400" step="1" required><span>detik</span></div>
+  <p class="secondary">Tampilan utama, Running, Preparation, dan Summary Order Line bergantian otomatis selama di menu Dashboard. Isi 0 pada salah satu agar tampilan itu dilewati.</p>
+  <p class="secondary">Di layar Running dan Preparation, tiap style tampil otomatis 7 detik bila jumlahnya 10 atau kurang, dan 5 detik bila lebih dari 10. Layar bertahan sampai semua style tampil sekali, tidak kurang dari durasi Running/Preparation di atas.</p>
+  <div class="display-field"><label for="displayPrep">Kartu kiri</label><input id="displayPrep" name="preparation" type="number" min="1" max="86400" step="1" required><span>detik</span></div>
+  <div class="display-field"><label for="displayRunning">Order Jalan Utama</label><input id="displayRunning" name="running" type="number" min="1" max="86400" step="1" required><span>detik</span></div>
+  <div class="display-field"><label for="displayPhoto">Quality Concern · Foto Request</label><input id="displayPhoto" name="photo" type="number" min="1" max="86400" step="1" required><span>detik</span></div>
+  <div class="display-field"><label for="displayPpt">Quality Concern · PowerPoint</label><input id="displayPpt" name="powerpoint" type="number" min="0" max="86400" step="1" aria-describedby="displayPptNote" required><span>detik</span></div>
+  <p id="displayPptNote" class="secondary">Isi 0 untuk memutar PowerPoint sampai selesai lalu mengulang selama style itu tampil. Angka lain adalah batas tayang sebelum mengulang.</p>
+  <p id="displaySettingsMessage" role="status" hidden></p>
+  <div class="display-actions">
+   <button type="button" id="displayCancel" class="flat">Batal</button>
+   <button type="submit" id="displaySave" class="flat primary">Simpan</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="orderDetailDialog" aria-labelledby="detailDialogTitle">
+ <header class="order-full-head"><h2 id="detailDialogTitle">Detail Order</h2>
+  <div class="order-full-actions">
+   <div class="panel-nav detail3-nav" id="orderDetailNav" aria-label="Navigasi detail order" hidden>
+    <button id="orderDetailPrev" type="button" class="panel-arrow" aria-label="Order sebelumnya">‹</button>
+    <span id="orderDetailPosition" aria-live="polite"></span>
+    <button id="orderDetailNext" type="button" class="panel-arrow" aria-label="Order berikutnya">›</button>
+   </div>
+   <button id="viewBag" type="button" class="flat" aria-haspopup="dialog" hidden>Lihat tas</button>
+   <form method="dialog"><button type="submit" class="flat" autofocus>Tutup</button></form>
+  </div>
+ </header>
+ <div id="dialogBody" class="card desk-detail compact-order-detail"></div>
+</dialog>
+<dialog id="ownDialog" data-notr></dialog>
+<div id="toast" role="status" data-notr hidden></div>
+<script src="shared/sb.js"></script>
+<script src="shared/i18n.js"></script>
+<script src="shared/drafts.js"></script>
+<script src="i18n.js"></script>
+<script src="tr.js"></script>
+<script src="calc.js"></script>
+<script src="zip.js"></script>
+<script src="xlsx.js"></script>
+<script src="xlsxw.js"></script>
+<script src="pptx.js"></script>
+<script src="host.js"></script>
+<script src="demo.js"></script>
+<script src="grid.js"></script>
+<script src="files.js"></script><script src="lines.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

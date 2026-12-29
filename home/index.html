@@ -31,6 +31,10 @@
   <div id="loginStep" hidden>
     <p class="note" id="loginOnly" data-t="invited_only">초대받은 이용자만 사용할 수 있습니다.</p>
     <p class="note" id="loginJoin" hidden data-t="join_note">초대 링크로 들어오셨습니다. 구글 계정으로 로그인해 주세요.</p>
+    <div id="inApp" hidden>
+      <p class="msg" data-t="inapp_note"></p>
+      <div class="row" style="margin:10px 0 16px"><button class="pri" type="button" id="inChrome" data-t="inapp_chrome"></button><button type="button" id="inCopy" data-t="inapp_copy"></button></div>
+    </div>
     <button class="pri" type="button" id="loginGoogle" style="width:100%;padding:11px" data-t="login_google">Google로 로그인</button>
     <p class="note" id="loginTip" hidden data-t="login_tip">버튼을 누른 뒤 5분 안에 로그인을 끝내 주세요.</p>
     <div class="msg" id="loginMsg"></div>
@@ -67,6 +71,6 @@
 <div id="ed" hidden role="dialog" aria-modal="true"><div id="edBody"></div></div>
 <div id="toast" hidden></div>
 
-<script src="home.js?v=8e84e279ba"></script>
+<script src="home.js?v=fd0f3a2680"></script>
 </body>
 </html>

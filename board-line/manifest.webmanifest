@@ -1,8 +1,8 @@
 {
   "id": "/board-line/",
-  "name": "Visit board",
-  "short_name": "Visit board",
-  "description": "Visit board",
+  "name": "Line status board",
+  "short_name": "Line status board",
+  "description": "Line status board",
   "start_url": "/board-line/",
   "scope": "/board-line/",
   "display": "standalone",

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.googleapis.com; connect-src 'self' https://tidzulhmfcsupzxoxicd.supabase.co https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; media-src 'self' blob:; font-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16325c">
+<title>Visit board</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="tv.css"><link rel="stylesheet" href="app.css">
+</head>
+<body class="is-starting">
+<div id="gate"><div class="gate-box"><img src="icons/icon.svg" alt="" width="56" height="56"><h1 data-t="app"></h1><div id="gateText"><p data-t="loading"></p></div></div></div>
+<div id="demoBar" class="demo-bar" hidden data-t="demoBar"></div>
+<header class="bar"><h1 data-t="app"></h1><span id="corp"></span><nav id="menu"><button type="button" id="goTv" data-t="nTv"></button><button type="button" data-view="up" data-t="nUp"></button><button type="button" data-view="set" data-t="nSet"></button></nav><span class="grow"></span><select id="lang" data-t-title="lang"></select><button type="button" id="swap" data-t="swap" hidden></button><a href="/home/" data-t="home"></a><button type="button" id="out" data-t="logout"></button></header>
+<main id="view"></main>
+<div id="lineTv" hidden></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script src="shared/sb.js"></script><script src="shared/i18n.js"></script><script src="shared/drafts.js"></script><script src="i18n.js"></script><script src="calc.js"></script><script src="zip.js"></script><script src="sched.js"></script><script src="host.js"></script><script src="demo.js"></script><script src="app.js"></script><script src="tv.js"></script>
+</body>
+</html>
